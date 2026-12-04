@@ -12,6 +12,10 @@ terraform {
 provider "google" {
   project = local.project_id
   region  = local.region
+
+  # User ADC has no quota project of its own; billing budgets API needs one.
+  billing_project       = local.project_id
+  user_project_override = true
 }
 
 locals {
