@@ -101,11 +101,12 @@ resource "google_billing_account_iam_member" "terraform_apply" {
 }
 
 # Only jobs in the gcp-prod environment (owner approval, master only) via the
-# master-only provider github-sprungjob. Subject = repo:<repo>:environment:<env>.
+# master-only provider github-sprungjob. The repo uses GitHub's immutable OIDC
+# subject (owner@id/repo@id), see GET repos/ekoepplin/sprungjob/actions/oidc/customization/sub.
 resource "google_service_account_iam_member" "terraform_apply_wif" {
   service_account_id = google_service_account.terraform_apply.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principal://${local.wif_pool_principal}/subject/repo:ekoepplin/sprungjob:environment:gcp-prod"
+  member             = "principal://${local.wif_pool_principal}/subject/repo:ekoepplin@18237090/sprungjob@1377581332:environment:gcp-prod"
 }
 
 # --- agent-reader ------------------------------------------------------------
