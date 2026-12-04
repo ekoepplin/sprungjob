@@ -124,5 +124,6 @@ Change GCP through Terraform in `infra/`: branch → edit `*.tf` → PR → `ter
 
 - Every new resource goes into `infra/`. If something had to be done by hand (owner break-glass), add an `import` block in the same change, so `terraform plan` reports no changes again.
 - IAM goes only through `*_iam_member`. The project is shared with the dlt pipelines.
-- `.pi/extensions/gcp-terraform-guard/` blocks write commands (`gcloud … create`, `bq mk`, `terraform apply`, …). Only the owner can allow one command at a time. A block means: write Terraform instead.
+- `.pi/extensions/gcp-terraform-guard/` makes this session read-only. GCP calls run as `agent-reader` (impersonation), so writes fail with 403, REST calls included. The extension also blocks write commands (`gcloud … create`, `bq mk`, `terraform apply`, …) up front. Only the owner can allow one command at a time; it then runs with the owner's login. A block or a 403 means: write Terraform instead.
+- Local `terraform plan` needs `-lock=false`, because the state is read-only for `agent-reader`.
 - `billing.tf` and `infra/billing-killswitch/` control the armed billing kill switch. Get the owner's review before any apply that touches them.
