@@ -114,6 +114,7 @@ resource "google_service_account_iam_member" "terraform_apply_wif" {
 resource "google_service_account" "agent_reader" {
   account_id   = "agent-reader"
   display_name = "Agent reader (local Pi sessions, read-only)"
+  description  = "Impersonated by the owner's login in sprungjob Pi sessions. Read-only: changes go through infra/ + CI."
 }
 
 resource "google_project_iam_member" "agent_reader" {
