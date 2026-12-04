@@ -1,0 +1,28 @@
+# infra/: GCP infrastructure of `dbt-bigquery-core`
+
+Terraform for the whole GCP project. It covers sprungjob, the dlt pipelines of
+`ekoepplin/dlt-information-retrieval-utils`, and the shared Workload Identity Federation.
+Change GCP here, not by hand. If you had to change something by hand, add an `import` block.
+
+| File | Contents |
+|---|---|
+| `versions.tf` | Terraform/provider versions, project, region |
+| `backend.tf` | State in `gs://dbt-bigquery-core-tfstate` (versioned) |
+| `state.tf` | The state bucket itself |
+| `apis.tf` | APIs the resources need (never disabled on destroy) |
+| `wif.tf` | Pool `github-actions`, providers `github` (dlt) and `github-sprungjob` |
+| `sprungjob.tf` | Bucket `sprungjob-prod`, datasets, SA `sprungjob-pipeline` + grants |
+| `dlt.tf` | Bucket `dlt-information-retrieval-prod`, dataset `ingest_newsapi_v1`, SA `dlt-ir-pipeline` + grants |
+
+```sh
+cd infra
+terraform init
+terraform plan        # should report "No changes"
+```
+
+Rules:
+- IAM only through `*_iam_member`, never `*_iam_policy` / `*_iam_binding`. Those are
+  authoritative and would remove grants Terraform doesn't know.
+- Existing resources are adopted with `import` blocks, never recreated.
+- Auth: local ADC (`gcloud auth application-default login`).
+- State and `*.tfvars` never go into the repo (it is public).

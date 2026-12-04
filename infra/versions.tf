@@ -1,0 +1,21 @@
+terraform {
+  required_version = ">= 1.11"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 8.0"
+    }
+  }
+}
+
+provider "google" {
+  project = local.project_id
+  region  = local.region
+}
+
+locals {
+  project_id     = "dbt-bigquery-core"
+  project_number = "503049677043"
+  region         = "europe-west3" # Frankfurt: sprungjob bucket + datasets (external tables need colocation)
+}
