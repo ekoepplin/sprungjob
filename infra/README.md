@@ -26,6 +26,8 @@ Flow (`.github/workflows/infra.yml`):
 2. Merge to `master` → job `check` plans as `terraform-plan`. Only if there are changes, job `apply` waits for the owner's approval (environment `gcp-prod`) and then applies as `terraform-apply`. Markdown under `infra/` doesn't trigger a run.
 3. Locally only `init` / `plan`. Nobody applies from a laptop.
 
+Approving works from the GitHub mobile app too: notification → Review deployments → Approve.
+
 ```sh
 cd infra
 terraform init
