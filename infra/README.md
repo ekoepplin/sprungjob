@@ -14,10 +14,17 @@ Change GCP here, not by hand. If you had to change something by hand, add an `im
 | `sprungjob.tf` | Bucket `sprungjob-prod`, datasets, SA `sprungjob-pipeline` + grants |
 | `dlt.tf` | Bucket `dlt-information-retrieval-prod`, dataset `ingest_newsapi_v1`, SA `dlt-ir-pipeline` + grants |
 | `billing.tf` | Budget 10 EUR/month → topic `billing-budget-alerts` → function `billing-killswitch` (unlinks billing at 100 %), its SAs + custom role |
+| `gitops.tf` | SAs `terraform-plan`, `terraform-apply`, `agent-reader`, PR provider `github-sprungjob-pr` |
 | `billing-killswitch/` | Function code + unit tests (`uv run --no-project --with-requirements requirements.txt --with pytest pytest -q`) |
 
 Kill switch: armed (`DRY_RUN=false`). Changes to `billing.tf` or the function code are reviewed by the owner
 before `apply`. A mistake can disable billing for the whole project or silently remove the safety net.
+
+Flow (`.github/workflows/infra.yml`):
+
+1. PR touching `infra/` → CI runs `terraform plan` as `terraform-plan` (read-only) and posts it as a PR comment.
+2. Merge to `master` → job `apply` waits for the owner's approval (environment `gcp-prod`), then applies as `terraform-apply`.
+3. Locally only `init` / `plan`. Nobody applies from a laptop.
 
 ```sh
 cd infra
