@@ -117,3 +117,12 @@ Single-context — `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/dom
 
 - GCP project: `dbt-bigquery-core`. Local CLI auth: the user's ADC login (`gcloud auth application-default login`). CI auth: Workload Identity Federation with `dlt-ir-pipeline@dbt-bigquery-core.iam.gserviceaccount.com`.
 - Don't use the `dbt-bq-core-service` key files (`~/dbt-bigquery-core-service-account-key.json`, `~/repos/dbt-bigquery-core/credentials/`). Their key is dead (`invalid_grant: account not found`).
+
+### GCP changes
+
+Change GCP through Terraform in `infra/`: branch → edit `*.tf` → PR → `terraform plan` → apply. Use `gcloud`, `bq` and `gsutil` for reads only.
+
+- Every new resource goes into `infra/`. If something had to be done by hand (owner break-glass), add an `import` block in the same change, so `terraform plan` reports no changes again.
+- IAM goes only through `*_iam_member`. The project is shared with the dlt pipelines.
+- `.pi/extensions/gcp-terraform-guard/` blocks write commands (`gcloud … create`, `bq mk`, `terraform apply`, …). Only the owner can allow one command at a time. A block means: write Terraform instead.
+- `billing.tf` and `infra/billing-killswitch/` control the armed billing kill switch. Get the owner's review before any apply that touches them.
