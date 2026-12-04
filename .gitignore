@@ -9,3 +9,9 @@ tasks/
 TODO.md
 /cv-templates/
 .DS_Store
+# Terraform (infra/): state and local vars never go into the public repo
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
