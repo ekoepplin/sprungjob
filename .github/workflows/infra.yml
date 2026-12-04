@@ -2,12 +2,13 @@
 # behind the gcp-prod environment (owner approval). See infra/README.md.
 name: infra
 
+# Markdown under infra/ never triggers a run (negated pattern must come last).
 on:
   pull_request:
-    paths: ["infra/**", ".github/workflows/infra.yml"]
+    paths: ["infra/**", ".github/workflows/infra.yml", "!infra/**/*.md"]
   push:
     branches: [master]
-    paths: ["infra/**", ".github/workflows/infra.yml"]
+    paths: ["infra/**", ".github/workflows/infra.yml", "!infra/**/*.md"]
   workflow_dispatch:
 
 concurrency:
@@ -68,8 +69,39 @@ jobs:
       - if: steps.plan.outputs.exitcode == '1'
         run: exit 1
 
-  apply:
+  # master: read-only plan first. Only real changes reach the gcp-prod approval.
+  check:
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_POOL }}/providers/github-sprungjob
+          service_account: terraform-plan@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - id: plan
+        # exit 0 = no changes, 2 = changes, 1 = error (fails the job, apply never starts).
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock=false -detailed-exitcode
+          code=$?
+          echo "### terraform plan on master: exit $code" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          if [ "$code" -eq 2 ]; then echo "changes=true"; else echo "changes=false"; fi >> "$GITHUB_OUTPUT"
+
+  apply:
+    needs: check
+    if: needs.check.outputs.changes == 'true'
     runs-on: ubuntu-latest
     environment: gcp-prod # owner approval; terraform-apply only trusts this environment
     permissions:

@@ -23,7 +23,7 @@ before `apply`. A mistake can disable billing for the whole project or silently 
 Flow (`.github/workflows/infra.yml`):
 
 1. PR touching `infra/` → CI runs `terraform plan` as `terraform-plan` (read-only) and posts it as a PR comment.
-2. Merge to `master` → job `apply` waits for the owner's approval (environment `gcp-prod`), then applies as `terraform-apply`.
+2. Merge to `master` → job `check` plans as `terraform-plan`. Only if there are changes, job `apply` waits for the owner's approval (environment `gcp-prod`) and then applies as `terraform-apply`. Markdown under `infra/` doesn't trigger a run.
 3. Locally only `init` / `plan`. Nobody applies from a laptop.
 
 ```sh
