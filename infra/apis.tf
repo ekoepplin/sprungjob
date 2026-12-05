@@ -1,8 +1,11 @@
 # APIs the managed resources need. Other enabled APIs in the project stay
 # unmanaged; disable_on_destroy = false so removing a line never turns an API off.
+# (The import block that adopted the original seven is gone: they're in the state,
+# and new entries are enabled, not imported.)
 locals {
   apis = [
     "bigquery.googleapis.com",
+    "cloudasset.googleapis.com", # daily report of unmanaged resources (#6)
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
@@ -17,10 +20,4 @@ resource "google_project_service" "this" {
 
   service            = each.value
   disable_on_destroy = false
-}
-
-import {
-  for_each = toset(local.apis)
-  to       = google_project_service.this[each.value]
-  id       = "${local.project_id}/${each.value}"
 }
