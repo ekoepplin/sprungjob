@@ -68,6 +68,14 @@ class Assets(unittest.TestCase):
         ]), [])
 
 
+class Keys(unittest.TestCase):
+    def test_asset_index_keys_are_ignored_live_keys_are_reported(self):
+        stale = asset(r.KEY_TYPE, "//iam.googleapis.com/projects/p/serviceAccounts/1/keys/deleted")
+        self.assertEqual(unmanaged([stale]), [])
+        live = r.key_findings([{"name": "projects/p/serviceAccounts/a@p.iam.gserviceaccount.com/keys/abc"}])
+        self.assertEqual(r.label(live[0]), "projects/p/serviceAccounts/a@p.iam.gserviceaccount.com/keys/abc")
+
+
 class Iam(unittest.TestCase):
     def test_only_unmanaged_and_not_allowlisted_bindings(self):
         policy = {"bindings": [

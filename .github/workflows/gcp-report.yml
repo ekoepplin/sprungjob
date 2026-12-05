@@ -48,10 +48,14 @@ jobs:
           terraform show -json > state.json
           gcloud asset search-all-resources --scope=projects/dbt-bigquery-core --format=json > assets.json
           gcloud projects get-iam-policy dbt-bigquery-core --format=json > iam.json
+          # User-managed keys, live (the asset index keeps deleted keys around).
+          for sa in $(gcloud iam service-accounts list --project=dbt-bigquery-core --format="value(email)"); do
+            gcloud iam service-accounts keys list --iam-account="$sa" --managed-by=user --format=json
+          done | jq -s 'add // []' > keys.json
       - name: Build report
         id: report
         run: |
-          n=$(python3 report/gcp_report.py --state state.json --assets assets.json --iam iam.json \
+          n=$(python3 report/gcp_report.py --state state.json --assets assets.json --iam iam.json --keys keys.json \
             --plan plan.txt --plan-exit "${{ steps.collect.outputs.plan_exit }}" \
             --allowlist report/allowlist.toml --out report.md \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")

@@ -4,6 +4,8 @@ Inputs are files the workflow produces (stdlib only, no installs):
   state.json   terraform show -json
   assets.json  gcloud asset search-all-resources --format=json
   iam.json     gcloud projects get-iam-policy --format=json
+  keys.json    user-managed SA keys (gcloud iam service-accounts keys list --managed-by=user),
+               used instead of the asset index, which keeps deleted keys for a long time
   plan.txt     terraform plan output, plus --plan-exit (0 no changes, 2 changes)
 
 Writes the issue body to --out and prints the number of findings.
@@ -103,13 +105,22 @@ def suggestion(asset: dict) -> str:
 
 def label(asset: dict) -> str:
     # Key names carry the SA's numeric id; the display name carries its email.
-    if asset["assetType"] == "iam.googleapis.com/ServiceAccountKey":
+    if asset["assetType"] == KEY_TYPE:
         return asset.get("displayName") or asset["name"]
     return asset["name"]
 
 
+KEY_TYPE = "iam.googleapis.com/ServiceAccountKey"
+
+
 def unmanaged_assets(assets, known, allow):
-    return [a for a in assets if not allowed_asset(a, allow) and not (asset_keys(a) & known)]
+    return [a for a in assets if a["assetType"] != KEY_TYPE
+            and not allowed_asset(a, allow) and not (asset_keys(a) & known)]
+
+
+def key_findings(keys: list[dict]) -> list[dict]:
+    """Every user-managed key is a finding: CI uses WIF, keys are long-lived secrets."""
+    return [{"assetType": KEY_TYPE, "name": k["name"], "displayName": k["name"]} for k in keys]
 
 
 def unmanaged_iam(policy, managed, allow):
@@ -142,7 +153,7 @@ def render(plan_exit, plan_text, assets, iam, run_url) -> str:
 
 def main():
     p = argparse.ArgumentParser()
-    for f in ("state", "assets", "iam", "plan", "allowlist", "out"):
+    for f in ("state", "assets", "iam", "keys", "plan", "allowlist", "out"):
         p.add_argument(f"--{f}", required=True, type=Path)
     p.add_argument("--plan-exit", required=True, type=int)
     p.add_argument("--run-url", default="")
@@ -151,6 +162,7 @@ def main():
     state = json.loads(args.state.read_text())
     allow = tomllib.loads(args.allowlist.read_text())
     assets = unmanaged_assets(json.loads(args.assets.read_text()), state_strings(state), allow)
+    assets += key_findings(json.loads(args.keys.read_text()))
     iam = unmanaged_iam(json.loads(args.iam.read_text()), state_iam(state), allow)
     drift = args.plan_exit == 2
 
