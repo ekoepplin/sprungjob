@@ -211,3 +211,25 @@ import {
   to = google_cloud_run_v2_service_iam_member.killswitch_invoker
   id = "projects/${local.project_id}/locations/${local.region}/services/billing-killswitch roles/run.invoker serviceAccount:billing-killswitch@${local.project_id}.iam.gserviceaccount.com"
 }
+
+# BigQuery cost brake: at most 50 GiB (51200 MiB) of query bytes per day for the
+# whole project. Complements maximum_bytes_billed in the dbt profile.
+resource "google_cloud_quotas_quota_preference" "bq_query_per_day" {
+  parent   = "projects/${local.project_id}"
+  name     = "bq-query-usage-per-day-cap"
+  service  = "bigquery.googleapis.com"
+  quota_id = "QueryUsagePerDay"
+
+  quota_config {
+    preferred_value = "51200"
+  }
+
+  lifecycle {
+    ignore_changes = [ignore_safety_checks] # request-only field, the API never returns it
+  }
+}
+
+import {
+  to = google_cloud_quotas_quota_preference.bq_query_per_day
+  id = "projects/${local.project_id}/locations/global/quotaPreferences/bq-query-usage-per-day-cap"
+}
