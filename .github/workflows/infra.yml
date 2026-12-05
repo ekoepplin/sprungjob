@@ -44,6 +44,7 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
       - run: terraform fmt -check -recursive
+      - run: python3 -m unittest discover -s report # gcp-report logic
       - run: terraform init -input=false
       - run: terraform validate -no-color
       - id: plan
