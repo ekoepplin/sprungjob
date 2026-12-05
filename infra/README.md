@@ -15,6 +15,7 @@ Change GCP here, not by hand. If you had to change something by hand, add an `im
 | `dlt.tf` | Bucket `dlt-information-retrieval-prod`, dataset `ingest_newsapi_v1`, SA `dlt-ir-pipeline` + grants |
 | `billing.tf` | Budget 10 EUR/month → topic `billing-budget-alerts` → function `billing-killswitch` (unlinks billing at 100 %), its SAs + custom role |
 | `gitops.tf` | SAs `terraform-plan`, `terraform-apply`, `agent-reader`, PR provider `github-sprungjob-pr` |
+| `report/` | Daily report (`.github/workflows/gcp-report.yml`): drift + unmanaged resources/IAM → one issue labelled `gcp-report`. Deliberate exceptions go in `report/allowlist.toml`, each with a reason |
 | `billing-killswitch/` | Function code + unit tests (`uv run --no-project --with-requirements requirements.txt --with pytest pytest -q`) |
 
 Kill switch: armed (`DRY_RUN=false`). Changes to `billing.tf` or the function code are reviewed by the owner

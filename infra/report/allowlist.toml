@@ -1,0 +1,74 @@
+# Things in dbt-bigquery-core that are deliberately NOT managed by Terraform.
+# Every entry needs a reason. Patterns are Python regexes (re.search).
+# Anything not matched here and not in the Terraform state shows up in the
+# daily report (.github/workflows/gcp-report.yml) as unmanaged.
+
+# Whole asset types
+[[asset_types]]
+type = "serviceusage.googleapis.com/Service"
+reason = "Enabled APIs: infra/ manages only the ones its resources need; the rest stay as they are."
+
+[[asset_types]]
+type = "bigquery.googleapis.com/Table"
+reason = "Data, written by the dlt pipelines and dbt, not infrastructure."
+
+[[asset_types]]
+type = "artifactregistry.googleapis.com/DockerImage"
+reason = "Build artifacts of Cloud Functions."
+
+[[asset_types]]
+type = "run.googleapis.com/Revision"
+reason = "Revisions are created by deployments."
+
+[[asset_types]]
+type = "dataplex.googleapis.com/EntryGroup"
+reason = "System entry groups (@bigquery, @pubsub, …) that Google creates."
+
+# Single assets
+[[assets]]
+pattern = "^//cloudresourcemanager\\.googleapis\\.com/projects/dbt-bigquery-core$"
+reason = "The project itself."
+
+[[assets]]
+pattern = "^//cloudbilling\\.googleapis\\.com/projects/dbt-bigquery-core/billingInfo$"
+reason = "Billing link of the project; the kill switch unlinks it on purpose."
+
+[[assets]]
+pattern = "^//logging\\.googleapis\\.com/projects/\\d+/(locations/global/buckets|sinks)/_(Default|Required)$"
+reason = "Default log buckets and sinks every project has."
+
+[[assets]]
+pattern = "^//storage\\.googleapis\\.com/gcf-v2-(sources|uploads)-\\d+"
+reason = "Created and managed by Cloud Functions (source uploads)."
+
+[[assets]]
+pattern = "/repositories/gcf-artifacts$"
+reason = "Created and managed by Cloud Functions (build images)."
+
+[[assets]]
+pattern = "^//pubsub\\.googleapis\\.com/projects/dbt-bigquery-core/subscriptions/eventarc-"
+reason = "Created by the Eventarc trigger of billing-killswitch."
+
+[[assets]]
+pattern = "/serviceAccounts/(dbt-bigquery-core@appspot|\\d+-compute@developer)\\.gserviceaccount\\.com$"
+reason = "Google default service accounts."
+
+# Project IAM bindings (role + member)
+[[iam]]
+member = "^user:eug\\.koepp@gmail\\.com$"
+role = "^roles/owner$"
+reason = "Project owner (break-glass)."
+
+[[iam]]
+member = "^serviceAccount:service-\\d+@"
+reason = "Google service agents."
+
+[[iam]]
+member = "^serviceAccount:\\d+@cloudbuild\\.gserviceaccount\\.com$"
+role = "^roles/cloudbuild\\.builds\\.builder$"
+reason = "Legacy Cloud Build service account, granted by Google."
+
+[[iam]]
+member = "^serviceAccount:(dbt-bigquery-core@appspot|\\d+-compute@developer)\\.gserviceaccount\\.com$"
+role = "^roles/editor$"
+reason = "Google default grants for the default service accounts."

@@ -1,0 +1,163 @@
+"""Daily GCP report: Terraform drift + resources and IAM bindings Terraform doesn't know.
+
+Inputs are files the workflow produces (stdlib only, no installs):
+  state.json   terraform show -json
+  assets.json  gcloud asset search-all-resources --format=json
+  iam.json     gcloud projects get-iam-policy --format=json
+  plan.txt     terraform plan output, plus --plan-exit (0 no changes, 2 changes)
+
+Writes the issue body to --out and prints the number of findings.
+"""
+
+import argparse
+import json
+import re
+import tomllib
+from pathlib import Path
+
+PROJECT = "dbt-bigquery-core"
+
+
+# Attributes that identify a resource (or a resource it creates, e.g. the Cloud Run
+# service and Eventarc trigger of a function). Other strings (descriptions, access
+# lists with emails, labels) must not count, or they would hide unmanaged resources.
+IDENTITY_KEYS = {"id", "name", "email", "self_link", "service", "trigger"}
+
+
+def state_strings(state: dict) -> set[str]:
+    """Identity values anywhere in the Terraform state, including nested blocks."""
+    found: set[str] = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in IDENTITY_KEYS and isinstance(x, str):
+                    found.add(x)
+                else:
+                    walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    def module(m):
+        for r in m.get("resources", []):
+            walk(r.get("values", {}))
+        for child in m.get("child_modules", []):
+            module(child)
+
+    module(state.get("values", {}).get("root_module", {}))
+    return found
+
+
+def state_iam(state: dict) -> set[tuple[str, str]]:
+    root = state.get("values", {}).get("root_module", {})
+    return {
+        (r["values"]["role"], r["values"]["member"])
+        for r in root.get("resources", [])
+        if r["type"] == "google_project_iam_member"
+    }
+
+
+def asset_keys(asset: dict) -> set[str]:
+    """Ways the asset could appear in the state."""
+    name = asset["name"]
+    path = re.sub(r"^//[^/]+/", "", name)
+    keys = {name, path, f"{PROJECT}/{path}"}
+    if asset["assetType"] == "storage.googleapis.com/Bucket":
+        keys.add(path)  # bucket id in the state = bare name (path is already the name)
+    attrs = asset.get("additionalAttributes") or {}
+    if attrs.get("email"):
+        keys.add(attrs["email"])
+    return keys
+
+
+def allowed_asset(asset: dict, allow: dict) -> bool:
+    if any(t["type"] == asset["assetType"] for t in allow.get("asset_types", [])):
+        return True
+    return any(re.search(a["pattern"], asset["name"]) for a in allow.get("assets", []))
+
+
+def allowed_iam(role: str, member: str, allow: dict) -> bool:
+    return any(
+        re.search(e["member"], member) and re.search(e.get("role", ".*"), role)
+        for e in allow.get("iam", [])
+    )
+
+
+def suggestion(asset: dict) -> str:
+    t, name = asset["assetType"], asset["name"]
+    path = re.sub(r"^//[^/]+/", "", name)
+    last = path.rsplit("/", 1)[-1]
+    if t == "storage.googleapis.com/Bucket":
+        return f'import `google_storage_bucket` id `{PROJECT}/{last}`, or delete'
+    if t == "iam.googleapis.com/ServiceAccount":
+        return f"import `google_service_account` id `{path}`, or disable → delete"
+    if t == "iam.googleapis.com/ServiceAccountKey":
+        return "delete the key (CI uses WIF; keys are long-lived secrets)"
+    if t == "bigquery.googleapis.com/Dataset":
+        return f"import `google_bigquery_dataset` id `{path}`, or delete"
+    if t == "cloudquotas.googleapis.com/QuotaPreference":
+        return f"import `google_cloud_quotas_quota_preference` id `{path}`"
+    return "import into infra/, delete, or allowlist with a reason"
+
+
+def label(asset: dict) -> str:
+    # Key names carry the SA's numeric id; the display name carries its email.
+    if asset["assetType"] == "iam.googleapis.com/ServiceAccountKey":
+        return asset.get("displayName") or asset["name"]
+    return asset["name"]
+
+
+def unmanaged_assets(assets, known, allow):
+    return [a for a in assets if not allowed_asset(a, allow) and not (asset_keys(a) & known)]
+
+
+def unmanaged_iam(policy, managed, allow):
+    out = []
+    for b in policy.get("bindings", []):
+        for m in b["members"]:
+            if (b["role"], m) not in managed and not allowed_iam(b["role"], m, allow):
+                out.append((b["role"], m))
+    return sorted(out)
+
+
+def render(plan_exit, plan_text, assets, iam, run_url) -> str:
+    lines = ["Daily check of `dbt-bigquery-core` against `infra/`.", ""]
+    if plan_exit == 2:
+        lines += ["## Drift: `terraform plan` shows changes", "",
+                  "Reality differs from `infra/`. Revert the manual change, or adopt it in `infra/` via PR.", "",
+                  "```", plan_text[-30000:].strip(), "```", ""]
+    if assets:
+        lines += ["## Unmanaged resources", "", "| Type | Resource | Suggestion |", "|---|---|---|"]
+        lines += [f"| `{a['assetType']}` | `{label(a)}` | {suggestion(a)} |" for a in assets]
+        lines.append("")
+    if iam:
+        lines += ["## Unmanaged project IAM bindings", "", "| Role | Member | Suggestion |", "|---|---|---|"]
+        lines += [f"| `{r}` | `{m}` | `google_project_iam_member`, id `{PROJECT} {r} {m}`, or remove |" for r, m in iam]
+        lines.append("")
+    lines += ["Every entry: import into `infra/`, delete, or add to `infra/report/allowlist.toml` with a reason.",
+              f"Run: {run_url}"]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for f in ("state", "assets", "iam", "plan", "allowlist", "out"):
+        p.add_argument(f"--{f}", required=True, type=Path)
+    p.add_argument("--plan-exit", required=True, type=int)
+    p.add_argument("--run-url", default="")
+    args = p.parse_args()
+
+    state = json.loads(args.state.read_text())
+    allow = tomllib.loads(args.allowlist.read_text())
+    assets = unmanaged_assets(json.loads(args.assets.read_text()), state_strings(state), allow)
+    iam = unmanaged_iam(json.loads(args.iam.read_text()), state_iam(state), allow)
+    drift = args.plan_exit == 2
+
+    findings = len(assets) + len(iam) + int(drift)
+    args.out.write_text(render(args.plan_exit, args.plan.read_text(), assets, iam, args.run_url))
+    print(findings)
+
+
+if __name__ == "__main__":
+    main()
