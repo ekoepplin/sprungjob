@@ -61,6 +61,15 @@ import {
   id = "b/sprungjob-prod roles/storage.objectAdmin serviceAccount:sprungjob-pipeline@${local.project_id}.iam.gserviceaccount.com"
 }
 
+# gcsfs (dlt's GCS client) checks that the bucket exists before writing, which
+# needs storage.buckets.get; objectAdmin lacks it ("Bucket does not exist").
+# legacyBucketReader = storage.buckets.get + storage.objects.list, this bucket only.
+resource "google_storage_bucket_iam_member" "sprungjob_pipeline_bucket_reader" {
+  bucket = google_storage_bucket.sprungjob.name
+  role   = "roles/storage.legacyBucketReader"
+  member = local.sprungjob_pipeline_member
+}
+
 # dbt in CI: run BigQuery jobs ...
 resource "google_project_iam_member" "sprungjob_pipeline_job_user" {
   project = local.project_id
