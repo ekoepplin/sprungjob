@@ -59,6 +59,7 @@ def test_runs_row_records_the_totals(delta_run):
     assert run_row["root_total"] == len(api.jobs)
     assert run_row["requests"] == len(api.requests)
     assert run_row["slice"] is None
+    assert run_row["status"] == "complete"
 
 
 def test_payload_keeps_the_search_row(delta_run):

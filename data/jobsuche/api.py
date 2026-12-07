@@ -22,6 +22,12 @@ class ApiBlocked(RuntimeError):
     """BA answered with `X-API-BLOCKED != 0`: no further request may be sent."""
 
 
+def check_blocked(headers, params) -> None:
+    """The block rule, shared by the real client and the fake: raises `ApiBlocked` on `x-api-blocked != 0`."""
+    if headers.get("x-api-blocked", "0") != "0":
+        raise ApiBlocked(f"X-API-BLOCKED={headers['x-api-blocked']} for {dict(params)}")
+
+
 class HttpJobsucheApi:
     """Real client: sequential requests, a pause before each one, stop on a block."""
 
@@ -42,9 +48,11 @@ class HttpJobsucheApi:
         except urllib.error.HTTPError as e:
             status, headers, raw = e.code, e.headers, e.read()
         headers = {k.lower(): v for k, v in headers.items()}
-        if headers.get("x-api-blocked", "0") != "0":
+        try:
+            check_blocked(headers, params)
+        except ApiBlocked:
             self.blocked = True
-            raise ApiBlocked(f"X-API-BLOCKED={headers['x-api-blocked']} for {dict(params)}")
+            raise
         try:
             body = json.loads(raw) if raw else {}
         except ValueError:

@@ -9,6 +9,8 @@ import datetime as dt
 import random
 from dataclasses import dataclass, field
 
+from jobsuche.api import check_blocked
+
 FACETS = ["angebotsart", "befristung", "zeitarbeit", "berufsfeld", "branche"]
 WINDOWS = {"0": 0, "1": 1, "7": 7, "14": 14, "28": 28}
 CAP, MAX_SIZE = 10_000, 500
@@ -51,10 +53,12 @@ def make_stock(n_delta: int, n_old: int = 2_000, seed: int = 1) -> list[FakeJob]
 
 
 class FakeJobsucheApi:
-    def __init__(self, jobs: list[FakeJob], today: dt.date | None = None, facet_hook=None):
+    def __init__(self, jobs: list[FakeJob], today: dt.date | None = None, facet_hook=None,
+                 block_from: int | None = None):
         self.jobs = jobs
         self.today = today or dt.datetime.now(dt.timezone.utc).date()
         self.facet_hook = facet_hook  # (name, counts) -> counts; lets a test corrupt facet counts
+        self.block_from = block_from  # from the N-th request on: answer blocked like BA does
         self.requests: list[dict] = []
         self._facet_cache: dict = {}
 
@@ -91,6 +95,10 @@ class FakeJobsucheApi:
     def search(self, params):
         params = {k: str(v) for k, v in params.items()}
         self.requests.append(params)
+        if self.block_from is not None and len(self.requests) >= self.block_from:
+            headers = {"x-api-blocked": "1"}
+            check_blocked(headers, params)
+            return 403, headers, {}  # unreachable: check_blocked always raises
         size, page = int(params.pop("size", "25")), int(params.pop("page", "1"))
         unknown = set(params) - set(FACETS) - {"veroeffentlichtseit"}
         if unknown:
