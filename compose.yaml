@@ -32,6 +32,11 @@ services:
     environment:
       # Match the Mac's local time (git commit dates, logs).
       TZ: Europe/Berlin
+      # Optional bot identity for pi + claude (see the base's as-bot.sh);
+      # passed through from the host only when set there.
+      BOT_GIT_USER:
+      BOT_GIT_EMAIL:
+      BOT_GH_TOKEN:
 
     volumes:
       # The host repo, as the workspace, at its mirrored Mac path.
