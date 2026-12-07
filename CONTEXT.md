@@ -9,8 +9,29 @@ An account holder using the platform to find work and generate a CV. Always a ca
 _Avoid_: User, Candidate, Applicant
 
 **Job**:
-A job posting fetched from Bundesagentur für Arbeit's Jobsuche service, via an interface BA has publicly stated is not intended for third-party automated use. Sprungjob does not create, own, or have a licensed right to this data.
+A job posting fetched from Bundesagentur für Arbeit's Jobsuche service, via an interface BA has publicly stated is not intended for third-party automated use. Sprungjob does not create, own, or have a licensed right to this data. All Jobs are stored, not only career-changer ones; only the JobSeeker is scoped to career changers.
 _Avoid_: Listing, Posting, Vacancy, Stelle
+
+**Cell**:
+One Jobsuche search (a set of filters) that matches at most 10,000 Jobs, so it can be paged completely. Cells split on single-valued facets are disjoint and sum exactly to their parent.
+_Avoid_: Bucket, Partition, Chunk
+
+**Catalog**:
+The versioned set of Cells that together cover all Jobs. Planned once and re-split when a Cell grows past the cap.
+
+**Slice**:
+One of the Catalog's 7 parts. A daily run fetches one Slice, so every Cell is fetched once a week.
+
+**Delta**:
+The Jobs published today or yesterday (`veroeffentlichtseit=1`), fetched every day in their own Cells. A Delta fetch is never evidence that a Job is gone.
+
+**Sighting**:
+One observation of a Job in one Cell fetch. The raw data is append-only Sightings; current Jobs and history are derived from them.
+_Avoid_: Snapshot row, Record
+
+**Removal**:
+A Job that is no longer listed. Derived only from complete fetches of Catalog Cells: first missing from its last Cell, then confirmed once every Cell was fetched again without it.
+_Avoid_: Deletion
 
 **CVTemplate**:
 A swappable visual design definition used to render a JobSeeker's CV data into a document. Ten exist, each modelled on a popular open-source CV template: Alta (default), Klassisch (ATS-friendly), Seitenleiste, Modern, Kompakt, Elegant, Spalten, Bänder, Zeitleiste and Kasten. The JobSeeker picks one in the CV editor; the choice is stored separately from their data.
