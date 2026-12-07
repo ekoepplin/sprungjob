@@ -12,7 +12,7 @@ from typing import Any, Mapping
 
 import dlt
 
-from .api import JobsucheApi
+from .api import ApiBlocked, JobsucheApi
 from .planner import CAP, Cell, count, plan
 
 log = logging.getLogger(__name__)
@@ -25,13 +25,19 @@ LAYOUT = "{table_name}/dt={YYYY}-{MM}-{DD}/{load_id}.{file_id}.{ext}"
 
 COLUMNS = {
     "jobs": {"fetched_at": {"data_type": "timestamp"}, "entfernung": {"data_type": "bigint", "nullable": True}},
-    "fetches": {"fetched_at": {"data_type": "timestamp"}, "complete": {"data_type": "bool"}},
-    "runs": {"started_at": {"data_type": "timestamp"}, "slice": {"data_type": "bigint", "nullable": True}},
+    "fetches": {"fetched_at": {"data_type": "timestamp"}, "complete": {"data_type": "bool"},
+                "reported_count": {"data_type": "bigint", "nullable": True}},
+    "runs": {"started_at": {"data_type": "timestamp"}, "slice": {"data_type": "bigint", "nullable": True},
+             "root_total": {"data_type": "bigint", "nullable": True}, "status": {"data_type": "text"}},
 }
 
 
 class FetchError(RuntimeError):
     pass
+
+
+class RunAborted(RuntimeError):
+    """BA blocked the run: what was fetched before the block was loaded, `runs.status = aborted`."""
 
 
 class _CountingApi:
@@ -60,10 +66,14 @@ def _now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
-def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: str) -> tuple[list[dict], dict]:
-    jobs, page, reported = [], 1, None
+def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: str) -> tuple[list[dict], dict, bool]:
+    jobs, page, reported, blocked = [], 1, None, False
     while True:
-        status, _, body = api.search({**cell.params, "size": PAGE_SIZE, "page": page})
+        try:
+            status, _, body = api.search({**cell.params, "size": PAGE_SIZE, "page": page})
+        except ApiBlocked:
+            blocked = True
+            break
         if status != 200:
             raise FetchError(f"HTTP {status} for Cell {dict(cell.params)} page {page}")
         fetched_at = _now()
@@ -81,35 +91,46 @@ def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: s
     fetch = {"fetch_id": fetch_id, "run_id": run_id, "cell_id": cell.cell_id, "kind": kind,
              "params": json.dumps(dict(cell.params), ensure_ascii=False, sort_keys=True),
              "reported_count": reported, "fetched_rows": len(jobs), "unique_rows": unique,
-             "complete": unique == reported, "fetched_at": _now()}
-    return jobs, fetch
+             "complete": not blocked and unique == reported, "fetched_at": _now()}
+    return jobs, fetch, blocked
 
 
 def run_delta(api: JobsucheApi, destination, pipelines_dir: str | None = None):
     """Plan and fetch the Delta, then load `jobs`, `fetches` and `runs` as one load package.
 
-    Any planning or fetch error raises before `pipeline.run()`, so a failed run loads nothing.
+    A block (`ApiBlocked`) keeps what was fetched: cut-off Cells stay incomplete, `runs.status = aborted`,
+    then `RunAborted` is raised so the process exits non-zero. Any other planning or fetch error raises
+    before `pipeline.run()`, so a failed run loads nothing.
     """
     api = _CountingApi(api)
     run_id, started_at = uuid.uuid4().hex, _now()
-    root_total = count(api, {})["maxErgebnisse"]  # BA's total over all Jobs, for reconciliation downstream
-    delta = plan(api, DELTA)
-    log.info("Delta: %s Jobs in %s Cells (%s count requests)", delta.root_count, len(delta.cells), delta.requests)
-
-    jobs, fetches = [], []
-    for i, cell in enumerate(delta.cells):
-        cell_jobs, fetch = fetch_cell(api, cell, run_id, f"{run_id}-{i:04d}", "delta")
-        jobs += cell_jobs
-        fetches.append(fetch)
+    root_total, blocked, jobs, fetches = None, False, [], []
+    try:
+        root_total = count(api, {})["maxErgebnisse"]  # BA's total over all Jobs, for reconciliation downstream
+        delta = plan(api, DELTA)
+    except ApiBlocked:
+        blocked = True
+    if not blocked:
+        log.info("Delta: %s Jobs in %s Cells (%s count requests)", delta.root_count, len(delta.cells), delta.requests)
+        for i, cell in enumerate(delta.cells):
+            cell_jobs, fetch, blocked = fetch_cell(api, cell, run_id, f"{run_id}-{i:04d}", "delta")
+            jobs += cell_jobs
+            fetches.append(fetch)
+            if blocked:
+                break
     runs = [{"run_id": run_id, "started_at": started_at, "root_total": root_total, "slice": None,
-             "requests": api.requests}]
-    log.info("Fetched %s rows, %s unique Jobs of %s in the Delta, %s requests, %.0f s", len(jobs),
-             len({j["referenznummer"] for j in jobs}), delta.root_count, api.requests,
-             (_now() - started_at).total_seconds())
+             "requests": api.requests, "status": "aborted" if blocked else "complete"}]
+    if not blocked:
+        log.info("Fetched %s rows, %s unique Jobs of %s in the Delta, %s requests, %.0f s", len(jobs),
+                 len({j["referenznummer"] for j in jobs}), delta.root_count, api.requests,
+                 (_now() - started_at).total_seconds())
 
     resources = [dlt.resource(rows, name=name, write_disposition="append", columns=COLUMNS[name])
                  for name, rows in (("jobs", jobs), ("fetches", fetches), ("runs", runs))]
     pipeline = dlt.pipeline(pipeline_name=PIPELINE_NAME, destination=destination, dataset_name=DATASET,
                             pipelines_dir=pipelines_dir)
-    return pipeline.run(dlt.source(lambda: resources, name=PIPELINE_NAME, max_table_nesting=0)(),
+    info = pipeline.run(dlt.source(lambda: resources, name=PIPELINE_NAME, max_table_nesting=0)(),
                         loader_file_format="parquet")
+    if blocked:
+        raise RunAborted(f"BA blocked run {run_id} after {api.requests} requests; loaded {len(jobs)} rows")
+    return info
