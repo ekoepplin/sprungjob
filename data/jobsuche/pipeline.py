@@ -103,7 +103,9 @@ def run_delta(api: JobsucheApi, destination, pipelines_dir: str | None = None):
         fetches.append(fetch)
     runs = [{"run_id": run_id, "started_at": started_at, "root_total": root_total, "slice": None,
              "requests": api.requests}]
-    log.info("Fetched %s rows, %s requests, %.0f s", len(jobs), api.requests, (_now() - started_at).total_seconds())
+    log.info("Fetched %s rows, %s unique Jobs of %s in the Delta, %s requests, %.0f s", len(jobs),
+             len({j["referenznummer"] for j in jobs}), delta.root_count, api.requests,
+             (_now() - started_at).total_seconds())
 
     resources = [dlt.resource(rows, name=name, write_disposition="append", columns=COLUMNS[name])
                  for name, rows in (("jobs", jobs), ("fetches", fetches), ("runs", runs))]
