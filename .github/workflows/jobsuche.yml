@@ -1,5 +1,6 @@
 # Jobsuche pipeline (data/). PRs run the tests against a fake Jobsuche: no BA API, no GCP.
-# The load job (WIF, real bucket) comes with #23. Plan: docs/sources/jobsuche.md §12–13 (internal).
+# `load` runs the Delta against BA into gs://sprungjob-prod/jobsuche_raw/, started by hand only
+# (no schedule yet, #27). WIF accepts master only. Plan: docs/sources/jobsuche.md §12–13 (internal).
 name: jobsuche
 
 on:
@@ -22,3 +23,28 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - run: uv run pytest -q
+
+  load:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: jobsuche-load  # never two runs against BA at once
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4  # before auth: the credentials file lands in the workspace
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - name: Delta run
+        run: uv run python -m jobsuche delta --bucket-url gs://sprungjob-prod
