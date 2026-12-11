@@ -78,15 +78,25 @@ def test_cell_that_cannot_be_split_fails_the_run_and_loads_nothing(tmp_path):
     assert not (tmp_path / "bucket").exists()
 
 
-def test_wrong_facet_sum_fails_the_run_and_loads_nothing(tmp_path):
-    def shift_one(name, counts):  # same sum, but the largest value claims one Job too few
+def shift(by):
+    def hook(name, counts):  # same sum, but the largest value claims `by(count)` Jobs too few
         if len(counts) > 1:
             big, small = max(counts, key=counts.get), min(counts, key=counts.get)
-            counts[big] -= 1
-            counts[small] += 1
+            n = by(counts[big])
+            counts[big] -= n
+            counts[small] += n
         return counts
+    return hook
 
-    api = FakeJobsucheApi(make_stock(n_delta=25_000), facet_hook=shift_one)
+
+def test_small_drift_between_facet_and_cell_count_is_tolerated(tmp_path):
+    api = FakeJobsucheApi(make_stock(n_delta=25_000), facet_hook=shift(lambda n: 1))  # like 511,795 vs 511,774
+    root = run(tmp_path, api)
+    assert {j["referenznummer"] for j in read(root, "jobs")} == api.delta_ids()
+
+
+def test_wrong_facet_sum_fails_the_run_and_loads_nothing(tmp_path):
+    api = FakeJobsucheApi(make_stock(n_delta=25_000), facet_hook=shift(lambda n: n // 20))  # 5% off
     with pytest.raises(FacetSumMismatch):
         run(tmp_path, api)
     assert not (tmp_path / "bucket").exists()

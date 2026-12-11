@@ -19,6 +19,9 @@ EXACT_FACETS = ["angebotsart", "befristung", "externestellenboersen", "quereinst
                 "ausbildungsart", "berufsfeld", "branche", "arbeitgeber"]
 # Multi-valued facets: their counts sum to >= the Cell's count, and some Jobs carry no value.
 OVERLAP_FACETS = ["eintrittsdatum", "arbeitszeit", "beruf", "arbeitsort"]
+# The live stock changes between requests: a facet count and the Cell's own count a second later may differ
+# (observed: 511,795 vs 511,774). Larger differences mean a wrong assumption and fail the plan.
+DRIFT = 0.001
 TRUNCATED_AT = {"arbeitgeber": 100, "arbeitsort": 100, "beruf": 100}  # BA returns at most this many values: an incomplete list
 
 
@@ -98,9 +101,10 @@ def plan(api: JobsucheApi, root: Mapping[str, str], keep_hard: bool = False) -> 
                 continue
             body = count(api, child)
             requests += 1
-            if body["maxErgebnisse"] != expected:
-                raise FacetSumMismatch(f"facet {name}={value} says {expected}, the Cell reports {body['maxErgebnisse']}")
-            split(child, expected, body.get("facetten", {}))
+            actual = body["maxErgebnisse"]
+            if abs(actual - expected) > DRIFT * expected:
+                raise FacetSumMismatch(f"facet {name}={value} says {expected}, the Cell reports {actual}")
+            split(child, actual, body.get("facetten", {}))  # its own count matches its own facets
 
     body = count(api, root)
     requests += 1
