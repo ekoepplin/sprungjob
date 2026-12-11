@@ -3,6 +3,8 @@
 Behaves like the real API where the pipeline depends on it (docs/sources/jobsuche.md §3, §11):
 facet counts on every page, `size` <= 500, `page * size` <= 10,000 (else HTTP 400), newest first,
 `veroeffentlichtseit` honoured only for 0/1/7/14/28, and a facet on a filtered dimension ignores that filter.
+A list value is multi-valued (`arbeitszeit`): it matches and counts every element. `wo=<city>` matches the Job's
+city (`facets["wo"]`); `umkreis` is accepted and ignored.
 """
 
 import datetime as dt
@@ -11,7 +13,8 @@ from dataclasses import dataclass, field
 
 from jobsuche.api import check_blocked
 
-FACETS = ["angebotsart", "befristung", "zeitarbeit", "berufsfeld", "branche"]
+FACETS = ["angebotsart", "befristung", "zeitarbeit", "berufsfeld", "branche", "arbeitszeit"]
+CITIES = ["Kiel", "Hamburg", "Berlin", "Köln", "Leipzig", "München"]
 WINDOWS = {"0": 0, "1": 1, "7": 7, "14": 14, "28": 28}
 CAP, MAX_SIZE = 10_000, 500
 
@@ -52,6 +55,29 @@ def make_stock(n_delta: int, n_old: int = 2_000, seed: int = 1) -> list[FakeJob]
     return jobs
 
 
+def make_catalog_stock(n_normal: int = 50_000, n_hard: int = 10_500, n_lost: int = 0, seed: int = 2) -> list[FakeJob]:
+    """A stock with one hard Cell: `n_hard` Jobs share every single-valued facet, so no exact split gets them
+    under 10k. `n_lost` more hard Jobs carry no `arbeitszeit` and no city, so no fallback reaches the old ones."""
+    rnd = random.Random(seed)
+    hard = {"angebotsart": "1", "befristung": "1", "zeitarbeit": "true", "berufsfeld": "Lager", "branche": "Logistik"}
+    jobs = []
+    for i in range(n_normal + n_hard + n_lost):
+        if i < n_normal:
+            facets = {"angebotsart": rnd.choice("1234"), "befristung": rnd.choice("123"),
+                      "zeitarbeit": rnd.choice(["true", "false"]),
+                      "berufsfeld": rnd.choice(["Verkauf", "Lager", "Pflege", "Büro", "Bau", "IT"]),
+                      "branche": rnd.choice(["Handel", "Logistik", "Gesundheit"])}
+        else:
+            facets = dict(hard)
+        if i < n_normal + n_hard:
+            facets["arbeitszeit"] = None if rnd.random() < 0.05 else rnd.choice([["vz"], ["vz"], ["tz"], ["vz", "tz"]])
+            facets["wo"] = None if rnd.random() < 0.03 else rnd.choice(CITIES)
+        else:
+            facets["arbeitszeit"] = facets["wo"] = None
+        jobs.append(FakeJob(f"99999-{i:07d}-S", rnd.randint(0, 60), facets))
+    return jobs
+
+
 class FakeJobsucheApi:
     def __init__(self, jobs: list[FakeJob], today: dt.date | None = None, facet_hook=None,
                  block_from: int | None = None):
@@ -61,18 +87,34 @@ class FakeJobsucheApi:
         self.block_from = block_from  # from the N-th request on: answer blocked like BA does
         self.requests: list[dict] = []
         self._facet_cache: dict = {}
+        self._hits_cache: dict = {}
 
     def delta_ids(self) -> set[str]:
         return {j.referenznummer for j in self.jobs if j.age_days <= 1}
 
+    def ids(self, params) -> set[str]:
+        """The Jobs a fetch of `params` reaches: the newest `CAP` hits."""
+        params = {k: str(v) for k, v in params.items()}
+        return {j.referenznummer for j in self._hits(params)[:CAP]}
+
+    def _hits(self, filters: dict) -> list[FakeJob]:
+        key = tuple(sorted(filters.items()))
+        if key not in self._hits_cache:
+            self._hits_cache[key] = sorted((j for j in self.jobs if self._matches(j, filters)),
+                                           key=lambda j: (j.age_days, j.referenznummer))
+        return self._hits_cache[key]
+
     def _matches(self, job: FakeJob, filters: dict, skip: str | None = None) -> bool:
         for k, v in filters.items():
-            if k == skip:
+            if k == skip or k == "umkreis":
                 continue
             if k == "veroeffentlichtseit":
                 if v in WINDOWS and job.age_days > WINDOWS[v]:
                     return False
-            elif job.facets.get(k) not in v.split(";"):  # "2;3" = OR
+                continue
+            value = job.facets.get(k)
+            values = value if isinstance(value, list) else [value]
+            if not set(values) & set(v.split(";")):  # "2;3" = OR
                 return False
         return True
 
@@ -85,7 +127,8 @@ class FakeJobsucheApi:
                 for job in self.jobs:
                     value = job.facets.get(name)
                     if value is not None and self._matches(job, filters, skip=name):
-                        counts[value] = counts.get(value, 0) + 1
+                        for v in value if isinstance(value, list) else [value]:
+                            counts[v] = counts.get(v, 0) + 1
                 if self.facet_hook:
                     counts = self.facet_hook(name, dict(counts))
                 out[name] = {"counts": counts, "maxCount": max(counts.values(), default=0)}
@@ -100,16 +143,17 @@ class FakeJobsucheApi:
             check_blocked(headers, params)
             return 403, headers, {}  # unreachable: check_blocked always raises
         size, page = int(params.pop("size", "25")), int(params.pop("page", "1"))
-        unknown = set(params) - set(FACETS) - {"veroeffentlichtseit"}
+        unknown = set(params) - set(FACETS) - {"veroeffentlichtseit", "wo", "umkreis"}
         if unknown:
             raise ValueError(f"the fake doesn't support {unknown}")
         headers = {"x-api-blocked": "0"}
         if size > MAX_SIZE or page < 1 or page * size > CAP:
             return 400, headers, {"message": "page * size must not exceed 10000"}
-        hits = sorted((j for j in self.jobs if self._matches(j, params)),
-                      key=lambda j: (j.age_days, j.referenznummer))
+        hits = self._hits(params)
         body = {"maxErgebnisse": len(hits), "page": page, "size": size, "facetten": self._facets(params)}
         rows = [j.row(self.today) for j in hits[(page - 1) * size: page * size]]
+        if "wo" in params:
+            rows = [{**r, "entfernung": 0} for r in rows]
         if rows:
             body["ergebnisliste"] = rows
         return 200, headers, body
