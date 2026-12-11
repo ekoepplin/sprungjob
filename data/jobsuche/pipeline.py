@@ -28,7 +28,10 @@ COLUMNS = {
     "fetches": {"fetched_at": {"data_type": "timestamp"}, "complete": {"data_type": "bool"},
                 "reported_count": {"data_type": "bigint", "nullable": True}},
     "runs": {"started_at": {"data_type": "timestamp"}, "slice": {"data_type": "bigint", "nullable": True},
+             "catalog_version": {"data_type": "bigint", "nullable": True},
              "root_total": {"data_type": "bigint", "nullable": True}, "status": {"data_type": "text"}},
+    "cells": {"catalog_version": {"data_type": "bigint"}, "slice": {"data_type": "bigint"},
+              "planned_count": {"data_type": "bigint"}},
 }
 
 
@@ -66,7 +69,9 @@ def _now() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
 
 
-def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: str) -> tuple[list[dict], dict, bool]:
+def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: str,
+               stop_above: int | None = None) -> tuple[list[dict], dict, bool]:
+    """Page through a Cell. With `stop_above`, a Cell reporting more Jobs stops after page 1 (it has grown)."""
     jobs, page, reported, blocked = [], 1, None, False
     while True:
         try:
@@ -84,6 +89,8 @@ def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: s
             jobs.append({"referenznummer": row["referenznummer"], "run_id": run_id, "fetch_id": fetch_id,
                          "page": page, "position": position, "fetched_at": fetched_at, "entfernung": entfernung,
                          "payload": payload, "payload_hash": payload_hash})
+        if stop_above is not None and reported > stop_above:
+            break
         if len(rows) < PAGE_SIZE or page * PAGE_SIZE >= min(reported, CAP):
             break
         page += 1
@@ -93,6 +100,16 @@ def fetch_cell(api: JobsucheApi, cell: Cell, run_id: str, fetch_id: str, kind: s
              "reported_count": reported, "fetched_rows": len(jobs), "unique_rows": unique,
              "complete": not blocked and unique == reported, "fetched_at": _now()}
     return jobs, fetch, blocked
+
+
+def load(destination, pipelines_dir: str | None, tables: dict[str, list[dict]]):
+    """Load raw tables as one load package (one `pipeline.run()`)."""
+    resources = [dlt.resource(rows, name=name, write_disposition="append", columns=COLUMNS[name])
+                 for name, rows in tables.items()]
+    pipeline = dlt.pipeline(pipeline_name=PIPELINE_NAME, destination=destination, dataset_name=DATASET,
+                            pipelines_dir=pipelines_dir)
+    return pipeline.run(dlt.source(lambda: resources, name=PIPELINE_NAME, max_table_nesting=0)(),
+                        loader_file_format="parquet")
 
 
 def run_delta(api: JobsucheApi, destination, pipelines_dir: str | None = None):
@@ -119,18 +136,13 @@ def run_delta(api: JobsucheApi, destination, pipelines_dir: str | None = None):
             if blocked:
                 break
     runs = [{"run_id": run_id, "started_at": started_at, "root_total": root_total, "slice": None,
-             "requests": api.requests, "status": "aborted" if blocked else "complete"}]
+             "catalog_version": None, "requests": api.requests, "status": "aborted" if blocked else "complete"}]
     if not blocked:
         log.info("Fetched %s rows, %s unique Jobs of %s in the Delta, %s requests, %.0f s", len(jobs),
                  len({j["referenznummer"] for j in jobs}), delta.root_count, api.requests,
                  (_now() - started_at).total_seconds())
 
-    resources = [dlt.resource(rows, name=name, write_disposition="append", columns=COLUMNS[name])
-                 for name, rows in (("jobs", jobs), ("fetches", fetches), ("runs", runs))]
-    pipeline = dlt.pipeline(pipeline_name=PIPELINE_NAME, destination=destination, dataset_name=DATASET,
-                            pipelines_dir=pipelines_dir)
-    info = pipeline.run(dlt.source(lambda: resources, name=PIPELINE_NAME, max_table_nesting=0)(),
-                        loader_file_format="parquet")
+    info = load(destination, pipelines_dir, {"jobs": jobs, "fetches": fetches, "runs": runs})
     if blocked:
         raise RunAborted(f"BA blocked run {run_id} after {api.requests} requests; loaded {len(jobs)} rows")
     return info

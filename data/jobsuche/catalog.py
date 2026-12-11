@@ -3,20 +3,24 @@
 docs/sources/jobsuche.md §11 (partition plan), ADR 0005. Most Jobs split into exact, disjoint Cells
 (`kind = slice`). A hard parent that no single-valued facet gets under 10k is covered by a fallback chain,
 measured by fetching: overlapping facet (`group` per value) -> the parent's newest 10k (`group`) -> geo
-circles (`geo`, presence only). Cells go into 7 Slices balanced by planned Job count; the daily run (#26)
-fetches one Slice.
+circles (`geo`, presence only). Cells go into 7 Slices balanced by planned Job count.
+
+Daily run (`run_daily`): the Delta + today's Slice (UTC weekday), so 7 consecutive runs fetch every Cell once.
+A `slice` Cell that grew past 10k is re-split on the spot, which writes the next `catalog_version`.
 """
 
+import datetime as dt
 import json
 import logging
 import tempfile
+import uuid
 
 import dlt
 import pyarrow.parquet as pq
 
 from .api import ApiBlocked, JobsucheApi
-from .pipeline import DATASET, PIPELINE_NAME, _CountingApi, fetch_cell
-from .planner import CAP, OVERLAP_FACETS, Cell, PlanError, _best_split, plan
+from .pipeline import DATASET, DELTA, PIPELINE_NAME, RunAborted, _CountingApi, _now, fetch_cell, load
+from .planner import CAP, OVERLAP_FACETS, Cell, PlanError, _best_split, count, plan
 
 log = logging.getLogger(__name__)
 
@@ -25,11 +29,13 @@ MIN_COVERAGE = 0.995
 CIRCLES = ["Kiel", "Rostock", "Hamburg", "Berlin", "Hannover", "Münster", "Köln", "Kassel", "Leipzig", "Dresden",
            "Frankfurt am Main", "Nürnberg", "Saarbrücken", "Stuttgart", "München", "Freiburg im Breisgau",
            "Regensburg"]
-COLUMNS = {"catalog_version": {"data_type": "bigint"}, "slice": {"data_type": "bigint"},
-           "planned_count": {"data_type": "bigint"}}
 
 
 class CoverageTooLow(PlanError):
+    pass
+
+
+class NoCatalog(RuntimeError):
     pass
 
 
@@ -54,6 +60,20 @@ def _fallback(api: JobsucheApi, params: dict, n: int, facets: dict) -> tuple[lis
             seen |= {j["referenznummer"] for j in jobs}
             cells.append((kind, Cell(cell.params, min(fetch["reported_count"], CAP))))
     return cells, len(seen)
+
+
+def _cover(api: JobsucheApi, params: dict) -> list[tuple[str, Cell]]:
+    """Re-split one grown Cell with the same rules as `run_plan`: exact Cells, fallback for hard ones."""
+    p = plan(api, params, keep_hard=True)
+    cells = [("slice", c) for c in p.cells]
+    for hard_params, n, facets in p.hard:
+        cells += _fallback(api, hard_params, n, facets)[0]
+    return cells
+
+
+def _row(version: int, s: int, kind: str, cell: Cell) -> dict:
+    return {"catalog_version": version, "cell_id": cell.cell_id, "slice": s, "kind": kind,
+            "params": json.dumps(dict(cell.params), ensure_ascii=False, sort_keys=True), "planned_count": cell.count}
 
 
 def _assign(units: list[tuple[int, list[tuple[str, Cell]]]]) -> list[tuple[int, str, Cell]]:
@@ -110,10 +130,71 @@ def run_plan(api: JobsucheApi, destination, pipelines_dir: str | None = None):
         raise CoverageTooLow(f"the Catalog covers {coverage:.2%} of {p.root_count} Jobs (< {MIN_COVERAGE:.1%})")
 
     version = (_newest(destination)[0] or 0) + 1
-    rows = [{"catalog_version": version, "cell_id": cell.cell_id, "slice": s, "kind": kind,
-             "params": json.dumps(dict(cell.params), ensure_ascii=False, sort_keys=True),
-             "planned_count": cell.count} for s, kind, cell in _assign(units)]
+    rows = [_row(version, s, kind, cell) for s, kind, cell in _assign(units)]
     log.info("Catalog version %s: %s Cells in %s Slices", version, len(rows), SLICES)
-    resource = dlt.resource(rows, name="cells", write_disposition="append", columns=COLUMNS)
-    return _pipeline(destination, pipelines_dir).run(
-        dlt.source(lambda: [resource], name=PIPELINE_NAME, max_table_nesting=0)(), loader_file_format="parquet")
+    return load(destination, pipelines_dir, {"cells": rows})
+
+
+def run_daily(api: JobsucheApi, destination, pipelines_dir: str | None = None, today: dt.date | None = None):
+    """Fetch the Delta and today's Slice, load `jobs`, `fetches`, `runs` (and `cells` after a re-split) as one load.
+
+    No Catalog -> `NoCatalog` before any request. A block keeps what was fetched, `runs.status = aborted`, no new
+    Catalog version, then `RunAborted`.
+    """
+    version, catalog = _newest(destination)
+    if version is None:
+        raise NoCatalog("no Catalog in the destination: run `plan` first")
+    today = today or _now().date()
+    s = today.weekday()  # Mon = 0 ... Sun = 6
+    api = _CountingApi(api)
+    run_id, started_at = uuid.uuid4().hex, _now()
+    root_total, blocked, jobs, fetches, grown = None, False, [], [], []
+
+    def fetch(kind: str, cell: Cell, stop_above: int | None = None) -> dict:
+        nonlocal blocked
+        cell_jobs, f, blocked = fetch_cell(api, cell, run_id, f"{run_id}-{len(fetches):04d}", kind, stop_above)
+        if stop_above is None or f["reported_count"] is None or f["reported_count"] <= stop_above:
+            jobs.extend(cell_jobs)
+            fetches.append(f)
+        return f
+
+    try:
+        root_total = count(api, {})["maxErgebnisse"]
+        todo = [("delta", c) for c in plan(api, DELTA).cells]
+        todo += [(r["kind"], Cell(json.loads(r["params"]), r["planned_count"])) for r in catalog if r["slice"] == s]
+        log.info("Daily run: catalog version %s, Slice %s, %s Cells", version, s, len(todo))
+        for kind, cell in todo:
+            f = fetch(kind, cell, CAP if kind == "slice" else None)
+            if blocked:
+                break
+            if kind == "slice" and f["reported_count"] > CAP:
+                log.info("Cell %s grew to %s Jobs: re-split", dict(cell.params), f["reported_count"])
+                subs = _cover(api, dict(cell.params))
+                grown.append((cell, subs))
+                for sub_kind, sub in subs:
+                    fetch(sub_kind, sub)
+                    if blocked:
+                        break
+                if blocked:
+                    break
+    except ApiBlocked:
+        blocked = True
+
+    tables = {"jobs": jobs, "fetches": fetches}
+    if grown and not blocked:
+        gone = {cell.cell_id for cell, _ in grown}
+        version += 1
+        keep = [r for r in catalog if r["cell_id"] not in gone]  # drop dlt's columns, keep the Cell's
+        tables["cells"] = [{**{k: v for k, v in r.items() if not k.startswith("_dlt")}, "catalog_version": version}
+                           for r in keep]
+        tables["cells"] += [_row(version, s, kind, sub) for _, subs in grown for kind, sub in subs]
+        log.info("Catalog version %s: %s grown Cells re-split", version, len(grown))
+    tables["runs"] = [{"run_id": run_id, "started_at": started_at, "root_total": root_total, "slice": s,
+                       "catalog_version": version, "requests": api.requests,
+                       "status": "aborted" if blocked else "complete"}]
+    log.info("Fetched %s rows, %s unique Jobs, %s requests, %.0f s", len(jobs),
+             len({j["referenznummer"] for j in jobs}), api.requests, (_now() - started_at).total_seconds())
+    info = load(destination, pipelines_dir, tables)
+    if blocked:
+        raise RunAborted(f"BA blocked run {run_id} after {api.requests} requests; loaded {len(jobs)} rows")
+    return info
