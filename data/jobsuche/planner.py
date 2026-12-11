@@ -2,12 +2,13 @@
 
 Count-only: each request asks for `size=1` and reads the facets. A Cell over the cap is split on the
 single-valued facet with the smallest largest bucket whose counts sum exactly to the Cell's count,
-so the children are disjoint and cover the parent. No overlapping facets here: the Delta never needs them.
+so the children are disjoint and cover the parent. The Delta never needs overlapping facets; the Catalog
+(catalog.py) asks `plan(..., keep_hard=True)` for the Cells no exact facet splits and covers them itself.
 """
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from .api import JobsucheApi
@@ -16,7 +17,9 @@ CAP = 10_000
 # Single-valued facets, verified 2026-12-01: every Job has at most one value.
 EXACT_FACETS = ["angebotsart", "befristung", "externestellenboersen", "quereinstieg", "zeitarbeit", "pav",
                 "ausbildungsart", "berufsfeld", "branche", "arbeitgeber"]
-TRUNCATED_AT = {"arbeitgeber": 100}  # BA returns at most this many values: an incomplete list
+# Multi-valued facets: their counts sum to >= the Cell's count, and some Jobs carry no value.
+OVERLAP_FACETS = ["eintrittsdatum", "arbeitszeit", "beruf", "arbeitsort"]
+TRUNCATED_AT = {"arbeitgeber": 100, "arbeitsort": 100, "beruf": 100}  # BA returns at most this many values: an incomplete list
 
 
 class PlanError(RuntimeError):
@@ -47,6 +50,7 @@ class Plan:
     root_count: int
     cells: list[Cell]
     requests: int
+    hard: list[tuple[dict, int, dict]] = field(default_factory=list)  # (params, count, facets) > CAP, unsplittable
 
 
 def count(api: JobsucheApi, params: Mapping[str, Any]) -> dict:
@@ -56,13 +60,13 @@ def count(api: JobsucheApi, params: Mapping[str, Any]) -> dict:
     return body
 
 
-def _best_split(facets: dict, n: int, used: set[str]):
+def _best_split(facets: dict, n: int, used: set[str], names=EXACT_FACETS, exact: bool = True):
     best = None
-    for name in EXACT_FACETS:
+    for name in names:
         if name in used:  # a facet on a filtered dimension shows unfiltered counts
             continue
         counts = {v: c for v, c in facets.get(name, {}).get("counts", {}).items() if c > 0}
-        if len(counts) < 2 or len(counts) >= TRUNCATED_AT.get(name, 10**9) or sum(counts.values()) != n:
+        if len(counts) < 2 or len(counts) >= TRUNCATED_AT.get(name, 10**9) or (exact and sum(counts.values()) != n):
             continue
         largest = max(counts.values())
         if best is None or largest < best[1]:
@@ -70,9 +74,10 @@ def _best_split(facets: dict, n: int, used: set[str]):
     return best
 
 
-def plan(api: JobsucheApi, root: Mapping[str, str]) -> Plan:
+def plan(api: JobsucheApi, root: Mapping[str, str], keep_hard: bool = False) -> Plan:
     requests = 0
     cells: list[Cell] = []
+    hard: list[tuple[dict, int, dict]] = []
 
     def split(params: dict, n: int, facets: dict) -> None:
         nonlocal requests
@@ -80,6 +85,9 @@ def plan(api: JobsucheApi, root: Mapping[str, str]) -> Plan:
             cells.append(Cell(params, n))
             return
         best = _best_split(facets, n, set(params))
+        if best is None and keep_hard:
+            hard.append((params, n, facets))
+            return
         if best is None:
             raise CellTooLarge(f"Cell {params} has {n} Jobs (> {CAP}) and no single-valued facet splits it")
         name, _, counts = best
@@ -98,4 +106,4 @@ def plan(api: JobsucheApi, root: Mapping[str, str]) -> Plan:
     requests += 1
     root_count = body["maxErgebnisse"]
     split(dict(root), root_count, body.get("facetten", {}))
-    return Plan(dict(root), root_count, cells, requests)
+    return Plan(dict(root), root_count, cells, requests, hard)
