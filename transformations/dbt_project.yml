@@ -1,0 +1,18 @@
+name: sprungjob
+version: "0.1.0"
+config-version: 2
+profile: sprungjob
+
+vars:
+  raw_bucket: sprungjob-prod
+  lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
+  cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
+
+models:
+  sprungjob:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table

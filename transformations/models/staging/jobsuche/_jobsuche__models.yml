@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: stg_jobsuche__job_observations
+    description: One row per Job per page fetch (view on the external table).
+    columns:
+      - name: job_id
+        data_tests: [not_null]
+      - name: payload_hash
+        data_tests: [not_null]
+  - name: stg_jobsuche__cell_fetches
+    columns:
+      - name: fetch_id
+        data_tests: [unique, not_null]
+      - name: kind
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [delta, slice, group, geo]
+  - name: stg_jobsuche__runs
+    columns:
+      - name: run_id
+        data_tests: [unique, not_null]
+  - name: stg_jobsuche__cells
+  - name: stg_jobsuche__loads
+    columns:
+      - name: load_id
+        data_tests: [unique, not_null]

@@ -1,0 +1,5 @@
+packages:
+  - name: dbt_external_tables
+    package: dbt-labs/dbt_external_tables
+    version: 0.12.4
+sha1_hash: f5262ba94b49938ed1580b555b18d5f37ad0eb58

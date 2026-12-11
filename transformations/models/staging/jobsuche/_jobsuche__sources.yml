@@ -1,0 +1,177 @@
+version: 2
+
+# Sources = exactly the tables the dlt pipeline writes to gs://sprungjob-prod/jobsuche_raw/.
+# They are BigQuery external tables (created by `dbt run-operation stage_external_sources`);
+# nothing is copied into BigQuery at this layer. dlt's internal _dlt_pipeline_state and
+# _dlt_version folders are NOT sources: they are dlt bookkeeping, not data.
+
+sources:
+  - name: jobsuche_raw
+    description: >
+      Raw layer of the BA Jobsuche pipeline (dlt, filesystem destination, parquet).
+      Append-only, one folder per table, Hive partition dt = UTC load date.
+    database: "{{ target.project }}"
+    schema: "{{ var('raw_dataset', 'sprungjob_raw') }}"
+    loader: dlt
+
+    tables:
+      - name: jobs
+        description: >
+          One row per Job per page fetch (an observation). `payload` is the search result row
+          exactly as BA delivered it, serialized as JSON with sorted keys; query-dependent fields
+          (`entfernung`) are moved out of the payload by the pipeline.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/jobs/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/jobs"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: referenznummer
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetch_id
+            data_type: string
+          - name: page
+            data_type: int64
+          - name: position
+            data_type: int64
+          - name: fetched_at
+            data_type: timestamp
+          - name: entfernung
+            data_type: int64
+            description: Distance in km, only present in geo fallback fetches (wo + umkreis).
+          - name: payload
+            data_type: string
+          - name: payload_hash
+            data_type: string
+            description: sha256 (hex) of payload, computed by the pipeline so BigQuery never has to read payload just to detect changes.
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: fetches
+        description: >
+          One row per cell fetch: which cell, which query parameters, what BA reported as total
+          and what was actually fetched. `complete` = all pages fetched and unique rows equal
+          the reported count (within drift tolerance).
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/fetches/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/fetches"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: fetch_id
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: cell_id
+            data_type: string
+          - name: kind
+            data_type: string
+            description: "delta | slice | group | geo"
+          - name: params
+            data_type: string
+          - name: reported_count
+            data_type: int64
+          - name: fetched_rows
+            data_type: int64
+          - name: unique_rows
+            data_type: int64
+          - name: complete
+            data_type: bool
+          - name: fetched_at
+            data_type: timestamp
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: runs
+        description: One row per daily pipeline run, with the root total BA reported (reference for reconciliation).
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/runs/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/runs"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: run_id
+            data_type: string
+          - name: started_at
+            data_type: timestamp
+          - name: root_total
+            data_type: int64
+          - name: slice
+            data_type: int64
+          - name: requests
+            data_type: int64
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: cells
+        description: >
+          Cell catalog version: one row per cell per catalog version. Written only when the
+          catalog changes (re-split after an overflow). The pipeline reads the latest version.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/cells/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/cells"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: catalog_version
+            data_type: string
+          - name: cell_id
+            data_type: string
+          - name: slice
+            data_type: int64
+          - name: kind
+            data_type: string
+          - name: params
+            data_type: string
+          - name: planned_count
+            data_type: int64
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: dlt_loads
+        identifier: _dlt_loads
+        description: >
+          dlt's load log. A load counts only if it has a row here with status = 0. Files of a
+          load that crashed before completion exist in GCS but must be ignored downstream.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/_dlt_loads/*"
+          options:
+            format: NEWLINE_DELIMITED_JSON
+        config:
+          loaded_at_field: inserted_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
+        columns:
+          - name: load_id
+            data_type: string
+          - name: schema_name
+            data_type: string
+          - name: status
+            data_type: int64
+          - name: inserted_at
+            data_type: timestamp
+          - name: schema_version_hash
+            data_type: string
