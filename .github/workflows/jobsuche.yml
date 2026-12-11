@@ -8,7 +8,7 @@ on:
   pull_request:
     paths: ["data/**", ".github/workflows/jobsuche.yml"]
   schedule:
-    - cron: "*/30 * * * *"  # TEMPORARY validation cron, replaced by 47 4 * * * after two green runs
+    - cron: "47 4 * * *"
   workflow_dispatch:
     inputs:
       mode:
