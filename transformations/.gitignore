@@ -1,0 +1,9 @@
+# dbt artifacts, never committed (package-lock.yml is committed instead)
+target/
+logs/
+dbt_packages/
+dbt_modules/
+.user.yml
+.env/
+.venv/
+__pycache__/

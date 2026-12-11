@@ -1,0 +1,8 @@
+[project]
+name = "sprungjob-transformations"
+version = "0.1.0"
+description = "dbt project: BigQuery models over the Jobsuche raw parquet in gs://sprungjob-prod"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-bigquery>=1.12.4,<2",
+]

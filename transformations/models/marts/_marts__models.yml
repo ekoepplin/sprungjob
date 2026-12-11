@@ -1,0 +1,136 @@
+version: 2
+
+models:
+  - name: job_presence_intervals
+    description: One row per uninterrupted listing period of a Job (gaps and islands).
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "job_id || '|' || interval_no"
+    columns:
+      - name: status
+        description: >
+          active = still listed; missing = absent from the latest complete fetch of its cell, not
+          yet confirmed (could have moved cells); removed = confirmed after a full cycle.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [active, missing, removed]
+
+  - name: job_versions
+    description: Type 2 history of each Job's content (valid_from / valid_to).
+    columns:
+      - name: job_version_id
+        data_tests: [unique, not_null]
+
+  - name: jobs_current
+    description: Every currently listed Job with its latest content. Read by the app.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: job_id
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests: [unique]
+      - name: title
+        data_type: string
+      - name: employer_name
+        data_type: string
+      - name: employer_hash
+        data_type: string
+      - name: main_occupation
+        data_type: string
+      - name: region
+        data_type: string
+      - name: postal_code
+        data_type: string
+      - name: city
+        data_type: string
+      - name: first_published_on
+        data_type: date
+      - name: changed_at
+        data_type: timestamp
+      - name: contract_type
+        data_type: string
+      - name: salary_unit
+        data_type: string
+      - name: salary_from
+        data_type: numeric
+      - name: salary_to
+        data_type: numeric
+      - name: is_career_changer_friendly
+        data_type: bool
+      - name: apply_url
+        data_type: string
+      - name: first_seen_at
+        data_type: timestamp
+      - name: last_seen_at
+        data_type: timestamp
+      - name: content_since
+        data_type: timestamp
+
+  - name: job_locations
+    columns:
+      - name: job_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('jobs_current')
+                field: job_id
+
+  - name: fct_daily_job_stock
+    columns:
+      - name: run_date
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: presence_handles_removal_move_resurrection_and_incomplete_fetches
+    description: >
+      Cells A and B are fetched completely every 7 days (day 1, 8, 15, 22). j_active stays; j_removed is missing from A on day 8; j_moved leaves A
+      but is in B on day 8; j_back is missing on day 8 and listed again on day 22;
+      j_delta was only seen in a delta fetch on day 2 and never in a cell.
+    model: job_presence_intervals
+    overrides:
+      vars:
+        cycle_days: 7
+    given:
+      - input: ref('int_jobsuche__job_sightings')
+        format: csv
+        rows: |
+          job_id,fetched_at,kind,cell_id
+          j_active,2026-12-01 05:00:00,slice,A
+          j_active,2026-12-08 05:00:00,slice,A
+          j_active,2026-12-15 05:00:00,slice,A
+          j_active,2026-12-22 05:00:00,slice,A
+          j_removed,2026-12-01 05:00:00,slice,A
+          j_moved,2026-12-01 05:00:00,slice,A
+          j_moved,2026-12-08 06:00:00,slice,B
+          j_moved,2026-12-15 06:00:00,slice,B
+          j_moved,2026-12-22 06:00:00,slice,B
+          j_back,2026-12-01 05:00:00,slice,A
+          j_back,2026-12-22 05:00:00,slice,A
+          j_delta,2026-12-02 04:00:00,delta,D
+      - input: ref('int_jobsuche__complete_cell_fetches')
+        format: csv
+        rows: |
+          cell_id,fetch_id,fetched_at,previous_complete_fetch_at
+          A,a1,2026-12-01 05:00:00,
+          A,a8,2026-12-08 05:00:00,2026-12-01 05:00:00
+          A,a15,2026-12-15 05:00:00,2026-12-08 05:00:00
+          A,a22,2026-12-22 05:00:00,2026-12-15 05:00:00
+          B,b1,2026-12-01 06:00:00,
+          B,b8,2026-12-08 06:00:00,2026-12-01 06:00:00
+          B,b15,2026-12-15 06:00:00,2026-12-08 06:00:00
+          B,b22,2026-12-22 06:00:00,2026-12-15 06:00:00
+    expect:
+      format: csv
+      rows: |
+        job_id,interval_no,first_seen_at,last_seen_at,removal_detected_at,status
+        j_active,1,2026-12-01 05:00:00,2026-12-22 05:00:00,,active
+        j_removed,1,2026-12-01 05:00:00,2026-12-01 05:00:00,2026-12-08 05:00:00,removed
+        j_moved,1,2026-12-01 05:00:00,2026-12-22 06:00:00,,active
+        j_back,1,2026-12-01 05:00:00,2026-12-01 05:00:00,2026-12-08 05:00:00,removed
+        j_back,2,2026-12-22 05:00:00,2026-12-22 05:00:00,,active
+        j_delta,1,2026-12-02 04:00:00,2026-12-02 04:00:00,2026-12-08 00:00:00,removed
