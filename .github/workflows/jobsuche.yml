@@ -1,11 +1,14 @@
-# Jobsuche pipeline (data/). PRs run the tests against a fake Jobsuche: no BA API, no GCP.
-# `load` runs against BA into gs://sprungjob-prod/jobsuche_raw/, started by hand only (no schedule yet, #27):
-# `plan` writes the next Catalog version, `daily` fetches the Delta + today's Slice, `delta` the Delta only. WIF accepts master only. Plan: docs/sources/jobsuche.md §12–13 (internal).
+# Jobsuche pipeline (data/). PRs run the tests against a fake Jobsuche: no BA API, no GCP. The `schedule`
+# (04:47 UTC, off the full hour and away from the GCP report at 05:17) and `workflow_dispatch` runs run
+# against BA into gs://sprungjob-prod/jobsuche_raw/: `plan` writes the next Catalog version, `daily` the
+# Delta + today's Slice, `delta` the Delta only. WIF accepts master only. Plan: docs/sources/jobsuche.md §12–13.
 name: jobsuche
 
 on:
   pull_request:
     paths: ["data/**", ".github/workflows/jobsuche.yml"]
+  schedule:
+    - cron: "*/30 * * * *"  # TEMPORARY validation cron, replaced by 47 4 * * * after two green runs
   workflow_dispatch:
     inputs:
       mode:
@@ -36,7 +39,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # plan: ~1-2k requests at >= 1 s each; daily: ~700
     concurrency:
-      group: jobsuche-load  # never two runs against BA at once
+      group: jobsuche  # two runs against BA (scheduled or by hand) never overlap
       cancel-in-progress: false
     permissions:
       contents: read
@@ -52,7 +55,7 @@ jobs:
           service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
-      - name: ${{ inputs.mode }} run
+      - name: ${{ inputs.mode || 'daily' }} run
         run: uv run python -m jobsuche "$MODE" --bucket-url gs://sprungjob-prod
         env:
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'daily' }}  # schedule events have no inputs
