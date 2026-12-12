@@ -66,6 +66,6 @@ select
     new_jobs,
     removals_detected,
     d >  date_add(min(d) over (), interval {{ cycle }} day)
-      and d <= date_sub(current_date(), interval {{ cycle + 1 }} day)          as is_final
+      and d <= {{ dbt.dateadd('day', -(cycle + 1) | int, today()) }}          as is_final
 from running
 qualify ba_reported_total is not null   -- keep run days only

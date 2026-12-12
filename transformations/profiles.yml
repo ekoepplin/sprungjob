@@ -7,7 +7,8 @@ sprungjob:
       type: duckdb
       path: .local/dev.duckdb
       extensions: [httpfs]
-      threads: 4
+      threads: 1  # DuckDB secrets are a single global catalog; two models creating gcs_tok
+                  # concurrently deadlock ("Catalog write-write conflict"). Serial dev build.
     # BigQuery dev dataset (the container/CI target `container` below is the prod path).
     bq-dev:
       type: bigquery
