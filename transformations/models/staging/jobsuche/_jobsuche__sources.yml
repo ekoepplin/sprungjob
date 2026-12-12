@@ -113,8 +113,12 @@ sources:
             data_type: int64
           - name: slice
             data_type: int64
+          - name: catalog_version
+            data_type: int64
           - name: requests
             data_type: int64
+          - name: status
+            data_type: string
           - name: _dlt_load_id
             data_type: string
           - name: _dlt_id
@@ -134,7 +138,7 @@ sources:
               data_type: date
         columns:
           - name: catalog_version
-            data_type: string
+            data_type: int64
           - name: cell_id
             data_type: string
           - name: slice
