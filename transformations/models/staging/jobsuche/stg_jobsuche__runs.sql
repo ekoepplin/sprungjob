@@ -8,6 +8,8 @@ select
     date(started_at)    as run_date,
     root_total,
     slice,
+    catalog_version,
     requests,
+    status,
     _dlt_load_id        as load_id
 from source
