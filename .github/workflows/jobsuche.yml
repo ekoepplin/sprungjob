@@ -34,7 +34,7 @@ jobs:
       - run: uv run pytest -q
 
   load:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'  # schedule and dispatch both load; PRs only test
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # plan: ~1-2k requests at >= 1 s each; daily: ~700
