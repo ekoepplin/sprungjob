@@ -9,6 +9,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "duckdb==2.0.1",  # transformations/testdata/check_fixture.py (fixture acceptance check, #45)
+    "pyyaml>=6",      # ditto: parses the sources yml
 ]
 
 [tool.pytest.ini_options]
