@@ -10,6 +10,7 @@ A `slice` Cell that grew past 10k is re-split on the spot, which writes the next
 """
 
 import datetime as dt
+import io
 import json
 import logging
 import tempfile
@@ -98,8 +99,10 @@ def _newest(destination) -> tuple[int | None, list[dict]]:
         fs, root = client.fs_client, client.dataset_path.rstrip("/")
         done = {json.loads(line)["load_id"] for f in fs.glob(f"{root}/_dlt_loads/*.jsonl")
                 for line in fs.read_text(f).splitlines() if line and json.loads(line)["status"] == 0}
+        # Whole file in one request: an open gcsfs handle starts a prefetch task that is left pending
+        # on close ("ERROR asyncio: Task was destroyed but it is pending!" in every daily run).
         rows = [r for f in fs.glob(f"{root}/cells/dt=*/*.parquet")
-                for r in pq.read_table(f, filesystem=fs).to_pylist() if r["_dlt_load_id"] in done]
+                for r in pq.read_table(io.BytesIO(fs.cat_file(f))).to_pylist() if r["_dlt_load_id"] in done]
     version = max((r["catalog_version"] for r in rows), default=None)
     return version, [r for r in rows if r["catalog_version"] == version]
 
