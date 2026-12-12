@@ -9,11 +9,11 @@ with current_payloads as (
 select
     c.job_id,
     loc_no,
-    json_value(loc, '$.adresse.land')                    as country,
-    json_value(loc, '$.adresse.region')                  as region,
-    json_value(loc, '$.adresse.plz')                     as postal_code,
-    json_value(loc, '$.adresse.ort')                     as city,
-    safe_cast(json_value(loc, '$.breite') as float64)    as latitude,
-    safe_cast(json_value(loc, '$.laenge') as float64)    as longitude
+    {{ json_str("loc", '$.adresse.land') }}                    as country,
+    {{ json_str("loc", '$.adresse.region') }}                  as region,
+    {{ json_str("loc", '$.adresse.plz') }}                     as postal_code,
+    {{ json_str("loc", '$.adresse.ort') }}                     as city,
+    {{ dbt.safe_cast(json_str("loc", '$.breite'), api.Column.translate_type('float')) }}    as latitude,
+    {{ dbt.safe_cast(json_str("loc", '$.laenge'), api.Column.translate_type('float')) }}    as longitude
 from current_payloads c,
-    unnest(json_query_array(c.payload, '$.stellenlokationen')) as loc with offset as loc_no
+    {{ json_array_with_offset("c.payload", "$.stellenlokationen", "loc", "loc_no") }}

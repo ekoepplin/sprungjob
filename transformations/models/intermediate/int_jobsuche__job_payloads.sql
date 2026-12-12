@@ -1,6 +1,6 @@
 {{
   config(
-    materialized = 'incremental',
+    materialized = 'table' if target.type == 'duckdb' else 'incremental',
     incremental_strategy = 'merge',
     unique_key = 'payload_hash',
     partition_by = {'field': 'first_seen_date', 'data_type': 'date'},
@@ -23,7 +23,7 @@ fetches as (
 observations as (
     select * from {{ ref('stg_jobsuche__job_observations') }}
     {% if is_incremental() %}
-    where observed_date >= date_sub(current_date(), interval {{ var('lookback_days') }} day)
+    where observed_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
       and payload_hash not in (select payload_hash from {{ this }})
     {% endif %}
 )

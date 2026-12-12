@@ -1,6 +1,6 @@
 {{
   config(
-    materialized = 'incremental',
+    materialized = 'table' if target.type == 'duckdb' else 'incremental',
     incremental_strategy = 'insert_overwrite',
     partition_by = {'field': 'observed_date', 'data_type': 'date'},
     cluster_by = ['job_id'],
@@ -18,7 +18,7 @@ with completed_loads as (
 fetches as (
     select * from {{ ref('stg_jobsuche__cell_fetches') }}
     {% if is_incremental() %}
-    where fetched_date >= date_sub(current_date(), interval {{ var('lookback_days') }} day)
+    where fetched_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
     {% endif %}
 ),
 
@@ -26,7 +26,7 @@ observations as (
     select * from {{ ref('stg_jobsuche__job_observations') }}
     {% if is_incremental() %}
     -- constant expression on the Hive partition column, so BigQuery prunes dt folders
-    where observed_date >= date_sub(current_date(), interval {{ var('lookback_days') }} day)
+    where observed_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
     {% endif %}
 )
 

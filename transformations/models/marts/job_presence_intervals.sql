@@ -23,8 +23,7 @@ live_cells as (
     select cell_id
     from complete_fetches
     group by cell_id
-    having max(fetched_at) >= timestamp_sub(
-        (select max(fetched_at) from complete_fetches), interval {{ 2 * cycle }} day)
+    having max(fetched_at) >= {{ dbt.dateadd('day', -(2 * cycle) | int, "(select max(fetched_at) from complete_fetches)") }}
 ),
 
 -- for each day d: the day by which every live cell was fetched completely after d
@@ -32,15 +31,14 @@ live_cells as (
 cycle_complete as (
     select
         d,
-        if(countif(first_after is not null) = (select count(*) from live_cells),
-           max(first_after), null) as confirmed_on
+        {% set all_fetched = count_if("first_after is not null") ~ " = (select count(*) from live_cells)" %}
+        {{ iff(all_fetched, "max(first_after)", "null") }} as confirmed_on
     from (
         select fd.d, c.cell_id, min(date(f.fetched_at)) as first_after
         from (
             select d
-            from unnest(generate_date_array(
-                (select min(date(fetched_at)) from complete_fetches),
-                (select max(date(fetched_at)) from complete_fetches))) as d
+            from {{ date_range("(select min(date(fetched_at)) from complete_fetches)",
+                               "(select max(date(fetched_at)) from complete_fetches)") }} as d
         ) fd
         cross join live_cells c
         left join complete_fetches f
@@ -55,9 +53,9 @@ ordered as (
         job_id,
         fetched_at,
         -- the catalog cell the Job was last seen in (delta and geo fetches don't define a home)
-        last_value(if(kind in ('slice', 'group'), cell_id, null) ignore nulls) over w as home_cell_id,
+        last_value({{ iff("kind in ('slice', 'group')", "cell_id", "null") }} ignore nulls) over w as home_cell_id,
         lead(fetched_at) over w2 as next_seen_at,
-        lead(if(kind in ('slice', 'group'), cell_id, null)) over w2 as next_seen_cell_id
+        lead({{ iff("kind in ('slice', 'group')", "cell_id", "null") }}) over w2 as next_seen_cell_id
     from sightings
     window
         w  as (partition by job_id order by fetched_at, cell_id rows between unbounded preceding and current row),
@@ -88,7 +86,7 @@ missed as (
             when n.home_cell_id is null
                  and cs.confirmed_on is not null
                  and (n.next_seen_at is null or date(n.next_seen_at) > cs.confirmed_on)
-                then timestamp(cs.confirmed_on)
+                then {{ ts("cs.confirmed_on") }}
         end as missed_at
     from next_home_fetch n
     left join cycle_complete cs on cs.d = date(n.fetched_at)
@@ -97,7 +95,7 @@ missed as (
 confirmed as (
     select
         m.*,
-        if(m.home_cell_id is null, date(m.missed_at), cm.confirmed_on) as confirmed_on
+        {{ iff("m.home_cell_id is null", "date(m.missed_at)", "cm.confirmed_on") }} as confirmed_on
     from missed m
     left join cycle_complete cm on cm.d = date(m.missed_at)
 ),
@@ -116,7 +114,7 @@ breaks as (
 numbered as (
     select
         *,
-        coalesce(countif(ends_interval) over (
+        coalesce({{ count_if("ends_interval") }} over (
             partition by job_id order by fetched_at, next_seen_at
             rows between unbounded preceding and 1 preceding
         ), 0) + 1 as interval_no,
@@ -130,11 +128,11 @@ select
     min(fetched_at)                                                   as first_seen_at,
     max(fetched_at)                                                   as last_seen_at,
     -- the removal happened after last_seen_at and no later than removal_detected_at
-    max(if(ends_interval or is_last_sighting, missed_at, null))       as removal_detected_at,
-    timestamp(max(if(ends_interval, confirmed_on, null)))             as removal_confirmed_at,
+    max({{ iff("ends_interval or is_last_sighting", "missed_at", "null") }})       as removal_detected_at,
+    {{ ts("max(" ~ iff("ends_interval", "confirmed_on", "null") ~ ")") }}             as removal_confirmed_at,
     case
-        when logical_or(ends_interval)                     then 'removed'
-        when logical_or(is_last_sighting and missed_at is not null) then 'missing'
+        when bool_or(ends_interval)                        then 'removed'
+        when bool_or(is_last_sighting and missed_at is not null)  then 'missing'
         else 'active'
     end                                                               as status
 from numbered

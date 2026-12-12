@@ -51,7 +51,7 @@ models:
       - name: first_published_on
         data_type: date
       - name: changed_at
-        data_type: timestamp
+        data_type: "{{ ts_contract_type() }}"
       - name: contract_type
         data_type: string
       - name: salary_unit
@@ -65,11 +65,11 @@ models:
       - name: apply_url
         data_type: string
       - name: first_seen_at
-        data_type: timestamp
+        data_type: "{{ ts_contract_type() }}"
       - name: last_seen_at
-        data_type: timestamp
+        data_type: "{{ ts_contract_type() }}"
       - name: content_since
-        data_type: timestamp
+        data_type: "{{ ts_contract_type() }}"
 
   - name: job_locations
     columns:
