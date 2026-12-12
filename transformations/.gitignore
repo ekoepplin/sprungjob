@@ -7,3 +7,5 @@ dbt_modules/
 .env/
 .venv/
 __pycache__/
+# synthetic raw fixture, built by `make fixture` (data/tests/make_raw_fixture.py), never committed
+testdata/raw/
