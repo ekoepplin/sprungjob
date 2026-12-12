@@ -1,0 +1,7 @@
+# build context stays small; dbt_packages/target/logs are built inside the image
+.venv
+target
+logs
+dbt_packages
+testdata/raw
+.git
