@@ -1,7 +1,15 @@
 sprungjob:
   target: dev
   outputs:
+    # Local dev: DuckDB reads the raw parquet in gs:// directly (httpfs + a bearer-token secret set by
+    # staging's +pre_hook from GCS_TOKEN). In-memory keeps nothing between dbt calls, hence the file.
     dev:
+      type: duckdb
+      path: .local/dev.duckdb
+      extensions: [httpfs]
+      threads: 4
+    # BigQuery dev dataset (the container/CI target `container` below is the prod path).
+    bq-dev:
       type: bigquery
       method: oauth            # local: gcloud auth application-default login; CI: WIF
       project: dbt-bigquery-core

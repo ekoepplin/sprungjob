@@ -7,6 +7,7 @@ vars:
   raw_bucket: sprungjob-prod
   lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
   cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
+  raw_prefix: jobsuche_raw  # folder in the raw bucket the sources read from
 
 models:
   sprungjob:
