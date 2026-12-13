@@ -1,5 +1,8 @@
 version: 2
 
+# Every data test carries config.meta (#65): owner, description (what a failure means);
+# warning_issue_url only where a tracking issue exists.
+
 models:
   - name: job_presence_intervals
     description: One row per uninterrupted listing period of a Job (gaps and islands).
@@ -7,6 +10,10 @@ models:
       - unique:
           arguments:
             column_name: "job_id || '|' || interval_no"
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: Two intervals of a Job share an interval_no; gaps-and-islands numbering broke, so removal detection reads the wrong window.
     columns:
       - name: status
         description: >
@@ -16,12 +23,26 @@ models:
           - accepted_values:
               arguments:
                 values: [active, missing, removed]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A status outside active/missing/removed appeared; consumers do not know how to handle it.
 
   - name: job_versions
     description: Type 2 history of each Job's content (valid_from / valid_to).
     columns:
       - name: job_version_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The same version id appears twice; a content change was written twice.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A job version has no id; history rows cannot be ordered or joined.
 
   - name: jobs_current
     description: Every currently listed Job with its latest content. Read by the app.
@@ -33,7 +54,12 @@ models:
         data_type: string
         constraints:
           - type: not_null
-        data_tests: [unique]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The app's read model lists a Job twice; duplicates would surface in search results.
       - name: title
         data_type: string
         data_tests:
@@ -42,6 +68,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "title fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: employer_name
         data_type: string
         data_tests:
@@ -50,6 +80,10 @@ models:
                 at_least: 0.80
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "employer_name fill rate fell below 80% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: employer_hash
         data_type: string
         data_tests:
@@ -58,6 +92,10 @@ models:
                 at_least: 0.80
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "employer_hash fill rate fell below 80% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: main_occupation
         data_type: string
         data_tests:
@@ -66,6 +104,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "main_occupation fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: region
         data_type: string
         data_tests:
@@ -74,6 +116,10 @@ models:
                 at_least: 0.99
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "region fill rate fell below 99% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: postal_code
         data_type: string
         data_tests:
@@ -82,6 +128,10 @@ models:
                 at_least: 0.94
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "postal_code fill rate fell below 94% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: city
         data_type: string
         data_tests:
@@ -90,6 +140,10 @@ models:
                 at_least: 0.94
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "city fill rate fell below 94% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: first_published_on
         data_type: date
         data_tests:
@@ -98,6 +152,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "first_published_on fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: changed_at
         data_type: "{{ ts_contract_type() }}"
         data_tests:
@@ -106,6 +164,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "changed_at fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: contract_type
         data_type: string
         data_tests:
@@ -114,6 +176,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "contract_type fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_unit
         data_type: string
         data_tests:
@@ -122,6 +188,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_unit fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_from
         data_type: numeric
         data_tests:
@@ -130,6 +200,10 @@ models:
                 at_least: 0.18
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_from fill rate fell below 18% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_to
         data_type: numeric
         data_tests:
@@ -138,6 +212,10 @@ models:
                 at_least: 0.18
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_to fill rate fell below 18% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: is_career_changer_friendly
         data_type: bool
         # always 1.0: the column is coalesce(..., false) (dbt_project.yml default), so this
@@ -148,6 +226,10 @@ models:
                 at_least: 0.05
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "Can never fire (the column is coalesced to false); it only pins that every extracted payload field has a test (#63)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_fixed
         data_type: numeric
         description: >
@@ -159,6 +241,10 @@ models:
                 at_least: 0.05
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_fixed fill rate fell below 5% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_type
         data_type: string
         description: >
@@ -170,6 +256,10 @@ models:
                 at_least: 0.25
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_type fill rate fell below 25% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: is_full_time
         data_type: bool
         description: >
@@ -181,6 +271,10 @@ models:
                 at_least: 0.85
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_full_time fill rate fell below 85% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: is_home_office
         data_type: bool
         description: Home office possible (`homeofficemoeglich`); null where BA stated nothing.
@@ -190,6 +284,10 @@ models:
                 at_least: 0.05
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_home_office fill rate fell below 5% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: is_minijob
         data_type: bool
         description: Marginal employment / minijob (`istGeringfuegigeBeschaeftigung`); null where BA stated nothing.
@@ -199,6 +297,10 @@ models:
                 at_least: 0.20
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_minijob fill rate fell below 20% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: start_date
         data_type: date
         description: Earliest possible start (`eintrittszeitraum.von`); BA only sends the lower bound.
@@ -208,6 +310,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "start_date fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: offer_type
         data_type: string
         description: >
@@ -219,6 +325,10 @@ models:
                 at_least: 0.98
               config:
                 severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "offer_type fill rate fell below 98% (measured in #63); BA dropped, renamed or moved the field."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: apply_url
         data_type: string
       - name: first_seen_at
@@ -236,11 +346,25 @@ models:
               arguments:
                 to: ref('jobs_current')
                 field: job_id
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A location row references a job_id that is not in jobs_current; the Job is untracked or vanished mid-build.
 
   - name: fct_daily_job_stock
     columns:
       - name: run_date
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: Two stock rows for one run date; the fact double-counts that day.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A stock row has no run date; the day cannot be placed on the timeline.
 
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches

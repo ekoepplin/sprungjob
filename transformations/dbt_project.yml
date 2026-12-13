@@ -108,5 +108,12 @@ models:
       +materialized: table
     marts:
       +materialized: table
+
+# Tests on staging models default to severity warn (#65): a raw-layer contract break warns instead
+# of blocking the build. intermediate/marts tests keep the default severity error.
+data_tests:
+  sprungjob:
+    staging:
+      +severity: warn
 flags:
   require_generic_test_arguments_property: true

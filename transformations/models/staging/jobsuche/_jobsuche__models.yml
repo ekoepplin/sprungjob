@@ -1,28 +1,76 @@
 version: 2
 
+# Tests on staging models default to severity warn (dbt_project.yml `data_tests` config, #65).
+# Each test carries config.meta (#65): owner, description (what a failure means);
+# warning_issue_url only where a tracking issue exists.
+
 models:
   - name: stg_jobsuche__job_observations
     description: One row per Job per page fetch (view on the external table).
     columns:
       - name: job_id
-        data_tests: [not_null]
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A raw job row has no referenznummer, so it cannot be attributed to a Job; BA's payload or the extraction changed.
       - name: payload_hash
-        data_tests: [not_null]
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A raw job row has no payload_hash; the pipeline stopped computing it, so change detection loses that row.
   - name: stg_jobsuche__cell_fetches
     columns:
       - name: fetch_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The pipeline wrote the same fetch twice; fetch counts and complete-cell detection would double-count it.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A fetch row has no fetch_id; it cannot be joined to the cell it belongs to.
       - name: kind
         data_tests:
           - accepted_values:
               arguments:
                 values: [delta, slice, group, geo]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A fetch has a kind outside delta/slice/group/geo; downstream removal logic classifies fetches by kind and may misclassify it.
   - name: stg_jobsuche__runs
     columns:
       - name: run_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: Two run rows share a run_id; a daily run was written twice.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A run row has no run_id; the run cannot be tied to the fetches it produced.
   - name: stg_jobsuche__cells
   - name: stg_jobsuche__loads
     columns:
       - name: load_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: Two load-log rows share a load_id; dlt's load log is no longer one row per load.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A load-log row has no load_id; the load cannot be confirmed, so its files must be ignored downstream.
