@@ -14,6 +14,21 @@ models:
             meta:
               owner: "@ekoepplin"
               description: The same Job was observed twice within one fetch; paging dedup broke and Sightings are double-counted.
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A sighting has no job_id; it cannot be attached to a Job.
+      - name: fetch_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A sighting has no fetch_id; the unique key job_id|fetch_id would silently skip the row (null concatenation).
   - name: int_jobsuche__job_payloads
     columns:
       - name: payload_hash

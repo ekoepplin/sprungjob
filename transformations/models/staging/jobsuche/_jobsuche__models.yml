@@ -7,6 +7,12 @@ version: 2
 models:
   - name: stg_jobsuche__job_observations
     description: One row per Job per page fetch (view on the external table).
+    config:
+      meta:
+        required_tests_exempt: >-
+          No unique key by design: paging drift can deliver a Job twice within one fetch, so the raw
+          view keeps every delivered row; int_jobsuche__job_sightings dedupes (job_id, fetch_id) and
+          carries the unique test (#68).
     columns:
       - name: job_id
         data_tests:
@@ -60,6 +66,21 @@ models:
                   owner: "@ekoepplin"
                   description: A run row has no run_id; the run cannot be tied to the fetches it produced.
   - name: stg_jobsuche__cells
+    columns:
+      - name: cell_id
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [catalog_version, cell_id]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The same cell appears twice in one catalog version; cell counts and the slice rotation would double-count it.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A cell row has no cell_id; fetches cannot be attributed to a cell of the catalog.
   - name: stg_jobsuche__loads
     columns:
       - name: load_id
