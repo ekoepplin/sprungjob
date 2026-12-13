@@ -6,6 +6,8 @@ dbt_modules/
 .user.yml
 .env/
 .venv/
+# devcontainer (Linux) venv; .venv/ is the Mac one, the two never mix
+.venv-linux/
 __pycache__/
 # synthetic raw fixture, built by `make fixture` (data/tests/make_raw_fixture.py), never committed
 testdata/raw/
