@@ -1,5 +1,8 @@
 version: 2
 
+# Every data test carries config.meta (#65): owner, description (what a failure means);
+# warning_issue_url only where a tracking issue exists.
+
 models:
   - name: int_jobsuche__job_sightings
     description: One row per Job per cell fetch, completed loads only.
@@ -7,15 +10,49 @@ models:
       - unique:
           arguments:
             column_name: "job_id || '|' || fetch_id"
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: The same Job was observed twice within one fetch; paging dedup broke and Sightings are double-counted.
   - name: int_jobsuche__job_payloads
     columns:
       - name: payload_hash
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: Identical payloads were kept as separate rows; payload deduplication stopped collapsing them.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A payload row has no hash; change detection cannot tell whether the content changed.
   - name: int_jobsuche__complete_cell_fetches
     columns:
       - name: fetch_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The same fetch is listed twice as complete; complete-cell detection would count it twice.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A complete fetch has no fetch_id; it cannot be matched to the cell it completed.
   - name: int_jobsuche__job_latest_payloads
     columns:
       - name: job_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A Job has more than one latest payload; jobs_current would read ambiguous content.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A latest payload has no job_id; it cannot be attached to a Job.
