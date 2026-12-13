@@ -8,6 +8,96 @@ vars:
   lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
   cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
   raw_prefix: jobsuche_raw  # folder in the raw bucket the sources read from
+  # Payload extraction mapping (issue #67): one line per JSON field of the BA search row.
+  # json_path -> column name -> type; `models` lists the models that extract the field.
+  # Types: string | date | numeric | bool | timestamp (naive local time, read as Europe/Berlin).
+  # Optional `default` wraps the expression in coalesce. Extracted by macro payload_columns().
+  payload_fields:
+    - json_path: "$.stellenangebotsTitel"
+      column: title
+      type: string
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.firma"
+      column: employer_name
+      type: string
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.arbeitgeberKundennummerHash"
+      column: employer_hash
+      type: string
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.hauptberuf"
+      column: main_occupation
+      type: string
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.stellenlokationen[0].adresse.region"
+      column: region
+      type: string
+      models: [jobs_current]
+    - json_path: "$.stellenlokationen[0].adresse.plz"
+      column: postal_code
+      type: string
+      models: [jobs_current]
+    - json_path: "$.stellenlokationen[0].adresse.ort"
+      column: city
+      type: string
+      models: [jobs_current]
+    - json_path: "$.datumErsteVeroeffentlichung"
+      column: first_published_on
+      type: date
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.aenderungsdatum"
+      column: changed_at
+      type: timestamp
+      models: [stg_jobsuche__job_observations, jobs_current]
+    - json_path: "$.vertragsdauer"
+      column: contract_type
+      type: string
+      models: [jobs_current]
+    - json_path: "$.verguetungsangabe"
+      column: salary_unit
+      type: string
+      models: [jobs_current]
+    - json_path: "$.gehaltsspanneVon"
+      column: salary_from
+      type: numeric
+      models: [jobs_current]
+    - json_path: "$.gehaltsspanneBis"
+      column: salary_to
+      type: numeric
+      models: [jobs_current]
+    - json_path: "$.quereinstiegGeeignet"
+      column: is_career_changer_friendly
+      type: bool
+      default: "false"
+      models: [jobs_current]
+    - json_path: "$.festgehalt"
+      column: salary_fixed
+      type: numeric
+      models: [jobs_current]
+    - json_path: "$.artDerVerguetung"
+      column: salary_type
+      type: string
+      models: [jobs_current]
+    - json_path: "$.arbeitszeitVollzeit"
+      column: is_full_time
+      type: bool
+      models: [jobs_current]
+    - json_path: "$.homeofficemoeglich"
+      column: is_home_office
+      type: bool
+      models: [jobs_current]
+    - json_path: "$.istGeringfuegigeBeschaeftigung"
+      column: is_minijob
+      type: bool
+      models: [jobs_current]
+    - json_path: "$.eintrittszeitraum.von"
+      column: start_date
+      type: date
+      models: [jobs_current]
+    - json_path: "$.stellenangebotsart"
+      column: offer_type
+      type: string
+      models: [jobs_current]
 
 models:
   sprungjob:
