@@ -5,7 +5,9 @@ docs/sources/jobsuche.md §11 (partition plan), ADR 0005. Most Jobs split into e
 measured by fetching: overlapping facet (`group` per value) -> the parent's newest 10k (`group`) -> geo
 circles (`geo`, presence only). Cells go into 7 Slices balanced by planned Job count.
 
-Daily run (`run_daily`): the Delta + today's Slice (UTC weekday), so 7 consecutive runs fetch every Cell once.
+Daily run (`run_daily`): the Delta + the next Slice after the last complete run, at most one run per UTC day,
+so 7 daily runs fetch every Cell once. Not the weekday: GitHub's `schedule` fires hours late or not at all
+(#57), and a late run must neither skip nor repeat a Slice. A missed day shifts the rotation by one day.
 A `slice` Cell that grew past 10k is re-split on the spot, which writes the next `catalog_version`.
 """
 
@@ -20,12 +22,22 @@ import dlt
 import pyarrow.parquet as pq
 
 from .api import ApiBlocked, JobsucheApi
-from .pipeline import DATASET, DELTA, PIPELINE_NAME, RunAborted, _CountingApi, _now, fetch_cell, load
+from .pipeline import (
+    DATASET,
+    DELTA,
+    PIPELINE_NAME,
+    RunAborted,
+    _CountingApi,
+    _now,
+    fetch_cell,
+    load,
+)
 from .planner import CAP, OVERLAP_FACETS, Cell, PlanError, _best_split, count, plan
 
 log = logging.getLogger(__name__)
 
 SLICES = 7
+MISSED_WINDOW = 7  # days `check` looks back
 MIN_COVERAGE = 0.995
 CIRCLES = ["Kiel", "Rostock", "Hamburg", "Berlin", "Hannover", "Münster", "Köln", "Kassel", "Leipzig", "Dresden",
            "Frankfurt am Main", "Nürnberg", "Saarbrücken", "Stuttgart", "München", "Freiburg im Breisgau",
@@ -92,8 +104,8 @@ def _pipeline(destination, pipelines_dir: str | None):
                         pipelines_dir=pipelines_dir)
 
 
-def _newest(destination) -> tuple[int | None, list[dict]]:
-    """The newest `catalog_version` among completed loads (`_dlt_loads.status = 0`) and its rows."""
+def _completed(destination, table: str) -> list[dict]:
+    """Rows of `table` from completed loads (`_dlt_loads.status = 0`)."""
     with tempfile.TemporaryDirectory() as tmp:
         client = _pipeline(destination, tmp).destination_client()
         fs, root = client.fs_client, client.dataset_path.rstrip("/")
@@ -101,10 +113,53 @@ def _newest(destination) -> tuple[int | None, list[dict]]:
                 for line in fs.read_text(f).splitlines() if line and json.loads(line)["status"] == 0}
         # Whole file in one request: an open gcsfs handle starts a prefetch task that is left pending
         # on close ("ERROR asyncio: Task was destroyed but it is pending!" in every daily run).
-        rows = [r for f in fs.glob(f"{root}/cells/dt=*/*.parquet")
+        return [r for f in fs.glob(f"{root}/{table}/dt=*/*.parquet")
                 for r in pq.read_table(io.BytesIO(fs.cat_file(f))).to_pylist() if r["_dlt_load_id"] in done]
+
+
+def _newest(destination) -> tuple[int | None, list[dict]]:
+    """The newest `catalog_version` among completed loads and its rows."""
+    rows = _completed(destination, "cells")
     version = max((r["catalog_version"] for r in rows), default=None)
     return version, [r for r in rows if r["catalog_version"] == version]
+
+
+def _daily_runs(destination) -> list[dict]:
+    """`runs` rows of daily runs (`slice` set; Delta-only runs have none), complete or aborted."""
+    return [r for r in _completed(destination, "runs") if r["slice"] is not None]
+
+
+def next_slice(runs: list[dict], today: dt.date) -> int | None:
+    """The Slice after the newest complete daily run; None if any daily run started today (UTC).
+
+    An aborted run (block) counts as today's run, so BA isn't hit again the same day, but not as complete,
+    so its Slice is fetched again the next day.
+    """
+    daily = [r for r in runs if r["slice"] is not None]
+    if any(r["started_at"].date() == today for r in daily):
+        return None
+    complete = [r for r in daily if r["status"] == "complete"]
+    if not complete:
+        return 0
+    return (max(complete, key=lambda r: r["started_at"])["slice"] + 1) % SLICES
+
+
+def missed_days(runs: list[dict], today: dt.date) -> list[dt.date]:
+    """UTC days before today without a complete daily run, from the first one on, at most `MISSED_WINDOW` back."""
+    daily = [r for r in runs if r["slice"] is not None]
+    if not daily:
+        return []
+    done = {r["started_at"].date() for r in daily if r["status"] == "complete"}
+    first = max(min(r["started_at"].date() for r in daily), today - dt.timedelta(days=MISSED_WINDOW))
+    return [d for d in (first + dt.timedelta(days=i) for i in range((today - first).days)) if d not in done]
+
+
+def run_check(api: JobsucheApi, destination) -> dict:
+    """Days missed and the Slice the next daily run would fetch. Reads the bucket only, no BA request."""
+    runs, today = _daily_runs(destination), _now().date()
+    status = {"missed_days": [str(d) for d in missed_days(runs, today)], "next_slice": next_slice(runs, today)}
+    log.info("Check: %s", status)
+    return status
 
 
 def current_catalog(destination) -> list[dict]:
@@ -138,17 +193,21 @@ def run_plan(api: JobsucheApi, destination, pipelines_dir: str | None = None):
     return load(destination, pipelines_dir, {"cells": rows})
 
 
-def run_daily(api: JobsucheApi, destination, pipelines_dir: str | None = None, today: dt.date | None = None):
-    """Fetch the Delta and today's Slice, load `jobs`, `fetches`, `runs` (and `cells` after a re-split) as one load.
+def run_daily(api: JobsucheApi, destination, pipelines_dir: str | None = None, slice_: int | None = None):
+    """Fetch the Delta and the next Slice (`next_slice`), load `jobs`, `fetches`, `runs` (and `cells` after a
+    re-split) as one load. Returns None without any request if a daily run already started today (UTC).
 
+    `slice_` forces a Slice and runs even if today is done (re-runs by hand, fixtures).
     No Catalog -> `NoCatalog` before any request. A block keeps what was fetched, `runs.status = aborted`, no new
     Catalog version, then `RunAborted`.
     """
     version, catalog = _newest(destination)
     if version is None:
         raise NoCatalog("no Catalog in the destination: run `plan` first")
-    today = today or _now().date()
-    s = today.weekday()  # Mon = 0 ... Sun = 6
+    s = slice_ if slice_ is not None else next_slice(_daily_runs(destination), _now().date())
+    if s is None:
+        log.info("Daily run skipped: a daily run already started today (UTC)")
+        return None
     api = _CountingApi(api)
     run_id, started_at = uuid.uuid4().hex, _now()
     root_total, blocked, jobs, fetches, grown = None, False, [], [], []
