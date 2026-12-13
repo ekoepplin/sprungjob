@@ -38,3 +38,11 @@ data_tests:
 
 The `meta` block ends up in `target/manifest.json` at `nodes[*].config.meta` (dbt 2.0.19),
 which is what #64's `test_warnings_latest` table reads.
+
+## Required tests per model (#68)
+Every model needs at least one unique-type test (`unique` or
+`dbt_utils.unique_combination_of_columns`) and at least one not_null-type test
+(`not_null` or a `dbt_utils.not_null_proportion` fill-rate test), or a documented
+exception: `config.meta.required_tests_exempt: "<reason>"` on the model. The CI
+workflow `dbt-model-tests` (`transformations/scripts/check_model_tests.py` over
+`target/manifest.json`) enforces it and prints the coverage table.

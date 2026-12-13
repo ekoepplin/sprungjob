@@ -15,6 +15,20 @@ models:
               owner: "@ekoepplin"
               description: Two intervals of a Job share an interval_no; gaps-and-islands numbering broke, so removal detection reads the wrong window.
     columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: An interval has no job_id; the unique key job_id|interval_no would silently skip the row (null concatenation).
+      - name: interval_no
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: An interval has no interval_no; the unique key job_id|interval_no would silently skip the row (null concatenation).
       - name: status
         description: >
           active = still listed; missing = absent from the latest complete fetch of its cell, not
@@ -350,6 +364,20 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: A location row references a job_id that is not in jobs_current; the Job is untracked or vanished mid-build.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A location row has no job_id; it cannot be joined to the Job it belongs to.
+      - name: loc_no
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [job_id, loc_no]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A Job has the same location twice; json_array_with_offset numbering broke or a payload row was duplicated.
 
   - name: fct_daily_job_stock
     columns:

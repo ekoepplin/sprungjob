@@ -1,0 +1,32 @@
+# Model test coverage (#68): every model of the sprungjob dbt project must carry at least one
+# unique-type and one not_null test, or config.meta.required_tests_exempt. Only `dbt parse` runs
+# (no warehouse connection); GCS_TOKEN=dummy only satisfies env_var at SQL render time.
+name: dbt-model-tests
+
+on:
+  pull_request:
+    paths:
+      - "transformations/**"
+
+permissions:
+  contents: read
+
+jobs:
+  model-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build dbt image
+        run: docker build -t sprungjob-dbt transformations/
+      - name: dbt deps + parse
+        run: >
+          docker run --rm
+          -v "$PWD/transformations:/work" -w /work
+          -e GCS_TOKEN=dummy
+          sprungjob-dbt
+          sh -c "dbt deps --profiles-dir . && dbt parse --profiles-dir ."
+      - name: Check model test coverage
+        run: |
+          python3 transformations/scripts/check_model_tests.py transformations/target/manifest.json | tee coverage.md
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
