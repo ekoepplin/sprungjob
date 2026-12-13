@@ -54,6 +54,9 @@ services:
       # Staged read-only; post-create copies it to /home/node/.claude.json
       # (avoids racing with the Mac's Claude Code).
       - ${HOME}/.claude.json:/tmp/claude.json.host:ro
+      # Staged read-only; the dock step mirrors its providers into the
+      # container's pi config (loopback → host.docker.internal).
+      - ${HOME}/.pi/agent/models.json:/tmp/pi-models.json.host:ro
       # Staged SSH authorized_keys; post-create copies it into
       # /home/node/.ssh/ (the bind mount has wrong ownership for sshd).
       - ${HOME}/.ssh/container_authorized_keys:/tmp/container_authorized_keys
