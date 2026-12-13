@@ -1,0 +1,30 @@
+# sqlfluff config for the dbt project (issue #69). Lint with the plain jinja
+# templater — sqlfluff-templater-dbt needs dbt-core<2, this project is dbt v2.
+# Jinja stubs for ref/source/config/this/is_incremental come from sqlfluff's
+# builtins (apply_dbt_builtins); `var` is overridden by a stub (the builtin
+# renders "item", which breaks the models' arithmetic), and stubs for the rest
+# (target, dbt.*, api.*, env_var, our macros) live in sqlfluff_stubs/ below.
+# The sqlfluff version is pinned to 4.6.0 in .github/workflows/sqlfluff.yml —
+# keep both in sync when upgrading.
+
+[sqlfluff]
+dialect = bigquery
+templater = jinja
+# Longest current line is 155 (aligned column comments in the models).
+max_line_length = 160
+# Rules the existing SQL style violates (kept as-is on purpose; issue #69 lints
+# changed files for consistency, it does not reformat):
+#   AL01/AL03/AL04/AL05 aliasing: mixed implicit/explicit aliases, USING joins
+#   AM03/AM05/AM06 ambiguous: positional GROUP BY, USING/implicit joins
+#   LT01 spacing: aligned `as`/`on` columns
+#   LT02 indent: indented {% if %} blocks in the source
+#   LT09 select_targets: several selects put targets on one line
+#   LT14 keyword_newline: inline `where` after UNION ALL selects
+#   RF02 qualification: unqualified refs in some branches
+#   ST06 column_order, ST07 USING joins (project style), ST09 join order
+exclude_rules = AL01,AL03,AL04,AL05,AM03,AM05,AM06,LT01,LT02,LT09,LT14,RF02,ST06,ST07,ST09
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+library_path = sqlfluff_stubs
+load_macros_from_path = sqlfluff_stubs

@@ -1,0 +1,27 @@
+{# Jinja stubs for sqlfluff linting (issue #69, templater = jinja, no dbt).
+   Loaded via [sqlfluff:templater:jinja] load_macros_from_path. Every macro the
+   models call returns plausible BigQuery-flavoured SQL so the parser succeeds.
+   Keep in sync with transformations/macros/portable.sql and gcs_secret.sql. #}
+
+{# var: returns a plausible number (dbt's values are ints; sqlfluff's builtin would
+   render "item" and break `interval {{ var(...) }} day`, and the models also do
+   arithmetic on it, so return() delivers a real int, not a string). Overrides the
+   sqlfluff builtin. #}
+{% macro var(name, default="") %}{{ return(default if default else 0) }}{% endmacro %}
+
+{% macro json_str(col, path) %}json_value({{ col }}, '{{ path }}'){% endmacro %}
+{% macro local_ts(expr, tz) %}timestamp(safe_cast({{ expr }} as datetime), '{{ tz }}'){% endmacro %}
+{% macro ts(expr) %}timestamp({{ expr }}){% endmacro %}
+{% macro count_if(cond) %}countif({{ cond }}){% endmacro %}
+{% macro any_value(col) %}any_value({{ col }}){% endmacro %}
+{% macro iff(cond, then, other) %}if({{ cond }}, {{ then }}, {{ other }}){% endmacro %}
+{% macro date_range(start, end) %}unnest(generate_date_array({{ start }}, {{ end }}, interval 1 day)){% endmacro %}
+{% macro json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
+{% macro json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
+{% macro today() %}current_timestamp(){% endmacro %}
+
+{# staging pre_hook: a no-op in the lint context (the real one is DuckDB-only SQL). #}
+{% macro gcs_pre_hook() %}{% endmacro %}
+
+{# dbt env_var: not a sqlfluff builtin, only reached via real macros; kept for parity. #}
+{% macro env_var(name, default="") %}'{{ name }}'{% endmacro %}
