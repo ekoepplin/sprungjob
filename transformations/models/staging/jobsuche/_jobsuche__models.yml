@@ -12,42 +12,48 @@ models:
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.95
+                at_least: 0.98
+
               config:
                 severity: warn
       - name: employer_name
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.05
+                at_least: 0.80
+
               config:
                 severity: warn
       - name: employer_hash
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.75
+                at_least: 0.80
+
               config:
                 severity: warn
       - name: main_occupation
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.95
+                at_least: 0.98
+
               config:
                 severity: warn
       - name: first_published_on
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.05
+                at_least: 0.98
+
               config:
                 severity: warn
       - name: changed_at
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.05
+                at_least: 0.98
+
               config:
                 severity: warn
   - name: stg_jobsuche__cell_fetches
