@@ -1,5 +1,6 @@
-# Daily report: Terraform drift + resources and IAM bindings in dbt-bigquery-core
-# that infra/ doesn't manage. Keeps exactly one issue (label gcp-report) up to
+# Daily report: Terraform drift, resources and IAM bindings in dbt-bigquery-core
+# that infra/ doesn't manage, and billing guard health (kill switch armed + self-test
+# heartbeat, billing enabled, BigQuery quota, spend). Keeps exactly one issue (label gcp-report) up to
 # date and closes it when everything is clean. Read-only (terraform-plan).
 name: gcp-report
 
@@ -52,12 +53,13 @@ jobs:
           for sa in $(gcloud iam service-accounts list --project=dbt-bigquery-core --format="value(email)"); do
             gcloud iam service-accounts keys list --iam-account="$sa" --managed-by=user --format=json
           done | jq -s 'add // []' > keys.json
+          report/collect_billing.sh > billing.json
       - name: Build report
         id: report
         run: |
           n=$(python3 report/gcp_report.py --state state.json --assets assets.json --iam iam.json --keys keys.json \
             --plan plan.txt --plan-exit "${{ steps.collect.outputs.plan_exit }}" \
-            --allowlist report/allowlist.toml --out report.md \
+            --allowlist report/allowlist.toml --billing billing.json --out report.md \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
           echo "findings=$n" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
@@ -75,5 +77,5 @@ jobs:
               gh issue create --title "$title" --label gcp-report --body-file report.md
             fi
           elif [ -n "$num" ]; then
-            gh issue close "$num" --comment "Clean: no drift, nothing unmanaged. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            gh issue close "$num" --comment "Clean: no drift, nothing unmanaged, billing guard healthy. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           fi

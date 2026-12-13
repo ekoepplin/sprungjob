@@ -91,6 +91,63 @@ class Iam(unittest.TestCase):
         ])
 
 
+def healthy(**over):
+    """billing.json as collect_billing.sh writes it, all checks passing."""
+    b = {
+        "now": "2026-12-13T12:00:00Z",
+        "function": {"state": "ACTIVE", "serviceConfig": {"environmentVariables": {"DRY_RUN": "false"}}},
+        "selftest_ok": [{"timestamp": "2026-12-13T11:40:00.123Z", "jsonPayload": {"cost": 1.5, "budget": 10.0}}],
+        "selftest_failed": [],
+        "billing": {"billingEnabled": True},
+        "quota": {"quotaConfig": {"preferredValue": "51200", "grantedValue": "51200"}},
+    }
+    b.update(over)
+    return b
+
+
+class Billing(unittest.TestCase):
+    def test_healthy_has_no_findings(self):
+        self.assertEqual(r.billing_findings(healthy()), [])
+
+    def test_stale_heartbeat(self):
+        b = healthy(selftest_ok=[{"timestamp": "2026-12-13T05:00:00Z", "jsonPayload": {"cost": 0, "budget": 10}}])
+        self.assertTrue(any("self-test" in f for f in r.billing_findings(b)))
+
+    def test_no_heartbeat_at_all(self):
+        self.assertTrue(any("self-test" in f for f in r.billing_findings(healthy(selftest_ok=[]))))
+
+    def test_failed_selftests(self):
+        b = healthy(selftest_failed=[{"timestamp": "2026-12-13T10:00:00Z", "jsonPayload": {"problems": ["missing permission x"]}}])
+        self.assertTrue(any("missing permission x" in f for f in r.billing_findings(b)))
+
+    def test_disarmed(self):
+        b = healthy(function={"state": "ACTIVE", "serviceConfig": {"environmentVariables": {"DRY_RUN": "true"}}})
+        self.assertTrue(any("DRY_RUN" in f for f in r.billing_findings(b)))
+
+    def test_function_not_active(self):
+        b = healthy(function={"state": "FAILED", "serviceConfig": {"environmentVariables": {"DRY_RUN": "false"}}})
+        self.assertTrue(any("FAILED" in f for f in r.billing_findings(b)))
+
+    def test_billing_disabled(self):
+        self.assertTrue(any("billing" in f.lower() for f in r.billing_findings(healthy(billing={"billingEnabled": False}))))
+
+    def test_quota_not_granted(self):
+        b = healthy(quota={"quotaConfig": {"preferredValue": "51200", "grantedValue": "102400"}})
+        self.assertTrue(any("quota" in f.lower() for f in r.billing_findings(b)))
+
+    def test_spend_from_half_the_budget(self):
+        b = healthy(selftest_ok=[{"timestamp": "2026-12-13T11:40:00Z", "jsonPayload": {"cost": 5.0, "budget": 10.0}}])
+        self.assertTrue(any("50 %" in f for f in r.billing_findings(b)))
+
+    def test_unreadable_input_is_a_finding(self):
+        findings = r.billing_findings(healthy(function=None, quota=None))
+        self.assertEqual(len([f for f in findings if "could not read" in f]), 2)
+
+    def test_section_rendered_only_with_findings(self):
+        self.assertIn("## Billing guard", r.render(0, "", [], [], "url", billing=["x"]))
+        self.assertNotIn("## Billing guard", r.render(0, "", [], [], "url"))
+
+
 class Render(unittest.TestCase):
     def test_drift_section_only_on_exit_2(self):
         self.assertIn("## Drift", r.render(2, "Plan: 0 to add, 1 to change", [], [], "url"))

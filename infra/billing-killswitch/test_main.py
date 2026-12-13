@@ -38,11 +38,79 @@ def run(main, billing, cost):
         main.handle(event(cost))
 
 
-def test_under_budget_does_nothing(monkeypatch, billing):
+def logs(capsys):
+    """Structured log lines the function printed (one JSON object per line)."""
+    return [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+
+
+def run_selftest(main, billing, can_unlink=True):
+    with mock.patch.object(main.billing_v1, "CloudBillingClient", return_value=billing), \
+         mock.patch.object(main, "can_unlink_billing", return_value=can_unlink):
+        main.handle(event(1.0))
+
+
+def test_under_budget_never_unlinks(monkeypatch, billing):
     main = load(monkeypatch, "false")
     run(main, billing, cost=9.99)
-    billing.get_project_billing_info.assert_not_called()
     billing.update_project_billing_info.assert_not_called()
+
+
+def test_under_budget_selftest_ok(monkeypatch, billing, capsys):
+    main = load(monkeypatch, "false")
+    run_selftest(main, billing)
+    billing.update_project_billing_info.assert_not_called()
+    [entry] = logs(capsys)
+    assert entry["severity"] == "INFO"
+    assert entry["selftest"] == "ok"
+    assert entry["cost"] == 1.0 and entry["budget"] == 10.0
+
+
+def test_selftest_fails_without_unlink_permission(monkeypatch, billing, capsys):
+    main = load(monkeypatch, "false")
+    run_selftest(main, billing, can_unlink=False)
+    [entry] = logs(capsys)
+    assert entry["severity"] == "ERROR"
+    assert entry["selftest"] == "failed"
+    assert any("permission" in p for p in entry["problems"])
+
+
+def test_selftest_fails_when_not_armed(monkeypatch, billing, capsys):
+    main = load(monkeypatch, "true")
+    run_selftest(main, billing)
+    [entry] = logs(capsys)
+    assert entry["selftest"] == "failed"
+    assert any("DRY_RUN" in p for p in entry["problems"])
+
+
+def test_selftest_fails_when_billing_disabled(monkeypatch, billing, capsys):
+    billing.get_project_billing_info.return_value = SimpleNamespace(billing_enabled=False)
+    main = load(monkeypatch, "false")
+    run_selftest(main, billing)
+    [entry] = logs(capsys)
+    assert entry["selftest"] == "failed"
+    assert any("billing" in p for p in entry["problems"])
+
+
+def test_selftest_api_error_is_logged_not_raised(monkeypatch, billing, capsys):
+    billing.get_project_billing_info.side_effect = RuntimeError("403 cloudbilling")
+    main = load(monkeypatch, "false")
+    run_selftest(main, billing)
+    billing.update_project_billing_info.assert_not_called()
+    [entry] = logs(capsys)
+    assert entry["severity"] == "ERROR"
+    assert any("403 cloudbilling" in p for p in entry["problems"])
+
+
+def test_unlink_is_logged_as_alert(monkeypatch, billing, capsys):
+    main = load(monkeypatch, "false")
+    run(main, billing, cost=10.0)
+    assert logs(capsys)[-1]["severity"] == "ALERT"
+
+
+def test_over_budget_dry_run_is_logged_as_alert(monkeypatch, billing, capsys):
+    main = load(monkeypatch, "true")
+    run(main, billing, cost=10.0)
+    assert logs(capsys)[-1]["severity"] == "ALERT"
 
 
 def test_over_budget_dry_run_only_logs(monkeypatch, billing):
