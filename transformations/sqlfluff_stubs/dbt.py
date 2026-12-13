@@ -11,8 +11,9 @@ def dateadd(datepart, interval, from_date):
     return f"date_add({from_date}, interval {interval} {datepart})"
 
 
-def concat(*parts):
-    return " || ".join(str(part) for part in parts)
+def concat(fields):
+    # dbt's concat takes a single list of expressions, not *args.
+    return "concat(" + ", ".join(fields) + ")"
 
 
 def current_timestamp():

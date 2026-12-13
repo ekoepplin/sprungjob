@@ -1,8 +1,9 @@
 # sqlfluff config for the dbt project (issue #69). Lint with the plain jinja
 # templater — sqlfluff-templater-dbt needs dbt-core<2, this project is dbt v2.
-# Jinja stubs for ref/source/config/var/this/is_incremental come from
-# sqlfluff's builtins (apply_dbt_builtins); stubs for the rest (target, dbt.*,
-# api.*, env_var, our macros) live in sqlfluff_stubs/ below.
+# Jinja stubs for ref/source/config/this/is_incremental come from sqlfluff's
+# builtins (apply_dbt_builtins); `var` is overridden by a stub (the builtin
+# renders "item", which breaks the models' arithmetic), and stubs for the rest
+# (target, dbt.*, api.*, env_var, our macros) live in sqlfluff_stubs/ below.
 # The sqlfluff version is pinned to 4.6.0 in .github/workflows/sqlfluff.yml —
 # keep both in sync when upgrading.
 

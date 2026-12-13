@@ -12,6 +12,8 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,15 +27,16 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # Only transformations/models: macros/ and sqlfluff_stubs/ are Jinja,
-          # not SQL the templater can render and parse.
-          files=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- 'transformations/models/*.sql' 'transformations/models/**/*.sql')
+          cd transformations
+          # Only models/: macros/ and sqlfluff_stubs/ are Jinja, not SQL the
+          # templater can render and parse. --relative keeps the paths usable
+          # from inside transformations/.
+          files=$(git diff --name-only --relative=transformations --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- 'models/*.sql' 'models/**/*.sql')
           if [ -z "$files" ]; then
             echo "No changed SQL files under transformations/models; nothing to lint."
             exit 0
           fi
           echo "Linting:"
           echo "$files"
-          cd transformations
           # shellcheck disable=SC2086  # word splitting is intended: one arg per file
           sqlfluff lint --format github-annotation-native $files

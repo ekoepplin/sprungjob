@@ -15,7 +15,7 @@
 {% macro count_if(cond) %}countif({{ cond }}){% endmacro %}
 {% macro any_value(col) %}any_value({{ col }}){% endmacro %}
 {% macro iff(cond, then, other) %}if({{ cond }}, {{ then }}, {{ other }}){% endmacro %}
-{% macro date_range(start, end) %}unnest(generate_date_array(cast({{ start }} as date), cast({{ end }} as date), interval 1 day)){% endmacro %}
+{% macro date_range(start, end) %}unnest(generate_date_array({{ start }}, {{ end }}, interval 1 day)){% endmacro %}
 {% macro json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
 {% macro json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
 {% macro today() %}current_timestamp(){% endmacro %}
