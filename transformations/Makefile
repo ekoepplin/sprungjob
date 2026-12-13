@@ -6,11 +6,11 @@
 # Auth: `dev` target uses oauth (local: `gcloud auth application-default login`). The `container` target
 # takes a short-lived token from the Mac or CI (WIF) via BQ_ACCESS_TOKEN. No key files, ever.
 #
-# Without Docker (e.g. inside the devcontainer): the repo is mounted at the Mac path, so the Mac's .venv/
-# is visible but links to a macOS Python and fails ("bad interpreter"). Use a separate Linux venv:
-#   uv venv .venv-linux --python 3.12 && source .venv-linux/bin/activate
-#   uv pip install dbt==2.0.19 dbc==0.3.1 && dbc install duckdb    # same pins as the Dockerfile
-# dev target needs GCS_TOKEN (mint on the Mac: gcloud auth print-access-token).
+# Inside the devcontainer: `dbt` and `gcloud` come with the workbench image (.devcontainer/Dockerfile).
+# Don't activate a venv (the Mac's .venv/ links to a macOS Python). Log in once, then call dbt directly;
+# it mints GCS_TOKEN for the dev target itself:
+#   gcloud auth application-default login --no-launch-browser
+#   dbt build --profiles-dir .
 
 # dbt v2 runs in a container (see Dockerfile); the image is the one runtime for dev and CI.
 IMAGE ?= sprungjob-dbt
