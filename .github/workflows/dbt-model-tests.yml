@@ -26,7 +26,10 @@ jobs:
           sprungjob-dbt
           sh -c "dbt deps --profiles-dir . && dbt parse --profiles-dir ."
       - name: Check model test coverage
+        shell: bash
         run: |
-          python3 transformations/scripts/check_model_tests.py transformations/target/manifest.json | tee coverage.md
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          python3 transformations/scripts/check_model_tests.py transformations/target/manifest.json > coverage.md
+          status=$?
+          { echo ""; cat coverage.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

@@ -74,6 +74,11 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: The app's read model lists a Job twice; duplicates would surface in search results.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A current Job has no job_id; the app cannot key its read model without it.
       - name: title
         data_type: string
         data_tests:

@@ -2,9 +2,9 @@
 """CI check (#68): every model of this project must carry its required tests.
 
 A model needs at least one unique-type test (`unique`,
-`dbt_utils.unique_combination_of_columns`) and at least one not_null-type test
-(`not_null`, `dbt_utils.not_null_proportion`), or an explicit exception via
-`config.meta.required_tests_exempt: "<reason>"` on the model in its YAML.
+`dbt_utils.unique_combination_of_columns`) and at least one `not_null` test, or an
+explicit exception via `config.meta.required_tests_exempt: "<reason>"` on the model
+in its YAML.
 
 Reads a dbt manifest (`dbt parse` is enough, no connection needed):
     python3 scripts/check_model_tests.py [target/manifest.json]
@@ -17,7 +17,7 @@ import sys
 
 PROJECT = "sprungjob"
 UNIQUE_TESTS = {"unique", "dbt_utils.unique_combination_of_columns"}
-NOT_NULL_TESTS = {"not_null", "dbt_utils.not_null_proportion"}
+NOT_NULL_TESTS = {"not_null"}
 
 
 def test_type(nodes, uid):
