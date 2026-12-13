@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.0"
     }
+    archive = { # zips billing-killswitch/ for the function source
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 }
 

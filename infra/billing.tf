@@ -40,8 +40,9 @@ import {
   id = "projects/${local.project_id}/topics/billing-budget-alerts"
 }
 
-# Mails at 50/60/70/100 % go to the billing admins (default IAM recipients);
-# every notification also goes to the topic.
+# Mails at 50/60/70/100 % of actual spend and at 100 % of the forecast (early warning,
+# days before the kill switch) go to the billing admins (default IAM recipients).
+# Thresholds only drive mails: every notification goes to the topic regardless.
 resource "google_billing_budget" "monthly" {
   billing_account = local.billing_account
   display_name    = local.project_id
@@ -64,6 +65,11 @@ resource "google_billing_budget" "monthly" {
       threshold_percent = threshold_rules.value
       spend_basis       = "CURRENT_SPEND"
     }
+  }
+
+  threshold_rules {
+    threshold_percent = 1.0
+    spend_basis       = "FORECASTED_SPEND"
   }
 
   all_updates_rule {
@@ -147,6 +153,33 @@ import {
   id       = "${local.project_id} ${each.value} serviceAccount:function-builder@${local.project_id}.iam.gserviceaccount.com"
 }
 
+# Function source = billing-killswitch/ as committed. `source { content }` makes the zip
+# byte-stable (no mtimes/modes), so the object name only changes with the code, and a
+# code change redeploys the function through the normal PR → plan → gcp-prod apply.
+data "archive_file" "killswitch" {
+  type        = "zip"
+  output_path = "${path.module}/.build/billing-killswitch.zip"
+
+  source {
+    content  = file("${path.module}/billing-killswitch/main.py")
+    filename = "main.py"
+  }
+  source {
+    content  = file("${path.module}/billing-killswitch/requirements.txt")
+    filename = "requirements.txt"
+  }
+}
+
+resource "google_storage_bucket_object" "killswitch_source" {
+  bucket = "gcf-v2-sources-${local.project_number}-europe-west3"
+  name   = "billing-killswitch/source-${data.archive_file.killswitch.output_md5}.zip"
+  source = data.archive_file.killswitch.output_path
+
+  lifecycle {
+    create_before_destroy = true # never leave the function without its source object
+  }
+}
+
 resource "google_cloudfunctions2_function" "killswitch" {
   name     = "billing-killswitch"
   location = local.region
@@ -156,14 +189,13 @@ resource "google_cloudfunctions2_function" "killswitch" {
     entry_point     = "handle"
     service_account = google_service_account.function_builder.id
 
-    # The deployed source (identical to billing-killswitch/ at import time,
-    # 2026-12-04). Deploying a code change means uploading a new zip and
-    # pointing this at it. That redeploys the live kill switch: owner only.
+    # Deployed from billing-killswitch/ (see archive_file above). A code change
+    # redeploys the live kill switch: owner reviews the diff before approving apply.
     source {
       storage_source {
-        bucket     = "gcf-v2-sources-${local.project_number}-europe-west3"
-        object     = "billing-killswitch/function-source.zip"
-        generation = 1796198096902791
+        bucket     = google_storage_bucket_object.killswitch_source.bucket
+        object     = google_storage_bucket_object.killswitch_source.name
+        generation = google_storage_bucket_object.killswitch_source.generation
       }
     }
   }

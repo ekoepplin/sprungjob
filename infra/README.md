@@ -12,10 +12,11 @@ Change GCP here, not by hand. If you had to change something by hand, add an `im
 | `apis.tf` | APIs the resources need (never disabled on destroy) |
 | `wif.tf` | Pool `github-actions`, providers `github` (dlt) and `github-sprungjob` |
 | `sprungjob.tf` | Bucket `sprungjob-prod`, datasets, SA `sprungjob-pipeline` + grants |
-| `dlt.tf` | Bucket `dlt-information-retrieval-prod`, dataset `ingest_newsapi_v1`, SA `dlt-ir-pipeline` + grants |
-| `billing.tf` | Budget 10 EUR/month → topic `billing-budget-alerts` → function `billing-killswitch` (unlinks billing at 100 %), its SAs + custom role |
+| `dlt.tf` | Bucket `dlt-information-retrieval-prod`, SA `dlt-ir-pipeline` + grants |
+| `billing.tf` | Budget 10 EUR/month (mails at 50/60/70/100 % actual, 100 % forecast) → topic `billing-budget-alerts` → function `billing-killswitch` (unlinks billing at 100 %, deployed from `billing-killswitch/`), its SAs + custom role, BigQuery quota 50 GiB/day |
+| `monitoring.tf` | Billing guard alerts by mail, see below |
 | `gitops.tf` | SAs `terraform-plan`, `terraform-apply`, `agent-reader`, PR provider `github-sprungjob-pr` |
-| `report/` | Daily report (`.github/workflows/gcp-report.yml`): drift + unmanaged resources/IAM → one issue labelled `gcp-report`. Deliberate exceptions go in `report/allowlist.toml`, each with a reason |
+| `report/` | Daily report (`.github/workflows/gcp-report.yml`): drift + unmanaged resources/IAM + billing guard health (`report/collect_billing.sh`) → one issue labelled `gcp-report`. Deliberate exceptions go in `report/allowlist.toml`, each with a reason |
 | `billing-killswitch/` | Function code + unit tests (`uv run --no-project --with-requirements requirements.txt --with pytest pytest -q`) |
 
 Kill switch: armed (`DRY_RUN=false`). Changes to `billing.tf` or the function code are reviewed by the owner
@@ -41,3 +42,25 @@ Rules:
 - Existing resources are adopted with `import` blocks, never recreated.
 - Auth: local ADC (`gcloud auth application-default login`).
 - State and `*.tfvars` never go into the repo (it is public).
+
+## Billing guard alerts
+
+Three layers, fastest first:
+
+1. **Kill switch self-test** (every budget notification, ~every 20-30 min): billing API reachable,
+   billing enabled, unlink permission, `DRY_RUN=false`. Logs `selftest: ok`, or ERROR with `problems`.
+2. **Cloud Monitoring** (`monitoring.tf`, mail to the owner within minutes):
+
+| Alert | Means | Do |
+|---|---|---|
+| Kill switch silent or failing | No ok self-test for 4 h. Over budget, billing would not be unlinked | Logs of `billing-killswitch`: `problems` field, Eventarc/Pub/Sub delivery, function state. Fix via PR |
+| Kill switch error or action | ERROR: self-test failed or crash. ALERT: over budget, billing unlinked (or would be, in DRY_RUN) | Read the log entry. After a kill: find the cost (Billing → Reports), fix it, re-link billing by hand (owner) |
+| Changed outside Terraform | Someone but `terraform-apply` touched function, topic, role, or disabled an API | Revert, or adopt in `infra/` via PR |
+| BigQuery > 10 GiB billed in 1 h | Runaway queries; the quota stops them at 50 GiB/day | `INFORMATION_SCHEMA.JOBS` by `total_bytes_billed` |
+
+3. **Daily report** (backstop, also when Monitoring or its mail channel fails): function `ACTIVE` and armed,
+   last ok self-test < 6 h, no failed self-tests in 24 h, billing enabled, quota granted, spend ≥ 50 %.
+
+The kill switch reacts to billing data, which lags by hours. The 10 EUR are a target, not a hard ceiling;
+only the BigQuery quota caps in real time. Unlinking billing can delete resources (Google's warning),
+including `gs://sprungjob-prod`.

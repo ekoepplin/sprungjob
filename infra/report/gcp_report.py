@@ -7,6 +7,7 @@ Inputs are files the workflow produces (stdlib only, no installs):
   keys.json    user-managed SA keys (gcloud iam service-accounts keys list --managed-by=user),
                used instead of the asset index, which keeps deleted keys for a long time
   plan.txt     terraform plan output, plus --plan-exit (0 no changes, 2 changes)
+  billing.json billing guard health (report/collect_billing.sh), optional
 
 Writes the issue body to --out and prints the number of findings.
 """
@@ -15,6 +16,7 @@ import argparse
 import json
 import re
 import tomllib
+from datetime import datetime, timedelta
 from pathlib import Path
 
 PROJECT = "dbt-bigquery-core"
@@ -132,8 +134,61 @@ def unmanaged_iam(policy, managed, allow):
     return sorted(out)
 
 
-def render(plan_exit, plan_text, assets, iam, run_url) -> str:
+# Billing guard (billing.tf, monitoring.tf). Monitoring alerts within minutes; this daily
+# check is the backstop, e.g. when Monitoring itself or its mail channel is broken.
+HEARTBEAT_MAX_AGE = timedelta(hours=6)
+QUOTA_MIB_PER_DAY = "51200"
+SPEND_WARN = 0.5
+
+
+def ts(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def billing_findings(b: dict) -> list[str]:
+    out = []
+    for key in ("function", "billing", "quota"):
+        if not b.get(key):
+            out.append(f"could not read `{key}` (see the collect step's log)")
+
+    fn = b.get("function") or {}
+    if fn:
+        if fn.get("state") != "ACTIVE":
+            out.append(f"kill switch function state is `{fn.get('state')}`, not `ACTIVE`")
+        dry = fn.get("serviceConfig", {}).get("environmentVariables", {}).get("DRY_RUN")
+        if dry != "false":
+            out.append(f"kill switch not armed: `DRY_RUN={dry}`")
+
+    ok = b.get("selftest_ok") or []
+    if not ok:
+        out.append("no successful kill switch self-test in the last 24 h")
+    else:
+        age = ts(b["now"]) - ts(ok[0]["timestamp"])
+        if age > HEARTBEAT_MAX_AGE:
+            out.append(f"last successful kill switch self-test is {age} old (max {HEARTBEAT_MAX_AGE})")
+        p = ok[0].get("jsonPayload", {})
+        if p.get("budget") and p.get("cost", 0) >= SPEND_WARN * p["budget"]:
+            out.append(f"spend this month {p['cost']} of {p['budget']} EUR "
+                       f"({round(100 * p['cost'] / p['budget'])} %); kill switch fires at 100 %")
+
+    for e in b.get("selftest_failed") or []:
+        problems = "; ".join(e.get("jsonPayload", {}).get("problems", [])) or "no details"
+        out.append(f"kill switch self-test failed at {e['timestamp']}: {problems}")
+
+    if b.get("billing") and b["billing"].get("billingEnabled") is not True:
+        out.append("billing is disabled for the project (kill switch fired, or unlinked by hand)")
+
+    q = (b.get("quota") or {}).get("quotaConfig", {})
+    if b.get("quota") and q.get("grantedValue") != QUOTA_MIB_PER_DAY:
+        out.append(f"BigQuery QueryUsagePerDay quota granted `{q.get('grantedValue')}` MiB, expected {QUOTA_MIB_PER_DAY}")
+    return out
+
+
+def render(plan_exit, plan_text, assets, iam, run_url, billing=()) -> str:
     lines = ["Daily check of `dbt-bigquery-core` against `infra/`.", ""]
+    if billing:
+        lines += ["## Billing guard", "", *[f"- {f}" for f in billing], "",
+                  "Runbook: `infra/README.md`, section \"Billing guard alerts\".", ""]
     if plan_exit == 2:
         lines += ["## Drift: `terraform plan` shows changes", "",
                   "Reality differs from `infra/`. Revert the manual change, or adopt it in `infra/` via PR.", "",
@@ -157,6 +212,7 @@ def main():
         p.add_argument(f"--{f}", required=True, type=Path)
     p.add_argument("--plan-exit", required=True, type=int)
     p.add_argument("--run-url", default="")
+    p.add_argument("--billing", type=Path, help="billing.json from report/collect_billing.sh")
     args = p.parse_args()
 
     state = json.loads(args.state.read_text())
@@ -166,8 +222,10 @@ def main():
     iam = unmanaged_iam(json.loads(args.iam.read_text()), state_iam(state), allow)
     drift = args.plan_exit == 2
 
-    findings = len(assets) + len(iam) + int(drift)
-    args.out.write_text(render(args.plan_exit, args.plan.read_text(), assets, iam, args.run_url))
+    billing = billing_findings(json.loads(args.billing.read_text())) if args.billing else []
+
+    findings = len(assets) + len(iam) + int(drift) + len(billing)
+    args.out.write_text(render(args.plan_exit, args.plan.read_text(), assets, iam, args.run_url, billing))
     print(findings)
 
 

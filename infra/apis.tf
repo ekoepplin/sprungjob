@@ -9,6 +9,8 @@ locals {
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "logging.googleapis.com",    # kill switch heartbeat metric (monitoring.tf)
+    "monitoring.googleapis.com", # billing guard alerts (monitoring.tf)
     "serviceusage.googleapis.com",
     "storage.googleapis.com",
     "sts.googleapis.com",

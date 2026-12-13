@@ -19,16 +19,6 @@ import {
   id = "${local.project_id}/dlt-information-retrieval-prod"
 }
 
-resource "google_bigquery_dataset" "ingest_newsapi_v1" {
-  dataset_id = "ingest_newsapi_v1"
-  location   = "EU"
-}
-
-import {
-  to = google_bigquery_dataset.ingest_newsapi_v1
-  id = "projects/${local.project_id}/datasets/ingest_newsapi_v1"
-}
-
 resource "google_service_account" "dlt_pipeline" {
   account_id   = "dlt-ir-pipeline"
   display_name = "dlt IR Pipelines"

@@ -15,6 +15,7 @@ TODO.md
 *.tfstate.*
 *.tfvars
 crash.log
+infra/.build/
 # data/ (Python, uv): never commit secrets or local envs
 data/.dlt/secrets.toml
 data/.venv/
