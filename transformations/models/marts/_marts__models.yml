@@ -62,6 +62,35 @@ models:
         data_type: numeric
       - name: is_career_changer_friendly
         data_type: bool
+      - name: salary_fixed
+        data_type: numeric
+        description: >
+          Fixed monthly salary (`festgehalt`), only sent by BA for postings with
+          `salary_type = FESTGEHALT`; null for salary-range postings.
+      - name: salary_type
+        data_type: string
+        description: >
+          How the pay is stated (`artDerVerguetung`): FESTGEHALT (fixed) or
+          GEHALTSSPANNE (range). Missing on ~68% of postings.
+      - name: is_full_time
+        data_type: bool
+        description: >
+          Full-time (`arbeitszeitVollzeit`); null means BA stated nothing (missing is
+          unknown, not false).
+      - name: is_home_office
+        data_type: bool
+        description: Home office possible (`homeofficemoeglich`); null where BA stated nothing.
+      - name: is_minijob
+        data_type: bool
+        description: Marginal employment / minijob (`istGeringfuegigeBeschaeftigung`); null where BA stated nothing.
+      - name: start_date
+        data_type: date
+        description: Earliest possible start (`eintrittszeitraum.von`); BA only sends the lower bound.
+      - name: offer_type
+        data_type: string
+        description: >
+          Type of the posting (`stellenangebotsart`), e.g. ARBEIT; under the career-changer
+          filter BA always sends ARBEIT.
       - name: apply_url
         data_type: string
       - name: first_seen_at

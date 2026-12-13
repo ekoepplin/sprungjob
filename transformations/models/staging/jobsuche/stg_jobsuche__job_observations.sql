@@ -17,13 +17,7 @@ renamed as (
         entfernung                                                            as distance_km,
         payload,
         payload_hash,
-        {{ json_str('payload', '$.stellenangebotsTitel') }}                         as title,
-        {{ json_str('payload', '$.hauptberuf') }}                                   as main_occupation,
-        {{ json_str('payload', '$.firma') }}                                        as employer_name,
-        {{ json_str('payload', '$.arbeitgeberKundennummerHash') }}                  as employer_hash,
-        {{ dbt.safe_cast(json_str('payload', '$.datumErsteVeroeffentlichung'), api.Column.translate_type('date')) }} as first_published_on,
-        -- BA sends a naive local timestamp; interpret it as Europe/Berlin
-        {{ local_ts(json_str('payload', '$.aenderungsdatum'), 'Europe/Berlin') }} as changed_at
+        {{ payload_columns('payload', 'stg_jobsuche__job_observations') }}
     from source
 )
 
