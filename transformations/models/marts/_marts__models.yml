@@ -40,7 +40,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: employer_name
@@ -49,7 +48,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.80
-
               config:
                 severity: warn
       - name: employer_hash
@@ -58,7 +56,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.80
-
               config:
                 severity: warn
       - name: main_occupation
@@ -67,7 +64,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: region
@@ -76,7 +72,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.99
-
               config:
                 severity: warn
       - name: postal_code
@@ -85,7 +80,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.94
-
               config:
                 severity: warn
       - name: city
@@ -93,7 +87,7 @@ models:
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
-                at_least: 0.05
+                at_least: 0.94
               config:
                 severity: warn
       - name: first_published_on
@@ -102,7 +96,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: changed_at
@@ -111,7 +104,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: contract_type
@@ -120,7 +112,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: salary_unit
@@ -129,7 +120,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: salary_from
@@ -138,7 +128,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.18
-
               config:
                 severity: warn
       - name: salary_to
@@ -147,11 +136,12 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.18
-
               config:
                 severity: warn
       - name: is_career_changer_friendly
         data_type: bool
+        # always 1.0: the column is coalesce(..., false) (dbt_project.yml default), so this
+        # test can never fire; it only pins "every extracted payload field has a test".
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
@@ -178,7 +168,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.25
-
               config:
                 severity: warn
       - name: is_full_time
@@ -190,7 +179,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.85
-
               config:
                 severity: warn
       - name: is_home_office
@@ -209,7 +197,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.20
-
               config:
                 severity: warn
       - name: start_date
@@ -219,7 +206,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: offer_type
@@ -231,7 +217,6 @@ models:
           - dbt_utils.not_null_proportion:
               arguments:
                 at_least: 0.98
-
               config:
                 severity: warn
       - name: apply_url
