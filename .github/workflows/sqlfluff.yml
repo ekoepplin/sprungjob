@@ -1,0 +1,39 @@
+name: sqlfluff
+
+# Lint changed SQL in PRs (issue #69). sqlfluff runs with the plain jinja
+# templater (sqlfluff-templater-dbt needs dbt-core<2, this project is dbt v2),
+# configured in transformations/.sqlfluff with stubs in transformations/sqlfluff_stubs/.
+
+on:
+  pull_request:
+    paths:
+      - "transformations/**/*.sql"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the diff below needs origin/${{ github.base_ref }}
+
+      - name: Install sqlfluff
+        # Keep the pin in sync with the version noted in transformations/.sqlfluff.
+        run: pip install sqlfluff==4.6.0
+
+      - name: Lint changed SQL
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Only transformations/models: macros/ and sqlfluff_stubs/ are Jinja,
+          # not SQL the templater can render and parse.
+          files=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" -- 'transformations/models/*.sql' 'transformations/models/**/*.sql')
+          if [ -z "$files" ]; then
+            echo "No changed SQL files under transformations/models; nothing to lint."
+            exit 0
+          fi
+          echo "Linting:"
+          echo "$files"
+          cd transformations
+          # shellcheck disable=SC2086  # word splitting is intended: one arg per file
+          sqlfluff lint --format github-annotation-native $files
