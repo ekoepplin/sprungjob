@@ -166,15 +166,16 @@ sources:
           load that crashed before completion exist in GCS but must be ignored downstream.
         config:
           loaded_at_field: inserted_at
+          # freshness belongs in config:, not in external: — dbt only reads it from here.
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
           # duckdb (dev) reads dlt's load log directly; the external block below is for BigQuery
           external_location: "read_json_auto('gs://{{ var('raw_bucket') }}/{{ var('raw_prefix') }}/_dlt_loads/*.jsonl')"
         external:
           location: "gs://{{ var('raw_bucket') }}/{{ var('raw_prefix') }}/_dlt_loads/*"
           options:
             format: NEWLINE_DELIMITED_JSON
-          freshness:
-            warn_after: {count: 26, period: hour}
-            error_after: {count: 50, period: hour}
         columns:
           - name: load_id
             data_type: string
