@@ -20,7 +20,7 @@ _Avoid_: Bucket, Partition, Chunk
 The versioned set of Cells that together cover all Jobs. Planned once and re-split when a Cell grows past the cap.
 
 **Slice**:
-One of the Catalog's 7 parts. A daily run fetches one Slice, so every Cell is fetched once a week.
+One of the Catalog's 7 parts. A daily run fetches the next Slice after the last complete run, at most one run per UTC day, so every Cell is fetched once every 7 daily runs (a week, plus a day per missed day).
 
 **Delta**:
 The Jobs published today or yesterday (`veroeffentlichtseit=1`), fetched every day in their own Cells. A Delta fetch is never evidence that a Job is gone.

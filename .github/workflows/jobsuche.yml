@@ -1,18 +1,23 @@
 # Jobsuche pipeline (data/). PRs run the tests against a fake Jobsuche: no BA API, no GCP. The `schedule`
-# (04:47 UTC, off the full hour and away from the GCP report at 05:17) and `workflow_dispatch` runs run
-# against BA into gs://sprungjob-prod/jobsuche_raw/: `plan` writes the next Catalog version, `daily` the
-# Delta + today's Slice, `delta` the Delta only. WIF accepts master only. Plan: docs/sources/jobsuche.md §12–13.
+# and `workflow_dispatch` runs run against BA into gs://sprungjob-prod/jobsuche_raw/: `plan` writes the next
+# Catalog version, `daily` the Delta + the next Slice, `delta` the Delta only. WIF accepts master only.
+# Plan: docs/sources/jobsuche.md §12–13.
+#
+# GitHub's `schedule` is best-effort: in Dec 2026 it fired up to ~24 h late or not at all (#57). So it fires
+# four times a day, and `daily` runs at most once per UTC day (later triggers skip without a BA request).
+# After every daily run, `check` keeps one issue (label jobsuche-missed) open while a UTC day of the last
+# 7 has no complete run.
 name: jobsuche
 
 on:
   pull_request:
     paths: ["data/**", ".github/workflows/jobsuche.yml"]
   schedule:
-    - cron: "47 4 * * *"
+    - cron: "47 4,10,16,22 * * *"  # off the full hour; 3 of 4 may be late or dropped
   workflow_dispatch:
     inputs:
       mode:
-        description: "plan: new Catalog version; daily: Delta + today's Slice; delta: Delta only"
+        description: "plan: new Catalog version; daily: Delta + next Slice (once per UTC day); delta: Delta only"
         type: choice
         options: [daily, plan, delta]
         default: daily
@@ -44,6 +49,7 @@ jobs:
     permissions:
       contents: read
       id-token: write  # OIDC token for WIF
+      issues: write  # missed-day issue
     defaults:
       run:
         working-directory: data
@@ -59,3 +65,29 @@ jobs:
         run: uv run python -m jobsuche "$MODE" --bucket-url gs://sprungjob-prod
         env:
           MODE: ${{ inputs.mode || 'daily' }}  # schedule events have no inputs
+      - name: check for missed days
+        id: check
+        if: always() && (inputs.mode || 'daily') == 'daily'
+        run: uv run python -m jobsuche check --bucket-url gs://sprungjob-prod
+      - name: missed-day issue
+        if: always() && steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MISSED: ${{ steps.check.outputs.missed_days }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num=$(gh issue list --label jobsuche-missed --state open --json number --jq '.[0].number // empty')
+          if [ -n "$MISSED" ]; then
+            gh label create jobsuche-missed --color D93F0B --description "Jobsuche daily run missed a UTC day" 2>/dev/null || true
+            body=$(printf '%s\n\n%s\n\n%s\n' \
+              "UTC days of the last 7 without a complete \`daily\` run: **${MISSED//,/, }**." \
+              "The rotation catches up by itself (next Slice after the last complete run). A second missed day in a row leaves a gap in the Delta (today + yesterday). Check the Actions runs; start by hand if needed: \`gh workflow run jobsuche.yml -f mode=daily\`. See #57." \
+              "Last check: $RUN_URL")
+            if [ -n "$num" ]; then
+              gh issue edit "$num" --body "$body"
+            else
+              gh issue create --title "Jobsuche: missed daily run(s)" --label jobsuche-missed --body "$body"
+            fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "No missed day in the last 7 days. $RUN_URL"
+          fi

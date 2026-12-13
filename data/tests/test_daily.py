@@ -5,6 +5,7 @@ import json
 import random
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 import pyarrow.parquet as pq
 import pytest
@@ -29,8 +30,11 @@ def read(tmp: Path, table: str) -> list[dict]:
     return [r for f in sorted(root.glob(f"{table}/dt=*/*.parquet")) for r in pq.read_table(f).to_pylist()]
 
 
-def daily(api, tmp: Path, day: dt.date, name: str):
-    return run_daily(api, destination(tmp), pipelines_dir=str(tmp / f"pipelines-{name}"), today=day)
+def daily(api, tmp: Path, day: dt.date, name: str, **kw):
+    """A daily run as if started at noon UTC on `day`."""
+    noon = dt.datetime(day.year, day.month, day.day, 12, tzinfo=dt.timezone.utc)
+    with mock.patch("jobsuche.catalog._now", return_value=noon):
+        return run_daily(api, destination(tmp), pipelines_dir=str(tmp / f"pipelines-{name}"), **kw)
 
 
 @pytest.fixture(scope="module")
@@ -99,7 +103,7 @@ def test_a_grown_cell_is_resplit_into_a_new_catalog_version(tmp_path):
 
     api = FakeJobsucheApi(grow(stock, params, CAP - big["planned_count"] + 1_500))
     assert len(api._hits(params)) > CAP
-    daily(api, tmp_path, MONDAY + dt.timedelta(days=big["slice"]), "grown")
+    daily(api, tmp_path, MONDAY, "grown", slice_=big["slice"])
 
     v2 = current_catalog(destination(tmp_path))
     assert {c["catalog_version"] for c in v2} == {2}
