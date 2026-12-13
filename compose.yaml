@@ -17,10 +17,13 @@ services:
     volumes:
       - sprungjob_web_node_modules:/vol/node_modules
       - sprungjob_web_next:/vol/next
-    command: ["chown", "node:node", "/vol/node_modules", "/vol/next"]
+      - sprungjob_gcloud:/vol/gcloud
+    command: ["chown", "node:node", "/vol/node_modules", "/vol/next", "/vol/gcloud"]
 
   workbench:
-    image: agentic-toolbox-base:latest
+    # Base + gcloud + dbt v2/DuckDB for transformations/ (.devcontainer/Dockerfile).
+    build: .devcontainer
+    image: sprungjob-workbench:latest
     depends_on:
       init-volumes:
         condition: service_completed_successfully
@@ -47,6 +50,8 @@ services:
       # Container-only Next.js build cache: a .next shared with the Mac keeps
       # stale Turbopack state (e.g. "Cannot find module lightningcss.*.node").
       - sprungjob_web_next:/Users/ekoepplin/repos/sprungjob/web/.next
+      # Container-only gcloud login (ADC), survives rebuilds. Log in once inside the container.
+      - sprungjob_gcloud:/home/node/.config/gcloud
       # Docked base, at its mirrored Mac path.
       - ${BASE_PATH}:${BASE_PATH}
       # Host Claude config (settings, sessions, memory).
@@ -89,3 +94,4 @@ services:
 volumes:
   sprungjob_web_node_modules:
   sprungjob_web_next:
+  sprungjob_gcloud:
