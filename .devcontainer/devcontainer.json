@@ -21,5 +21,16 @@
   // Runs once after container creation (not on every start). Copies the
   // staged SSH keys + claude.json. Harness wiring — the dock step — runs on
   // every start via the compose service command.
-  "postCreateCommand": "bash /Users/ekoepplin/repos/agentic-toolbox/.devcontainer/scripts/post-create.sh"
+  "postCreateCommand": "bash /Users/ekoepplin/repos/agentic-toolbox/.devcontainer/scripts/post-create.sh",
+
+  // Extensions installed into the VS Code container. dbt: the dbt VS Code
+  // extension (fast parsing, IntelliSense, lineage — see
+  // https://docs.getdbt.com/docs/about-dbt-extension?version=2).
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbtLabsInc.dbt"
+      ]
+    }
+  }
 }

@@ -12,7 +12,7 @@ Change GCP here, not by hand. If you had to change something by hand, add an `im
 | `apis.tf` | APIs the resources need (never disabled on destroy) |
 | `wif.tf` | Pool `github-actions`, providers `github` (dlt) and `github-sprungjob` |
 | `sprungjob.tf` | Bucket `sprungjob-prod`, datasets, SA `sprungjob-pipeline` + grants |
-| `dlt.tf` | Bucket `dlt-information-retrieval-prod`, dataset `ingest_newsapi_v1`, SA `dlt-ir-pipeline` + grants |
+| `dlt.tf` | Bucket `dlt-information-retrieval-prod`, SA `dlt-ir-pipeline` + grants |
 | `billing.tf` | Budget 10 EUR/month (mails at 50/60/70/100 % actual, 100 % forecast) → topic `billing-budget-alerts` → function `billing-killswitch` (unlinks billing at 100 %, deployed from `billing-killswitch/`), its SAs + custom role, BigQuery quota 50 GiB/day |
 | `monitoring.tf` | Billing guard alerts by mail, see below |
 | `gitops.tf` | SAs `terraform-plan`, `terraform-apply`, `agent-reader`, PR provider `github-sprungjob-pr` |
