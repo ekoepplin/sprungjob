@@ -1,0 +1,14 @@
+# Synthetic fixture: base.yaml minus property "title" -> breaking (#88).
+apiVersion: v3.1.0
+kind: DataContract
+id: fixture
+name: fixture
+version: 1.0.0
+status: active
+schema:
+  - name: t
+    logicalType: object
+    properties:
+      - name: id
+        logicalType: string
+        required: true
