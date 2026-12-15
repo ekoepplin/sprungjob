@@ -73,6 +73,10 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        datacontract_cli:
+          contract_id: jobs_current
+          owner: sprungjob
     columns:
       - name: job_id
         data_type: string
@@ -84,11 +88,26 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: The app's read model lists a Job twice; duplicates would surface in search results.
+                  datacontract_cli:
+                    include_in_tests: true
+                    check: jobs_current__job_id__field_unique
+                    contract_versions:
+                      - 1.0.0
+                    generated: false
+              description: Check that field job_id has no duplicate values
           - not_null:
               config:
                 meta:
                   owner: "@ekoepplin"
                   description: A current Job has no job_id; the app cannot key its read model without it.
+                  datacontract_cli:
+                    include_in_tests: true
+                    check: jobs_current__job_id__field_required
+                    contract_versions:
+                      - 1.0.0
+                    generated: false
+              description: Check that field job_id has no missing values
+        description: Identifier of the Job.
       - name: title
         data_type: string
         data_tests:
@@ -261,9 +280,8 @@ models:
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_fixed
         data_type: numeric
-        description: >
-          Fixed monthly salary (`festgehalt`), only sent by BA for postings with
-          `salary_type = FESTGEHALT`; null for salary-range postings.
+        description: >-
+          Fixed monthly salary (`festgehalt`), only sent by BA for postings with `salary_type = FESTGEHALT`; null for salary-range postings.
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
@@ -276,9 +294,8 @@ models:
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: salary_type
         data_type: string
-        description: >
-          How the pay is stated (`artDerVerguetung`): FESTGEHALT (fixed) or
-          GEHALTSSPANNE (range). Missing on ~68% of postings.
+        description: >-
+          How the pay is stated (`artDerVerguetung`): FESTGEHALT (fixed) or GEHALTSSPANNE (range). Missing on ~68% of postings.
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
@@ -291,9 +308,8 @@ models:
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: is_full_time
         data_type: bool
-        description: >
-          Full-time (`arbeitszeitVollzeit`); null means BA stated nothing (missing is
-          unknown, not false).
+        description: >-
+          Full-time (`arbeitszeitVollzeit`); null means BA stated nothing (missing is unknown, not false).
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
@@ -345,9 +361,8 @@ models:
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/63"
       - name: offer_type
         data_type: string
-        description: >
-          Type of the posting (`stellenangebotsart`), e.g. ARBEIT; under the career-changer
-          filter BA always sends ARBEIT.
+        description: >-
+          Type of the posting (`stellenangebotsart`), e.g. ARBEIT; under the career-changer filter BA always sends ARBEIT.
         data_tests:
           - dbt_utils.not_null_proportion:
               arguments:
@@ -369,9 +384,8 @@ models:
         description: "Start of the current content version; null for Jobs only ever reached by the geo fallback (no version, #71)."
       - name: has_complete_locations
         data_type: boolean
-        description: >
-          False for Jobs only ever reached by the geo fallback (#71): their payload lists only the
-          locations within the search radius, so job_locations may miss some of their locations.
+        description: >-
+          False for Jobs only ever reached by the geo fallback (#71): their payload lists only the locations within the search radius, so job_locations may miss some of their locations.
 
   - name: job_locations
     columns:
@@ -390,6 +404,13 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: A location row has no job_id; it cannot be joined to the Job it belongs to.
+                  datacontract_cli:
+                    include_in_tests: true
+                    check: job_locations__job_id__field_required
+                    contract_versions:
+                      - 1.0.0
+                    generated: false
+              description: Check that field job_id has no missing values
       - name: loc_no
         data_tests:
           - dbt_utils.unique_combination_of_columns:
@@ -400,6 +421,52 @@ models:
                   owner: "@ekoepplin"
                   description: A Job has the same location twice; json_array_with_offset numbering broke or a payload row was duplicated.
 
+          - not_null:
+              config:
+                meta:
+                  datacontract_cli:
+                    check: job_locations__loc_no__field_required
+                    include_in_tests: true
+                    contract_versions:
+                      - 1.0.0
+                    generated: true
+              description: Check that field loc_no has no missing values
+      - name: country
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+      - name: region
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+      - name: postal_code
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+      - name: city
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+      - name: latitude
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+      - name: longitude
+        config:
+          meta:
+            datacontract_cli:
+              generated: true
+    description: One row per Job and location for current Jobs.
+    config:
+      meta:
+        datacontract_cli:
+          contract_id: jobs_current
+          owner: sprungjob
   - name: fct_daily_job_stock
     columns:
       - name: run_date
