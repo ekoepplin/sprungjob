@@ -25,7 +25,11 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/contract-sync.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 if [ -n "$BASE" ]; then
   git clone -q --no-local --shared . "$work/proj"
-  git -C "$work/proj" checkout -q "$BASE"
+  # `git clone --shared` carries the refs of this repo, but not necessarily origin/<base_ref>
+  # (GitHub Actions detaches HEAD to the PR commit); resolve the ref to a SHA here instead.
+  sha="$(git -C "$ROOT" rev-parse --verify --quiet "$BASE^{commit}")" \
+    || { echo "cannot resolve $BASE (try: git fetch origin $BASE)" >&2; exit 2; }
+  git -C "$work/proj" checkout -q "$sha"
   # The contracts under test are the PR's, not the base's.
   for f in "${contracts[@]}"; do cp "$f" "$work/proj/$f"; done
 else
