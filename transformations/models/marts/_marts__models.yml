@@ -366,7 +366,7 @@ models:
         data_type: "{{ ts_contract_type() }}"
       - name: content_since
         data_type: "{{ ts_contract_type() }}"
-        description: Start of the current content version; null for Jobs only ever reached by the geo fallback (no version, #71).
+        description: "Start of the current content version; null for Jobs only ever reached by the geo fallback (no version, #71)."
       - name: has_complete_locations
         data_type: boolean
         description: >
