@@ -1,4 +1,4 @@
-# Lint data contracts and check breaking changes in PRs (#87, #88).
+# Lint data contracts, check breaking changes and dbt sync drift in PRs (#87, #88, #89).
 name: datacontract
 
 on:
@@ -39,3 +39,14 @@ jobs:
             contracts/check_breaking.sh "$RUNNER_TEMP/base.odcs.yaml" "$f" || status=1
           done
           exit $status
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: dbt sync drift check (#89)
+        run: contracts/check_sync.sh --base "origin/$GITHUB_BASE_REF"
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
