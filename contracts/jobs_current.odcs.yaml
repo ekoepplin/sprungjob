@@ -1,0 +1,304 @@
+# Data contract for jobs_current (+ job_locations) in ODCS v3 (#87).
+# Column names and order mirror transformations/models/marts/_marts__models.yml;
+# fill-rate quality rules mirror the dbt_utils.not_null_proportion tests (#63).
+# No physicalType on any column: the physical type must stay dbt-owned ({{ ts_contract_type() }}).
+apiVersion: v3.2.0
+kind: DataContract
+id: jobs_current
+name: jobs_current
+version: 1.0.0
+status: active
+description:
+  purpose: "Every currently listed Job with its latest content. Read by the app."
+team:
+  name: sprungjob
+  members:
+    - username: "@ekoepplin"
+      role: owner
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: d
+    description: "One complete daily load per UTC day."
+schema:
+  - name: jobs_current
+    physicalName: jobs_current
+    logicalType: object
+    physicalType: table
+    description: "Every currently listed Job with its latest content. Read by the app."
+    properties:
+      - name: job_id
+        logicalType: string
+        description: "Identifier of the Job."
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        unique: true
+      - name: title
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "title fill rate below 98% (#63)."
+      - name: employer_name
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 20
+            unit: percent
+            severity: warning
+            description: "employer_name fill rate below 80% (#63)."
+      - name: employer_hash
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 20
+            unit: percent
+            severity: warning
+            description: "employer_hash fill rate below 80% (#63)."
+      - name: main_occupation
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "main_occupation fill rate below 98% (#63)."
+      - name: region
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 1
+            unit: percent
+            severity: warning
+            description: "region fill rate below 99% (#63)."
+      - name: postal_code
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 6
+            unit: percent
+            severity: warning
+            description: "postal_code fill rate below 94% (#63)."
+      - name: city
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 6
+            unit: percent
+            severity: warning
+            description: "city fill rate below 94% (#63)."
+      - name: first_published_on
+        logicalType: date
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "first_published_on fill rate below 98% (#63)."
+      - name: changed_at
+        logicalType: timestamp
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "changed_at fill rate below 98% (#63)."
+      - name: contract_type
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "contract_type fill rate below 98% (#63)."
+      - name: salary_unit
+        logicalType: string
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "salary_unit fill rate below 98% (#63)."
+      - name: salary_from
+        logicalType: number
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 82
+            unit: percent
+            severity: warning
+            description: "salary_from fill rate below 18% (#63)."
+      - name: salary_to
+        logicalType: number
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 82
+            unit: percent
+            severity: warning
+            description: "salary_to fill rate below 18% (#63)."
+      - name: is_career_changer_friendly
+        logicalType: boolean
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 95
+            unit: percent
+            severity: warning
+            description: "is_career_changer_friendly fill rate below 5% (#63)."
+      - name: salary_fixed
+        logicalType: number
+        description: >
+          Fixed monthly salary (`festgehalt`), only sent by BA for postings with
+          `salary_type = FESTGEHALT`; null for salary-range postings.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 95
+            unit: percent
+            severity: warning
+            description: "salary_fixed fill rate below 5% (#63)."
+      - name: salary_type
+        logicalType: string
+        description: >
+          How the pay is stated (`artDerVerguetung`): FESTGEHALT (fixed) or
+          GEHALTSSPANNE (range). Missing on ~68% of postings.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 75
+            unit: percent
+            severity: warning
+            description: "salary_type fill rate below 25% (#63)."
+      - name: is_full_time
+        logicalType: boolean
+        description: >
+          Full-time (`arbeitszeitVollzeit`); null means BA stated nothing (missing is
+          unknown, not false).
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 15
+            unit: percent
+            severity: warning
+            description: "is_full_time fill rate below 85% (#63)."
+      - name: is_home_office
+        logicalType: boolean
+        description: Home office possible (`homeofficemoeglich`); null where BA stated nothing.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 95
+            unit: percent
+            severity: warning
+            description: "is_home_office fill rate below 5% (#63)."
+      - name: is_minijob
+        logicalType: boolean
+        description: Marginal employment / minijob (`istGeringfuegigeBeschaeftigung`); null where BA stated nothing.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 80
+            unit: percent
+            severity: warning
+            description: "is_minijob fill rate below 20% (#63)."
+      - name: start_date
+        logicalType: date
+        description: Earliest possible start (`eintrittszeitraum.von`); BA only sends the lower bound.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "start_date fill rate below 98% (#63)."
+      - name: offer_type
+        logicalType: string
+        description: >
+          Type of the posting (`stellenangebotsart`), e.g. ARBEIT; under the career-changer
+          filter BA always sends ARBEIT.
+        quality:
+          - type: library
+            rule: nullValues
+            metric: nullValues
+            mustBeLessThan: 2
+            unit: percent
+            severity: warning
+            description: "offer_type fill rate below 98% (#63)."
+      - name: apply_url
+        logicalType: string
+      - name: first_seen_at
+        logicalType: timestamp
+      - name: last_seen_at
+        logicalType: timestamp
+      - name: content_since
+        logicalType: timestamp
+        description: "Start of the current content version; null for Jobs only ever reached by the geo fallback (no version, #71)."
+      - name: has_complete_locations
+        logicalType: boolean
+        description: >
+          False for Jobs only ever reached by the geo fallback (#71): their payload lists only the
+          locations within the search radius, so job_locations may miss some of their locations.
+
+  - name: job_locations
+    physicalName: job_locations
+    logicalType: object
+    physicalType: table
+    description: "One row per Job and location for current Jobs."
+    properties:
+      - name: job_id
+        logicalType: string
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+      - name: loc_no
+        logicalType: integer
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
+      - name: country
+        logicalType: string
+      - name: region
+        logicalType: string
+      - name: postal_code
+        logicalType: string
+      - name: city
+        logicalType: string
+      - name: latitude
+        logicalType: number
+      - name: longitude
+        logicalType: number
