@@ -1,0 +1,27 @@
+# Test the raw-layer data contract against the fixture parquet in PRs (#91).
+# Separate file because datacontract.yml (#87) owns linting of all contracts/*.odcs.yaml.
+name: datacontract-raw
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - "data/**"
+      - ".github/workflows/datacontract-raw.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-raw:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build the raw fixture
+        working-directory: data
+        run: uv run python -m tests.make_raw_fixture
+      - name: Lint the raw contract
+        run: uvx --from "datacontract-cli[duckdb]==1.2.12" datacontract lint contracts/jobsuche_raw.odcs.yaml
+      - name: Test the raw contract on the fixture
+        run: bash contracts/test_jobsuche_raw.sh

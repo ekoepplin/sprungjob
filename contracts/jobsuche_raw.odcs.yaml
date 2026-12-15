@@ -1,0 +1,180 @@
+# Data contract for the raw layer the dlt pipeline produces (#91), ODCS v3.
+# Columns and order mirror transformations/models/staging/jobsuche/_jobsuche__sources.yml.
+# The fixture server reads the synthetic parquet under transformations/testdata/raw/jobsuche_raw/
+# (build it with: cd data && uv run python -m tests.make_raw_fixture).
+# _dlt_loads is newline-delimited JSON, so it gets its own server.
+apiVersion: v3.1.0
+kind: DataContract
+id: jobsuche_raw
+name: Jobsuche raw layer
+version: 0.1.0
+status: active
+servers:
+  - server: fixture
+    type: local
+    format: parquet
+    path: transformations/testdata/raw/jobsuche_raw/{model}/dt=*/*.parquet
+  - server: fixture_loads
+    type: local
+    format: json
+    delimiter: new_line
+    path: transformations/testdata/raw/jobsuche_raw/{model}/*.jsonl
+schema:
+  - name: jobs
+    physicalType: table
+    properties:
+      - name: referenznummer
+        logicalType: string
+        physicalType: string
+      - name: run_id
+        logicalType: string
+        physicalType: string
+      - name: fetch_id
+        logicalType: string
+        physicalType: string
+      - name: page
+        logicalType: integer
+        physicalType: int64
+      - name: position
+        logicalType: integer
+        physicalType: int64
+      - name: fetched_at
+        logicalType: timestamp
+      - name: entfernung
+        logicalType: integer
+        physicalType: int64
+      - name: payload
+        logicalType: string
+        physicalType: string
+      - name: payload_hash
+        logicalType: string
+        physicalType: string
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+  - name: fetches
+    physicalType: table
+    properties:
+      - name: fetch_id
+        logicalType: string
+        physicalType: string
+      - name: run_id
+        logicalType: string
+        physicalType: string
+      - name: cell_id
+        logicalType: string
+        physicalType: string
+      - name: kind
+        logicalType: string
+        physicalType: string
+      - name: params
+        logicalType: string
+        physicalType: string
+      - name: reported_count
+        logicalType: integer
+        physicalType: int64
+      - name: fetched_rows
+        logicalType: integer
+        physicalType: int64
+      - name: unique_rows
+        logicalType: integer
+        physicalType: int64
+      - name: complete
+        logicalType: boolean
+        physicalType: boolean
+      - name: fetched_at
+        logicalType: timestamp
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+  - name: runs
+    physicalType: table
+    properties:
+      - name: run_id
+        logicalType: string
+        physicalType: string
+      - name: started_at
+        logicalType: timestamp
+      - name: root_total
+        logicalType: integer
+        physicalType: int64
+      - name: slice
+        logicalType: integer
+        physicalType: int64
+      - name: catalog_version
+        logicalType: integer
+        physicalType: int64
+      - name: requests
+        logicalType: integer
+        physicalType: int64
+      - name: status
+        logicalType: string
+        physicalType: string
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+  - name: cells
+    physicalType: table
+    properties:
+      - name: catalog_version
+        logicalType: integer
+        physicalType: int64
+      - name: cell_id
+        logicalType: string
+        physicalType: string
+      - name: slice
+        logicalType: integer
+        physicalType: int64
+      - name: kind
+        logicalType: string
+        physicalType: string
+      - name: params
+        logicalType: string
+        physicalType: string
+      - name: planned_count
+        logicalType: integer
+        physicalType: int64
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+  - name: _dlt_loads
+    physicalType: table
+    properties:
+      - name: load_id
+        logicalType: string
+        physicalType: string
+      - name: schema_name
+        logicalType: string
+        physicalType: string
+      - name: status
+        logicalType: integer
+        physicalType: int64
+      - name: inserted_at
+        logicalType: timestamp
+      - name: schema_version_hash
+        logicalType: string
+        physicalType: string
