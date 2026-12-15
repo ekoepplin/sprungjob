@@ -47,6 +47,4 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.2
       - name: dbt sync drift check (#89)
-        run: contracts/check_sync.sh --base "origin/$GITHUB_BASE_REF"
-        env:
-          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: contracts/check_sync.sh
