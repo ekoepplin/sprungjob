@@ -1,0 +1,22 @@
+# Lint data contracts in PRs (#87).
+name: datacontract
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Lint contracts/*.odcs.yaml
+        run: |
+          for f in contracts/*.odcs.yaml; do
+            uvx --from "datacontract-cli[duckdb]==1.2.12" datacontract lint "$f"
+          done
