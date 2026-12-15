@@ -8,15 +8,18 @@
   )
 }}
 
--- The most recent full payload of every Job ever seen (one row per Job). Keeps jobs_current
+-- The most recent payload of every Job ever seen (one row per Job). Keeps jobs_current
 -- cheap: it reads ~1M payloads instead of the whole payload history.
+-- A payload from a slice/group/delta fetch always wins over a geo one: geo rows carry a
+-- radius-filtered subset of stellenlokationen. Jobs only ever reached by the geo fallback
+-- keep their geo payload (#71), flagged by is_geo_payload.
 
 with completed_loads as (
     select load_id from {{ ref('stg_jobsuche__loads') }} where is_completed
 ),
 
 fetches as (
-    select fetch_id from {{ ref('stg_jobsuche__cell_fetches') }} where kind != 'geo'
+    select fetch_id, kind = 'geo' as is_geo from {{ ref('stg_jobsuche__cell_fetches') }}
 ),
 
 observations as (
@@ -30,12 +33,15 @@ select
     o.job_id,
     o.payload_hash,
     o.payload,
-    o.fetched_at as payload_fetched_at
+    o.fetched_at as payload_fetched_at,
+    f.is_geo     as is_geo_payload
 from observations o
 join completed_loads using (load_id)
-join fetches using (fetch_id)
+join fetches f using (fetch_id)
 {% if is_incremental() %}
 left join {{ this }} t using (job_id)
-where t.job_id is null or o.fetched_at > t.payload_fetched_at
+where t.job_id is null
+   or (not f.is_geo and t.is_geo_payload)
+   or (f.is_geo = t.is_geo_payload and o.fetched_at > t.payload_fetched_at)
 {% endif %}
-qualify row_number() over (partition by o.job_id order by o.fetched_at desc, o.page, o.position) = 1
+qualify row_number() over (partition by o.job_id order by f.is_geo, o.fetched_at desc, o.page, o.position) = 1

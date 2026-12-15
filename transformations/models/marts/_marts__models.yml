@@ -22,6 +22,16 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: An interval has no job_id; the unique key job_id|interval_no would silently skip the row (null concatenation).
+          - relationships:
+              arguments:
+                to: ref('jobs_current')
+                field: job_id
+              config:
+                where: "status = 'active'"
+                meta:
+                  owner: "@ekoepplin"
+                  description: An active Job is missing from jobs_current; a join there drops it, so the app doesn't list it (#71).
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/71"
       - name: interval_no
         data_tests:
           - not_null:
@@ -356,6 +366,12 @@ models:
         data_type: "{{ ts_contract_type() }}"
       - name: content_since
         data_type: "{{ ts_contract_type() }}"
+        description: Start of the current content version; null for Jobs only ever reached by the geo fallback (no version, #71).
+      - name: has_complete_locations
+        data_type: boolean
+        description: >
+          False for Jobs only ever reached by the geo fallback (#71): their payload lists only the
+          locations within the search radius, so job_locations may miss some of their locations.
 
   - name: job_locations
     columns:
