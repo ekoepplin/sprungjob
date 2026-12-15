@@ -19,6 +19,7 @@
 {% macro json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
 {% macro json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
 {% macro today() %}current_timestamp(){% endmacro %}
+{% macro payload_columns(payload_col, model) %}json_value({{ payload_col }}, '$.titel') as title{% endmacro %}
 
 {# staging pre_hook: a no-op in the lint context (the real one is DuckDB-only SQL). #}
 {% macro gcs_pre_hook() %}{% endmacro %}
