@@ -1,4 +1,4 @@
-# Lint data contracts in PRs (#87).
+# Lint data contracts and check breaking changes in PRs (#87, #88).
 name: datacontract
 
 on:
@@ -20,3 +20,22 @@ jobs:
           for f in contracts/*.odcs.yaml; do
             uvx --from "datacontract-cli[duckdb]==1.2.12" datacontract lint "$f"
           done
+  breaking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Breaking changes against the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          status=0
+          for f in $(git diff --name-only --diff-filter=d "origin/$BASE_REF...HEAD" -- 'contracts/*.odcs.yaml'); do
+            case "$f" in contracts/*/*) continue ;; esac
+            if ! git cat-file -e "origin/$BASE_REF:$f" 2>/dev/null; then echo "skip new $f"; continue; fi
+            git show "origin/$BASE_REF:$f" > "$RUNNER_TEMP/base.odcs.yaml"
+            contracts/check_breaking.sh "$RUNNER_TEMP/base.odcs.yaml" "$f" || status=1
+          done
+          exit $status
