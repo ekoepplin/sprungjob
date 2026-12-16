@@ -25,6 +25,13 @@ resource "google_monitoring_notification_channel" "owner_email" {
   }
 }
 
+# The six resources below were built by hand before the report could see them (#75); import
+# blocks adopt them. The ids are the numeric names the Cloud APIs use.
+import {
+  to = google_monitoring_notification_channel.owner_email
+  id = "projects/${local.project_id}/notificationChannels/12354890722847511618"
+}
+
 # --- 1. heartbeat ------------------------------------------------------------
 
 # One count per budget notification whose self-test passed (billing-killswitch/main.py).
@@ -37,6 +44,16 @@ resource "google_logging_metric" "killswitch_selftest_ok" {
     value_type  = "INT64"
     unit        = "1"
   }
+}
+
+import {
+  to = google_logging_metric.killswitch_selftest_ok
+  id = "projects/${local.project_id}/metrics/billing_killswitch%2Fselftest_ok"
+}
+
+import {
+  to = google_monitoring_alert_policy.killswitch_heartbeat
+  id = "projects/${local.project_id}/alertPolicies/5773323115259406654"
 }
 
 resource "google_monitoring_alert_policy" "killswitch_heartbeat" {
@@ -68,6 +85,11 @@ resource "google_monitoring_alert_policy" "killswitch_heartbeat" {
 
 # --- 2. events ---------------------------------------------------------------
 
+import {
+  to = google_monitoring_alert_policy.killswitch_events
+  id = "projects/${local.project_id}/alertPolicies/15738804031962273581"
+}
+
 resource "google_monitoring_alert_policy" "killswitch_events" {
   display_name = "Billing guard: kill switch error or action"
   combiner     = "OR"
@@ -98,6 +120,11 @@ resource "google_monitoring_alert_policy" "killswitch_events" {
 
 # Admin activity on the safety net by anyone but GitOps. Google service agents
 # (service-<number>@...) are skipped: they follow up on changes that are caught here anyway.
+import {
+  to = google_monitoring_alert_policy.billing_guard_tampering
+  id = "projects/${local.project_id}/alertPolicies/17897426118026730351"
+}
+
 resource "google_monitoring_alert_policy" "billing_guard_tampering" {
   display_name = "Billing guard: changed outside Terraform"
   combiner     = "OR"
@@ -130,6 +157,11 @@ resource "google_monitoring_alert_policy" "billing_guard_tampering" {
 }
 
 # --- 4. bigquery -------------------------------------------------------------
+
+import {
+  to = google_monitoring_alert_policy.bigquery_bytes_billed
+  id = "projects/${local.project_id}/alertPolicies/4624499365027037975"
+}
 
 resource "google_monitoring_alert_policy" "bigquery_bytes_billed" {
   display_name = "Billing guard: BigQuery > 10 GiB billed in 1 h"
