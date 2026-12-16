@@ -17,6 +17,11 @@ STATE = {"values": {"root_module": {"resources": [
     {"type": "google_cloudfunctions2_function", "values": {
         "id": "projects/dbt-bigquery-core/locations/europe-west3/functions/billing-killswitch",
         "service_config": [{"service": "projects/dbt-bigquery-core/locations/europe-west3/services/billing-killswitch"}]}},
+    {"type": "google_monitoring_alert_policy", "values": {
+        "id": "projects/dbt-bigquery-core/alertPolicies/5773323115259406654",
+        "name": "projects/dbt-bigquery-core/alertPolicies/5773323115259406654"}},
+    {"type": "google_logging_metric", "values": {
+        "id": "billing_killswitch/selftest_ok", "name": "billing_killswitch/selftest_ok"}},
     {"type": "google_project_iam_member", "values": {
         "role": "roles/bigquery.jobUser",
         "member": "serviceAccount:sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com"}},
@@ -48,6 +53,16 @@ class Assets(unittest.TestCase):
             asset("bigquery.googleapis.com/Dataset", "//bigquery.googleapis.com/projects/dbt-bigquery-core/datasets/ingest_newsapi_v1"),
             # created by the managed function → counts as managed
             asset("run.googleapis.com/Service", "//run.googleapis.com/projects/dbt-bigquery-core/locations/europe-west3/services/billing-killswitch"),
+        ]), [])
+
+    def test_project_number_and_encoded_names_match_the_state(self):
+        # The asset index names monitoring/logging resources by project number and
+        # URL-encodes the metric name; the state uses the project id and plain names (#108).
+        self.assertEqual(unmanaged([
+            asset("monitoring.googleapis.com/AlertPolicy",
+                  "//monitoring.googleapis.com/projects/503049677043/alertPolicies/5773323115259406654"),
+            asset("logging.googleapis.com/LogMetric",
+                  "//logging.googleapis.com/projects/503049677043/metrics/billing_killswitch%2Fselftest_ok"),
         ]), [])
 
     def test_unknown_resources_are_reported(self):
