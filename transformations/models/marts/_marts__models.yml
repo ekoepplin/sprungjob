@@ -552,3 +552,48 @@ unit_tests:
       rows:
         - {job_id: j1, loc_no: 0, city: Berlin}
         - {job_id: j1, loc_no: 1, city: Hamburg}
+
+  - name: stock_range_is_final_only_after_a_full_cycle_and_brackets_the_ba_total
+    description: >
+      The rule behind the #66 reconciliation (tests/reconciliation/daily_stock_brackets_ba_total.sql). That
+      check can only run on production data: `is_final` was anchored on the wall clock, so no fixture day was
+      ever final and the check passed without comparing anything. `as_of` pins the anchor, so the rule itself is
+      asserted here. Six Jobs on the first cycle day; j5 is removed and its removal detected after one cycle,
+      j6 after three. On the final day the range covers both possibilities - a Job counted up to its last
+      sighting and one counted up to its detection - and BA's own total for that day (5) lies inside it.
+    model: fct_daily_job_stock
+    overrides:
+      vars:
+        cycle_days: 7
+        as_of: "2026-02-01"   # final cutoff: 2026-01-24
+    given:
+      - input: ref('stg_jobsuche__runs')
+        format: dict
+        rows:
+          - {run_date: "2026-01-05", root_total: 6}
+          - {run_date: "2026-01-12", root_total: 5}
+          - {run_date: "2026-01-19", root_total: 5}
+          - {run_date: "2026-01-26", root_total: 4}
+      - input: ref('job_presence_intervals')
+        format: dict
+        rows:
+          - {job_id: j1, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-26 05:00:00", removal_detected_at: null, status: active}
+          - {job_id: j2, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-26 05:00:00", removal_detected_at: null, status: active}
+          - {job_id: j3, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-26 05:00:00", removal_detected_at: null, status: active}
+          - {job_id: j4, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-26 05:00:00", removal_detected_at: null, status: active}
+          # Gone from BA's total after the first cycle; j5's removal is detected after one cycle,
+          # j6's only after three.
+          - {job_id: j5, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-05 05:00:00", removal_detected_at: "2026-01-12 05:00:00", status: removed}
+          - {job_id: j6, first_seen_at: "2026-01-05 05:00:00", last_seen_at: "2026-01-05 05:00:00", removal_detected_at: "2026-01-26 05:00:00", status: removed}
+    expect:
+      format: dict
+      rows:
+        # First cycle day: every Job looks new, nothing has ended yet.
+        - {run_date: "2026-01-05", is_final: false, listed_jobs_low: 6, listed_jobs_high: 6}
+        # One cycle in: j5's removal is detected. Exactly one cycle old, so not final yet.
+        - {run_date: "2026-01-12", is_final: false, listed_jobs_low: 4, listed_jobs_high: 5}
+        # Two cycles in: final. The two bounds have split apart, and BA's total for the day (5)
+        # lies inside them.
+        - {run_date: "2026-01-19", is_final: true, listed_jobs_low: 4, listed_jobs_high: 5}
+        # Past the cutoff (as_of - cycle - 1): too recent to call final, although j6 ends here.
+        - {run_date: "2026-01-26", is_final: false, listed_jobs_low: 4, listed_jobs_high: 4}

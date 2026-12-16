@@ -7,6 +7,9 @@ vars:
   raw_bucket: sprungjob-prod
   lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
   cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
+  # Empty in production: fct_daily_job_stock then anchors `is_final` on today(). Unit tests set it
+  # to a fixed date, because a wall-clock anchor cannot be asserted (#66).
+  as_of: ""
   raw_prefix: jobsuche_raw  # folder in the raw bucket the sources read from
   # Payload extraction mapping (issue #67): one line per JSON field of the BA search row.
   # json_path -> column name -> type; `models` lists the models that extract the field.

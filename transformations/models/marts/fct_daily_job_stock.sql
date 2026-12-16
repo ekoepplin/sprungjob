@@ -8,6 +8,9 @@
 -- the last cycle + 1 day (removals that happened then aren't detected yet).
 
 {% set cycle = var('cycle_days') %}
+{# `as_of` pins the anchor for the tests: is_final otherwise depends on the wall clock, so no
+   fixture day can ever be final (#66). Empty in production, so today() is used. #}
+{% set as_of = var('as_of') %}
 
 with runs as (
     select run_date, max(root_total) as ba_reported_total
@@ -66,6 +69,10 @@ select
     new_jobs,
     removals_detected,
     d >  date_add(min(d) over (), interval {{ cycle }} day)
-      and d <= {{ dbt.dateadd('day', -(cycle + 1) | int, today()) }}          as is_final
+{%- if as_of %}
+      and d <= {{ date_sub_days("'" ~ as_of ~ "'", cycle + 1) }} as is_final
+{%- else %}
+      and d <= {{ date_sub_days(today(), cycle + 1) }} as is_final
+{%- endif %}
 from running
 qualify ba_reported_total is not null   -- keep run days only

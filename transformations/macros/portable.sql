@@ -20,6 +20,14 @@
 {# The date dbt's cross-db dateadd needs as its "from" date (SQL CURRENT_DATE in both dialects). #}
 {% macro today() %}{{ dbt.current_timestamp() }}{% endmacro %}
 
+{# Whole days back from a date expression. dbt.dateadd cannot take a negative interval literal on
+   DuckDB (`interval -8 day` is a parser error), so the two dialects are spelled out. #}
+{% macro date_sub_days(date, days) %}
+{{ return(adapter.dispatch('date_sub_days')(date, days)) }}
+{% endmacro %}
+{% macro default__date_sub_days(date, days) %}date_sub(cast({{ date }} as date), interval {{ days | int }} day){% endmacro %}
+{% macro duckdb__date_sub_days(date, days) %}(cast({{ date }} as date) - interval {{ days | int }} day){% endmacro %}
+
 {# Booleans. #}
 {% macro count_if(cond) %}
 {%- set cond = cond | trim -%}
