@@ -81,6 +81,13 @@ if not failures:
         where not regexp_matches(json_extract_string(payload, '$.stellenangebotsTitel'), '^Testjob [0-9]+$')
            or json_extract_string(payload, '$.aenderungsdatum') is null""").fetchone()[0]
     check(real == 0, f"jobs: every payload synthetic (fake_api title) with aenderungsdatum, {real} are not")
+    # #80: every mapped payload field (vars.payload_fields) is non-null in some rows, so the extraction
+    # and its casts run on real-shaped values offline, not only on null.
+    fields = yaml.safe_load((HERE.parent / "dbt_project.yml").read_text())["vars"]["payload_fields"]
+    for f in fields:
+        n = con.execute(f"""select count(*) from {scan('jobs')}
+            where json_extract(payload, '{f["json_path"]}') is not null""").fetchone()[0]
+        check(n > 0, f"jobs: payload field {f['json_path']} ({f['column']}) is non-null in some rows ({n})")
 
 print(f"\n{'FAILED' if failures else 'PASSED'}: {len(failures)} failure(s), fixture {RAW}")
 sys.exit(1 if failures else 0)
