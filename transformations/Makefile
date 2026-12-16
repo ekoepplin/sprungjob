@@ -15,7 +15,7 @@
 # dbt v2 runs in a container (see Dockerfile); the image is the one runtime for dev and CI.
 IMAGE ?= sprungjob-dbt
 DBT ?= docker run --rm -v $(CURDIR):/work -w /work -e BQ_ACCESS_TOKEN -e GCS_TOKEN $(IMAGE) dbt --profiles-dir .
-.PHONY: help install deps parse build test docs clean fixture-build
+.PHONY: help install deps parse build test docs clean fixture-build fixture-contract-test
 
 help:
 	@grep -E '^[a-z-]+:.*$$' $(MAKEFILE_LIST) | awk -F':.*# ' '{printf "  \033[36m%-8s\033[0m %s\n", $$1, $$2}'
@@ -38,6 +38,10 @@ fixture-build:    # offline build on the synthetic raw fixture: no GCP, no token
 	mkdir -p .local && rm -f .local/fixture.duckdb
 	$(DBT) deps
 	$(DBT) build --target fixture --vars '{raw_root: testdata/raw}'
+
+fixture-contract-test: # datacontract dbt test of jobs_current on the fixture DB; run fixture-build first (#90)
+	docker run --rm -v $(CURDIR)/..:/work -w /work/transformations $(IMAGE) \
+	  datacontract dbt test ../contracts/jobs_current.odcs.yaml --project-dir . --profiles-dir . --target fixture
 
 test:             # dbt tests
 	$(DBT) test
