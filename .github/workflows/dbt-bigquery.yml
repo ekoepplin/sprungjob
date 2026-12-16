@@ -1,0 +1,45 @@
+# dbt build on BigQuery prod (#42): external tables over gs://sprungjob-prod/jobsuche_raw/ in
+# `sprungjob_raw`, models in `sprungjob`. Auth: WIF (master only) → short-lived access token, no keys.
+# Manual only for now: the first run is the first prod write (owner's OK). The daily trigger after
+# the jobsuche load follows in #43.
+name: dbt-bigquery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dbt-bigquery
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    defaults:
+      run:
+        working-directory: transformations
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Build dbt image
+        run: docker build -t sprungjob-dbt .
+      - run: make deps
+      - name: Stage external tables
+        run: docker run --rm -v "$PWD:/work" -w /work -e BQ_ACCESS_TOKEN sprungjob-dbt dbt --profiles-dir . run-operation stage_external_sources --target prod
+        env:
+          BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+      - name: dbt build
+        run: docker run --rm -v "$PWD:/work" -w /work -e BQ_ACCESS_TOKEN sprungjob-dbt dbt --profiles-dir . build --target prod
+        env:
+          BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}

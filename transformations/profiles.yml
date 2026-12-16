@@ -24,6 +24,17 @@ sprungjob:
       location: europe-west3
       threads: 4
       maximum_bytes_billed: 50000000000   # 50 GB per query: per-query guard; budget 10 EUR/month, kill switch at 10 EUR
+    # Production (#42): same as `container`, but models land in `sprungjob`, the dataset the CI
+    # service account sprungjob-pipeline may edit. Only .github/workflows/dbt-bigquery.yml uses it.
+    prod:
+      type: bigquery
+      method: oauth-secrets
+      token: "{{ env_var('BQ_ACCESS_TOKEN') }}"
+      project: dbt-bigquery-core
+      dataset: sprungjob
+      location: europe-west3
+      threads: 4
+      maximum_bytes_billed: 50000000000
     # In a container (workbench or CI): no gcloud files mounted. The Mac (or the CI auth step)
     # mints a short-lived access token and passes it in as BQ_ACCESS_TOKEN.
     container:
