@@ -47,3 +47,17 @@ documented exception: `config.meta.required_tests_exempt: "<reason>"` on the mod
 The CI workflow `dbt-model-tests` (`transformations/scripts/check_model_tests.py` over
 `target/manifest.json`) enforces it and prints the coverage table. Fill-rate tests
 (`dbt_utils.not_null_proportion`) do not count towards the not_null requirement.
+## Reconciliation tests (#66)
+
+Checks that span several models live as singular tests in `tests/reconciliation/`, not in a
+model's YAML: they belong to no single model, and `jobs_current`'s YAML is generated from its
+contract (#89). Each file sets `config(meta=...)` like the YAML tests.
+
+- `jobs_current_matches_active_intervals` — row count of `jobs_current` = active rows of
+  `job_presence_intervals` (error).
+- `job_versions_cover_observed_jobs` — distinct Jobs in `job_versions` = distinct non-geo Jobs
+  observed in completed loads (error; geo-only Jobs have no version, #71).
+- `daily_stock_brackets_ba_total` — on `is_final` days BA's `ba_reported_total` lies within
+  `listed_jobs_low..high` ± 1 % (warn: an outside figure). The fixture has no final day, so
+  it passes there trivially; `--vars '{cycle_days: 1}'` makes the fixture days final and the
+  test warns, as it should with only one of seven Slices fetched.
