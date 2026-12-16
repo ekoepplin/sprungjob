@@ -47,7 +47,7 @@ export function CopyJobPromptButton({ job }: { job: AgentPromptJob }) {
         });
       }}
     >
-      {copied ? "Kopiert" : "An Prompt kopieren"}
+      {copied ? "Kopiert" : "Prompt kopieren"}
       <span aria-live="polite" className="sr-only">
         {copied ? "Prompt kopiert" : ""}
       </span>
