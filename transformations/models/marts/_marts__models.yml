@@ -531,3 +531,24 @@ unit_tests:
         j_back,1,2026-12-01 05:00:00,2026-12-01 05:00:00,2026-12-08 05:00:00,removed
         j_back,2,2026-12-22 05:00:00,2026-12-22 05:00:00,,active
         j_delta,1,2026-12-02 04:00:00,2026-12-02 04:00:00,2026-12-08 00:00:00,removed
+
+  - name: job_locations_one_row_per_location
+    description: >
+      A Job with two locations gets exactly two rows, numbered 0 and 1 in array order (#83). DuckDB's
+      json_array_with_offset used two unnests in FROM, which made a cross product (n x n rows), and
+      numbered from 1 while BigQuery's `with offset` numbers from 0.
+    model: job_locations
+    given:
+      - input: ref('int_jobsuche__job_latest_payloads')
+        format: dict
+        rows:
+          - {job_id: j1, payload: '{"stellenlokationen": [{"adresse": {"ort": "Berlin"}}, {"adresse": {"ort": "Hamburg"}}]}'}
+      - input: ref('job_presence_intervals')
+        format: dict
+        rows:
+          - {job_id: j1, status: active}
+    expect:
+      format: dict
+      rows:
+        - {job_id: j1, loc_no: 0, city: Berlin}
+        - {job_id: j1, loc_no: 1, city: Hamburg}

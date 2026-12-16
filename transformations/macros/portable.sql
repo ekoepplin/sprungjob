@@ -60,15 +60,16 @@
 {% macro default__json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
 {% macro duckdb__json_array(col, path) %}unnest(cast(json_extract({{ col }}, '{{ path }}') as json[])){% endmacro %}
 
-{# The same with row numbers (BigQuery: unnest(...) as loc with offset as loc_no; DuckDB: generate_subscripts). #}
+{# The same with row numbers, 0-based on both targets (BigQuery: unnest(...) as loc with offset as loc_no;
+   DuckDB: one lateral subquery, where unnest and generate_subscripts run side by side. Two unnests
+   in FROM would be two lateral joins, i.e. a cross product: #83). #}
 {% macro json_array_with_offset(col, path, item, n) %}
 {{ return(adapter.dispatch('json_array_with_offset')(col, path, item, n)) }}
 {% endmacro %}
 {% macro default__json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
 {% macro duckdb__json_array_with_offset(col, path, item, n) %}
 {%- set arr = "cast(json_extract(" ~ col ~ ", '" ~ path ~ "') as json[])" -%}
-unnest(generate_series(1, len(cast(json_extract({{ col }}, '{{ path }}') as json[])))) as {{ n }},
-unnest(cast(json_extract({{ col }}, '{{ path }}') as json[])) as {{ item }}
+(select unnest({{ arr }}) as {{ item }}, generate_subscripts({{ arr }}, 1) - 1 as {{ n }}) as {{ item }}_unnested
 {% endmacro %}
 
 {# Timestamp type in the contract: DuckDB's timezone() yields TIMESTAMP WITH TIME ZONE. #}
