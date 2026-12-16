@@ -18,6 +18,7 @@ import re
 import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import unquote
 
 PROJECT = "dbt-bigquery-core"
 
@@ -67,6 +68,12 @@ def asset_keys(asset: dict) -> set[str]:
     name = asset["name"]
     path = re.sub(r"^//[^/]+/", "", name)
     keys = {name, path, f"{PROJECT}/{path}"}
+    # Monitoring/logging assets carry the project number and URL-encoded names ("%2F");
+    # the state has the project id and plain names (#108).
+    by_id = re.sub(r"^projects/\d+/", f"projects/{PROJECT}/", unquote(path))
+    keys.add(by_id)
+    if asset["assetType"] == "logging.googleapis.com/LogMetric":
+        keys.add(by_id.split("/metrics/", 1)[-1])  # state id = bare metric name
     if asset["assetType"] == "storage.googleapis.com/Bucket":
         keys.add(path)  # bucket id in the state = bare name (path is already the name)
     attrs = asset.get("additionalAttributes") or {}
