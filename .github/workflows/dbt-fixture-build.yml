@@ -1,5 +1,6 @@
 # Offline dbt build on the synthetic raw fixture (#95): every model and test on DuckDB, no GCP, no
 # BA, no secrets. The fixture is synthetic only (the repo is public). The daily BigQuery build is #43.
+# Also runs the jobs_current data contract against the fixture (#90).
 name: dbt-fixture-build
 
 on:
@@ -8,6 +9,7 @@ on:
       - "transformations/**"
       - "data/**"
       - ".github/workflows/dbt-fixture-build.yml"
+      - "contracts/**"
 
 permissions:
   contents: read
@@ -23,3 +25,6 @@ jobs:
       - name: dbt build on the fixture
         working-directory: transformations
         run: make fixture-build
+      - name: datacontract dbt test on the fixture (#90)
+        working-directory: transformations
+        run: make fixture-contract-test
