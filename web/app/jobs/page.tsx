@@ -2,7 +2,6 @@ import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 import { searchDesignJobs } from "@/lib/jobsuche";
 import { relativeGerman } from "@/lib/format";
-import { CopyJobPromptButton } from "@/components/copy-job-prompt";
 
 export const metadata = {
   title: "Jobs — Sprungjob",
@@ -130,8 +129,6 @@ export default async function JobsPage({
                   >
                     CV erstellen
                   </a>
-                  {/* Client component: the clipboard only works in the browser. */}
-                  <CopyJobPromptButton job={job} />
                 </div>
               </li>
             ))}
