@@ -40,9 +40,3 @@ _Avoid_: Theme, Layout, Design
 **CV**:
 The document generated from a JobSeeker's data via a CVTemplate.
 _Avoid_: Resume, Lebenslauf (fine as UI-facing German label, but the domain term stays CV)
-
-**Anschreiben**:
-The cover letter a JobSeeker writes for one Job, produced with the help of their local agent
-(#72). Its template lives with the CV templates in `cv-templates/`. Like the CV, it is never
-sent to Sprungjob.
-_Avoid_: Cover letter, Motivationsschreiben (both fine in UI-facing German)
