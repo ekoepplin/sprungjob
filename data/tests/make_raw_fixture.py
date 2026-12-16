@@ -27,6 +27,64 @@ from .fake_api import FakeJobsucheApi, make_catalog_stock
 
 DAY1 = dt.date(2026, 1, 5)
 
+REGIONS = ["Berlin", "Hamburg", "Bayern", "Nordrhein-Westfalen", "Sachsen", "Hessen"]
+
+
+def synthetic_content(rnd: random.Random, i: int, published: dt.date) -> dict:
+    """Payload fields of one synthetic Job (#80). Fill rates sit above the thresholds of the fill-rate
+    tests in `_marts__models.yml` (measured on real data, #63); value shapes follow the real API, values
+    are invented (the repo is public). Shapes that a plain DuckDB cast must handle are mixed in as in the
+    real data: `gehaltsspanneVon/-Bis` as JSON string or number, `homeofficemoeglich` as "true"/"false"."""
+    def p(share):
+        return rnd.random() < share
+
+    region = rnd.choice(REGIONS)
+    city_known = p(0.97)
+    locations = [{"adresse": {"land": "Deutschland", "region": region,
+                               **({"ort": f"Musterstadt {rnd.randint(1, 40)}", "plz": f"{rnd.randint(10000, 99999)}"}
+                                  if city_known else {})},
+                  "breite": round(rnd.uniform(47.5, 54.8), 4), "laenge": round(rnd.uniform(6.0, 15.0), 4)}
+                 for _ in range(rnd.choice([1, 1, 1, 2, 3]))]
+    content = {
+        # Titles keep the "Testjob <n>" marker: check_fixture.py refuses any other title (public repo).
+        "stellenangebotsTitel": f"Testjob {i}",
+        "hauptberuf": f"Testberuf {i % 17}",
+        "stellenlokationen": locations,
+        "vertragsdauer": rnd.choice(["BEFRISTET", "UNBEFRISTET", "UNBEFRISTET", "KEINE_ANGABE"]),
+        "verguetungsangabe": rnd.choice(["STUNDENLOHN", "KEINE_ANGABEN", "JAHRESGEHALT", "MONATSGEHALT"]),
+        "eintrittszeitraum": {"von": (published + dt.timedelta(days=rnd.randint(0, 60))).isoformat()},
+        "stellenangebotsart": rnd.choice(["ARBEIT"] * 8 + ["AUSBILDUNG", "PRAKTIKUM_TRAINEE"]),
+    }
+    if p(0.9):
+        content["firma"] = f"Beispiel GmbH {i % 500}"
+        content["arbeitgeberKundennummerHash"] = f"synthetic-employer-{i % 500:04d}"
+    if p(0.25):
+        low = rnd.randint(2000, 4000)
+        high = low + rnd.randint(200, 1500)
+        as_text = p(0.5)
+        content["gehaltsspanneVon"] = f"{low}.00" if as_text else low
+        content["gehaltsspanneBis"] = f"{high}.50" if as_text else float(high)
+        content["artDerVerguetung"] = "GEHALTSSPANNE"
+    elif p(0.15):
+        content["festgehalt"] = round(rnd.uniform(2000, 5000), 2)
+        content["artDerVerguetung"] = "FESTGEHALT"
+    if p(0.1):
+        content["quereinstiegGeeignet"] = True
+    if p(0.92):
+        content["arbeitszeitVollzeit"] = p(0.7)
+    if p(0.15):
+        content["homeofficemoeglich"] = rnd.choice(["true", "false"])
+    if p(0.3):
+        content["istGeringfuegigeBeschaeftigung"] = p(0.2)
+    return content
+
+
+def with_content(stock: list, seed: int, today: dt.date) -> list:
+    rnd = random.Random(seed)
+    for i, job in enumerate(stock):
+        job.content = synthetic_content(rnd, i, today - dt.timedelta(days=job.age_days))
+    return stock
+
 
 def destination(out_dir: Path, day: dt.date):
     return dlt.destinations.filesystem(
@@ -45,14 +103,14 @@ def make_raw_fixture(out_dir: Path) -> Path:
     out_dir.mkdir(parents=True)
     out_dir = out_dir.resolve()  # bucket_url -> as_uri() must be absolute
     with tempfile.TemporaryDirectory() as pipelines:
-        stock = make_catalog_stock(n_normal=12_000, n_hard=0, seed=7)
+        stock = with_content(make_catalog_stock(n_normal=12_000, n_hard=0, seed=7), seed=7, today=DAY1)
         run_plan(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
         with mock.patch("jobsuche.catalog._now", return_value=noon(DAY1)):
             run_daily(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
         day2 = DAY1 + dt.timedelta(days=7)
         rnd = random.Random(7)
         kept = [j for j in stock if rnd.random() > 0.1]  # ~10 % of the stock is gone on day 2
-        stock2 = kept + make_catalog_stock(n_normal=300, n_hard=0, seed=8)
+        stock2 = kept + with_content(make_catalog_stock(n_normal=300, n_hard=0, seed=8), seed=8, today=day2)
         with mock.patch("jobsuche.catalog._now", return_value=noon(day2)):
             run_daily(FakeJobsucheApi(stock2), destination(out_dir, day2), pipelines_dir=pipelines, slice_=0)
     return out_dir / "jobsuche_raw"  # dlt adds the dataset folder
