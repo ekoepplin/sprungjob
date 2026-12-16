@@ -38,6 +38,7 @@ PY
 
 if make -C transformations fixture-contract-test >/dev/null 2>&1; then
   echo "FAIL: duplicate job_id fails the contract"
+  status=1
 else
   echo "PASS: duplicate job_id fails the contract"
 fi
