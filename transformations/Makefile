@@ -15,7 +15,7 @@
 # dbt v2 runs in a container (see Dockerfile); the image is the one runtime for dev and CI.
 IMAGE ?= sprungjob-dbt
 DBT ?= docker run --rm -v $(CURDIR):/work -w /work -e BQ_ACCESS_TOKEN -e GCS_TOKEN $(IMAGE) dbt --profiles-dir .
-.PHONY: help install deps parse build test docs clean
+.PHONY: help install deps parse build test docs clean fixture-build
 
 help:
 	@grep -E '^[a-z-]+:.*$$' $(MAKEFILE_LIST) | awk -F':.*# ' '{printf "  \033[36m%-8s\033[0m %s\n", $$1, $$2}'
@@ -32,6 +32,12 @@ parse:            # parse the project, no connection needed
 build:            # stage external tables + run all models (needs BigQuery access)
 	$(DBT) run-operation stage_external_sources
 	$(DBT) run
+
+fixture-build:    # offline build on the synthetic raw fixture: no GCP, no token (#95)
+	cd ../data && uv run python -m tests.make_raw_fixture
+	mkdir -p .local && rm -f .local/fixture.duckdb
+	$(DBT) deps
+	$(DBT) build --target fixture --vars '{raw_root: testdata/raw}'
 
 test:             # dbt tests
 	$(DBT) test
