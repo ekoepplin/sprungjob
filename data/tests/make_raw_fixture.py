@@ -105,13 +105,18 @@ def make_raw_fixture(out_dir: Path) -> Path:
     with tempfile.TemporaryDirectory() as pipelines:
         stock = with_content(make_catalog_stock(n_normal=12_000, n_hard=0, seed=7), seed=7, today=DAY1)
         run_plan(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
-        with mock.patch("jobsuche.catalog._now", return_value=noon(DAY1)):
+        with mock.patch("jobsuche.catalog._now", return_value=noon(DAY1)), \
+             mock.patch("jobsuche.pipeline._now", return_value=noon(DAY1)):  # fetched_at too, not wall clock
             run_daily(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
         day2 = DAY1 + dt.timedelta(days=7)
         rnd = random.Random(7)
         kept = [j for j in stock if rnd.random() > 0.1]  # ~10 % of the stock is gone on day 2
-        stock2 = kept + with_content(make_catalog_stock(n_normal=300, n_hard=0, seed=8), seed=8, today=day2)
-        with mock.patch("jobsuche.catalog._now", return_value=noon(day2)):
+        new = make_catalog_stock(n_normal=300, n_hard=0, seed=8)
+        for job in new:  # own number range: the same ids would collide with day 1's Jobs
+            job.referenznummer = job.referenznummer.replace("99999-", "99998-", 1)
+        stock2 = kept + with_content(new, seed=8, today=day2)
+        with mock.patch("jobsuche.catalog._now", return_value=noon(day2)), \
+             mock.patch("jobsuche.pipeline._now", return_value=noon(day2)):  # fetched_at too, not wall clock
             run_daily(FakeJobsucheApi(stock2), destination(out_dir, day2), pipelines_dir=pipelines, slice_=0)
     return out_dir / "jobsuche_raw"  # dlt adds the dataset folder
 
