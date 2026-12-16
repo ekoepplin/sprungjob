@@ -10,7 +10,8 @@
 {# Render the secret statement as a pre_hook. config() is evaluated when dbt renders the model's
    hooks, so the macro must be dispatched through config, not through the model body. #}
 {% macro gcs_pre_hook() %}
-{% if target.type == 'duckdb' %}
+{# A local raw_root (fixture build, #95) needs no secret and no GCS_TOKEN. #}
+{% if target.type == 'duckdb' and var('raw_root', 'gs://').startswith('gs://') %}
 {{ set_gcs_secret() }}
 {% endif %}
 {% endmacro %}

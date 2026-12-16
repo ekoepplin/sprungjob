@@ -1,0 +1,25 @@
+# Offline dbt build on the synthetic raw fixture (#95): every model and test on DuckDB, no GCP, no
+# BA, no secrets. The fixture is synthetic only (the repo is public). The daily BigQuery build is #43.
+name: dbt-fixture-build
+
+on:
+  pull_request:
+    paths:
+      - "transformations/**"
+      - "data/**"
+      - ".github/workflows/dbt-fixture-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build dbt image
+        run: docker build -t sprungjob-dbt transformations/
+      - name: dbt build on the fixture
+        working-directory: transformations
+        run: make fixture-build

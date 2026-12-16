@@ -9,6 +9,12 @@ sprungjob:
       extensions: [httpfs]
       threads: 1  # DuckDB secrets are a single global catalog; two models creating gcs_tok
                   # concurrently deadlock ("Catalog write-write conflict"). Serial dev build.
+    # Offline build on the synthetic raw fixture (#95): no GCP, no token. Use with
+    # --vars '{raw_root: testdata/raw}' (make fixture-build).
+    fixture:
+      type: duckdb
+      path: .local/fixture.duckdb
+      threads: 1
     # BigQuery dev dataset (the container/CI target `container` below is the prod path).
     bq-dev:
       type: bigquery
