@@ -20,6 +20,7 @@
 {% macro json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
 {% macro today() %}current_timestamp(){% endmacro %}
 {% macro date_sub_days(date, days) %}date_sub(cast('{{ date }}' as date), interval {{ days | int }} day){% endmacro %}
+{% macro ts_sub_days(ts, days) %}timestamp_sub({{ ts }}, interval {{ days | int }} day){% endmacro %}
 {% macro payload_columns(payload_col, model) %}json_value({{ payload_col }}, '$.titel') as title{% endmacro %}
 
 {# staging pre_hook: a no-op in the lint context (the real one is DuckDB-only SQL). #}
@@ -27,3 +28,4 @@
 
 {# dbt env_var: not a sqlfluff builtin, only reached via real macros; kept for parity. #}
 {% macro env_var(name, default="") %}'{{ name }}'{% endmacro %}
+{% macro bool_or(cond) %}logical_or({{ cond }}){% endmacro %}

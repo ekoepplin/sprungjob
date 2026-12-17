@@ -18,7 +18,7 @@ with completed_loads as (
 fetches as (
     select * from {{ ref('stg_jobsuche__cell_fetches') }}
     {% if is_incremental() %}
-    where fetched_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
+    where fetched_date >= {{ date_sub_days(today(), var('lookback_days')) }}
     {% endif %}
 ),
 
@@ -26,7 +26,7 @@ observations as (
     select * from {{ ref('stg_jobsuche__job_observations') }}
     {% if is_incremental() %}
     -- constant expression on the Hive partition column, so BigQuery prunes dt folders
-    where observed_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
+    where observed_date >= {{ date_sub_days(today(), var('lookback_days')) }}
     {% endif %}
 )
 

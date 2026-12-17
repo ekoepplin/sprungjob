@@ -28,6 +28,14 @@
 {% macro default__date_sub_days(date, days) %}date_sub(cast({{ date }} as date), interval {{ days | int }} day){% endmacro %}
 {% macro duckdb__date_sub_days(date, days) %}(cast({{ date }} as date) - interval {{ days | int }} day){% endmacro %}
 
+{# Whole days back from a timestamp, staying a timestamp. dbt.dateadd on BigQuery casts to DATETIME
+   (datetime_add), and BigQuery won't compare TIMESTAMP with DATETIME (#42, run 49991980127). #}
+{% macro ts_sub_days(ts, days) %}
+{{ return(adapter.dispatch('ts_sub_days')(ts, days)) }}
+{% endmacro %}
+{% macro default__ts_sub_days(ts, days) %}timestamp_sub({{ ts }}, interval {{ days | int }} day){% endmacro %}
+{% macro duckdb__ts_sub_days(ts, days) %}({{ ts }} - interval {{ days | int }} day){% endmacro %}
+
 {# Booleans. #}
 {% macro count_if(cond) %}
 {%- set cond = cond | trim -%}
@@ -86,3 +94,8 @@
 {% endmacro %}
 {% macro default__ts_contract_type() %}timestamp{% endmacro %}
 {% macro duckdb__ts_contract_type() %}timestamp with time zone{% endmacro %}
+
+{# Aggregate OR over booleans: BigQuery logical_or; DuckDB bool_or (BigQuery has no bool_or, #42). #}
+{% macro bool_or(cond) %}{{ return(adapter.dispatch('bool_or')(cond)) }}{% endmacro %}
+{% macro default__bool_or(cond) %}logical_or({{ cond }}){% endmacro %}
+{% macro duckdb__bool_or(cond) %}bool_or({{ cond }}){% endmacro %}
