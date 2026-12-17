@@ -1,0 +1,36 @@
+# Test all data contracts against BigQuery prod (#92): runs daily as the `contracts` job of jobsuche.yml,
+# right after the dbt build, and by hand. Server `prod` of each contract; auth: WIF (master only) →
+# credentials file → ADC, no keys. jobs_current gets its server here, not in the file: with a server,
+# `datacontract dbt sync` would switch to that dialect and rewrite the dbt types (contracts/check_sync.sh). An `error` check fails the run; `datacontract ci` writes the job summary.
+# Cost: ~0.4 GiB billed per run (measured 2026-12-17).
+name: datacontract-prod
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Add the prod server to jobs_current
+        run: |
+          yq '.servers = [{"server": "prod", "type": "bigquery", "project": "dbt-bigquery-core", "dataset": "sprungjob"}]' \
+            contracts/jobs_current.odcs.yaml > "$RUNNER_TEMP/jobs_current.odcs.yaml"
+      - name: Test contracts against BigQuery prod
+        run: |
+          uvx --from "datacontract-cli[bigquery]==1.2.12" datacontract ci --server prod --fail-on error \
+            "$RUNNER_TEMP/jobs_current.odcs.yaml" contracts/jobsuche_raw.odcs.yaml

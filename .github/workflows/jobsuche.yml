@@ -104,3 +104,11 @@ jobs:
     permissions:
       contents: read
       id-token: write  # OIDC token for WIF, used by the called workflow
+
+  # Data contracts against BigQuery prod after the build (#92); a violation fails this run.
+  contracts:
+    needs: dbt
+    uses: ./.github/workflows/datacontract-prod.yml
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF, used by the called workflow
