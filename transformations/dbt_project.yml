@@ -102,6 +102,33 @@ vars:
       type: string
       models: [jobs_current]
 
+  # Columns of jobs_current whose fill rate is measured per build in fct_daily_fill_rates (#124).
+  # Keep in sync with the dbt_utils.not_null_proportion tests in models/marts/_marts__models.yml:
+  # a column with a fill-rate test belongs here, and every column here needs such a test.
+  # A var and not read from the graph: dbt 2.0.19 renders model SQL with graph.nodes empty.
+  fill_rate_columns:
+    - title
+    - employer_name
+    - employer_hash
+    - main_occupation
+    - region
+    - postal_code
+    - city
+    - first_published_on
+    - changed_at
+    - contract_type
+    - salary_unit
+    - salary_from
+    - salary_to
+    - is_career_changer_friendly
+    - salary_fixed
+    - salary_type
+    - is_full_time
+    - is_home_office
+    - is_minijob
+    - start_date
+    - offer_type
+
 models:
   sprungjob:
     +static_analysis: baseline

@@ -7,7 +7,16 @@
    render "item" and break `interval {{ var(...) }} day`, and the models also do
    arithmetic on it, so return() delivers a real int, not a string). Overrides the
    sqlfluff builtin. #}
-{% macro var(name, default="") %}{{ return(default if default else 0) }}{% endmacro %}
+{% macro var(name, default="") %}
+{#- A list default is looped over by models that generate columns from it (fill_rate_columns,
+    #124): an int there renders no columns and leaves the SQL unparsable, so hand back the list
+    -- with one plausible entry per position. -#}
+{%- if default is sequence and default is not string -%}
+{{ return(['fill_rate_column']) }}
+{%- else -%}
+{{ return(default if default else 0) }}
+{%- endif -%}
+{%- endmacro %}
 
 {% macro json_str(col, path) %}json_value({{ col }}, '{{ path }}'){% endmacro %}
 {% macro local_ts(expr, tz) %}timestamp(safe_cast({{ expr }} as datetime), '{{ tz }}'){% endmacro %}
@@ -25,6 +34,9 @@
 
 {# staging pre_hook: a no-op in the lint context (the real one is DuckDB-only SQL). #}
 {% macro gcs_pre_hook() %}{% endmacro %}
+
+{# A config mistake a model raises on: a no-op in the lint context, where there is no project. #}
+{% macro raise_compiler_error(msg) %}{% endmacro %}
 
 {# dbt env_var: not a sqlfluff builtin, only reached via real macros; kept for parity. #}
 {% macro env_var(name, default="") %}'{{ name }}'{% endmacro %}

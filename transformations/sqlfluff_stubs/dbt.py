@@ -18,3 +18,11 @@ def concat(fields):
 
 def current_timestamp():
     return "current_timestamp()"
+
+
+def date_trunc(datepart, timestamp):
+    return f"date_trunc({timestamp}, interval 1 {datepart})"
+
+
+def type_numeric():
+    return "numeric"
