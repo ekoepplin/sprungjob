@@ -91,6 +91,15 @@ resource "google_project_iam_member" "sprungjob_pipeline_metadata_viewer" {
   member  = local.sprungjob_pipeline_member
 }
 
+# dbt v2 reads query results through the BigQuery Storage Read API (run 49990392157:
+# "dbt v2 requires the BigQuery Read Session User role"). Completes dbt's documented
+# v2 permission list together with jobUser, metadataViewer and the dataset grants below.
+resource "google_project_iam_member" "sprungjob_pipeline_read_session_user" {
+  project = local.project_id
+  role    = "roles/bigquery.readSessionUser"
+  member  = local.sprungjob_pipeline_member
+}
+
 # ... and edit only the prod datasets (not dev).
 locals {
   sprungjob_pipeline_editable = ["sprungjob_raw", "sprungjob"]
