@@ -1,8 +1,5 @@
 {{
   config(
-    materialized = 'incremental',
-    incremental_strategy = 'delete+insert',
-    unique_key = ['build_date', 'column_name'],
     partition_by = {'field': 'build_date', 'data_type': 'date'},
     cluster_by = ['column_name']
   )
@@ -13,8 +10,12 @@
 -- fixed floors in _marts__models.yml only catch a field BA dropped or renamed outright.
 --
 -- The rate is measured on `jobs_current`, the whole active stock, not on a single fetch: a change in
--- the slice mix must not move it. The build date is the UTC day of the build, so a second build on
--- the same day replaces that day instead of duplicating it (delete+insert on build_date, column_name).
+-- the slice mix must not move it.
+--
+-- A table, rebuilt every run: 21 rows a day, and the history is only as long as the days the table
+-- has been built. Incremental would need an incremental strategy, and the two adapters do not share
+-- one (`delete+insert` is not in dbt-bigquery, `insert_overwrite` is not in dbt-duckdb), so a table
+-- is the one spelling that runs on both. A rebuild also means a re-run cannot duplicate a day.
 
 {# The columns whose fill rate is measured, from vars.fill_rate_columns in dbt_project.yml: the same
    list the fill-rate tests in _marts__models.yml guard. It is a var, not read from the graph:
