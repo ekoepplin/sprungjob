@@ -21,3 +21,6 @@ data/.dlt/secrets.toml
 data/.venv/
 __pycache__/
 .pytest_cache/
+
+# Local notes, not for the public repo
+knowledge-extraction/
