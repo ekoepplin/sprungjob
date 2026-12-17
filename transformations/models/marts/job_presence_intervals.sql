@@ -23,7 +23,7 @@ live_cells as (
     select cell_id
     from complete_fetches
     group by cell_id
-    having max(fetched_at) >= {{ dbt.dateadd('day', -(2 * cycle) | int, "(select max(fetched_at) from complete_fetches)") }}
+    having max(fetched_at) >= {{ ts_sub_days("(select max(fetched_at) from complete_fetches)", 2 * cycle) }}
 ),
 
 -- for each day d: the day by which every live cell was fetched completely after d
@@ -131,8 +131,8 @@ select
     max({{ iff("ends_interval or is_last_sighting", "missed_at", "null") }})       as removal_detected_at,
     {{ ts("max(" ~ iff("ends_interval", "confirmed_on", "null") ~ ")") }}             as removal_confirmed_at,
     case
-        when bool_or(ends_interval)                        then 'removed'
-        when bool_or(is_last_sighting and missed_at is not null)  then 'missing'
+        when {{ bool_or('ends_interval') }}                  then 'removed'
+        when {{ bool_or('is_last_sighting and missed_at is not null') }}  then 'missing'
         else 'active'
     end                                                               as status
 from numbered

@@ -25,7 +25,7 @@ fetches as (
 observations as (
     select * from {{ ref('stg_jobsuche__job_observations') }}
     {% if is_incremental() %}
-    where observed_date >= {{ dbt.dateadd('day', -var('lookback_days') | int, today()) }}
+    where observed_date >= {{ date_sub_days(today(), var('lookback_days')) }}
     {% endif %}
 )
 
