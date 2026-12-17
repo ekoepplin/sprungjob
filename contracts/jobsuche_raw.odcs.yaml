@@ -20,10 +20,6 @@ servers:
     format: json
     delimiter: new_line
     path: transformations/testdata/raw/jobsuche_raw/{model}/*.jsonl
-  - server: prod
-    type: bigquery
-    project: dbt-bigquery-core
-    dataset: sprungjob_raw
 schema:
   - name: jobs
     physicalType: table
@@ -167,7 +163,6 @@ schema:
         logicalType: date
         physicalType: date
   - name: _dlt_loads
-    physicalName: dlt_loads  # BigQuery table name; dbt source dlt_loads
     physicalType: table
     properties:
       - name: load_id

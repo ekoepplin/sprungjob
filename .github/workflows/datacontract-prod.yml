@@ -1,7 +1,8 @@
 # Test all data contracts against BigQuery prod (#92): runs daily as the `contracts` job of jobsuche.yml,
 # right after the dbt build, and by hand. Server `prod` of each contract; auth: WIF (master only) →
-# credentials file → ADC, no keys. jobs_current gets its server here, not in the file: with a server,
-# `datacontract dbt sync` would switch to that dialect and rewrite the dbt types (contracts/check_sync.sh). An `error` check fails the run; `datacontract ci` writes the job summary.
+# credentials file → ADC, no keys. The prod servers are added here, not in contracts/: with a server,
+# `datacontract dbt sync` switches to its dialect and rewrites the dbt types (check_sync.sh), and the
+# BigQuery name of _dlt_loads (dlt_loads) as physicalName counts as a breaking change (check_breaking.sh). An `error` check fails the run; `datacontract ci` writes the job summary.
 # Cost: ~0.4 GiB billed per run (measured 2026-12-17).
 name: datacontract-prod
 
@@ -26,11 +27,14 @@ jobs:
           workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
           service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
       - uses: astral-sh/setup-uv@v10.4.2
-      - name: Add the prod server to jobs_current
+      - name: Add the prod servers
         run: |
-          yq '.servers = [{"server": "prod", "type": "bigquery", "project": "dbt-bigquery-core", "dataset": "sprungjob"}]' \
+          srv='{"server": "prod", "type": "bigquery", "project": "dbt-bigquery-core"}'
+          yq ".servers = [$srv + {\"dataset\": \"sprungjob\"}]" \
             contracts/jobs_current.odcs.yaml > "$RUNNER_TEMP/jobs_current.odcs.yaml"
+          yq ".servers = [$srv + {\"dataset\": \"sprungjob_raw\"}] | (.schema[] | select(.name == \"_dlt_loads\")).physicalName = \"dlt_loads\"" \
+            contracts/jobsuche_raw.odcs.yaml > "$RUNNER_TEMP/jobsuche_raw.odcs.yaml"
       - name: Test contracts against BigQuery prod
         run: |
           uvx --from "datacontract-cli[bigquery]==1.2.12" datacontract ci --server prod --fail-on error \
-            "$RUNNER_TEMP/jobs_current.odcs.yaml" contracts/jobsuche_raw.odcs.yaml
+            "$RUNNER_TEMP/jobs_current.odcs.yaml" "$RUNNER_TEMP/jobsuche_raw.odcs.yaml"
