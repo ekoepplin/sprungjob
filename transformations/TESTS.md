@@ -57,7 +57,16 @@ contract (#89). Each file sets `config(meta=...)` like the YAML tests.
   `job_presence_intervals` (error).
 - `job_versions_cover_observed_jobs` — distinct Jobs in `job_versions` = distinct non-geo Jobs
   observed in completed loads (error; geo-only Jobs have no version, #71).
+- `latest_fetch_jobs_are_active` — every Job in the most recent complete fetch of a catalog cell is
+  `active` (error, #121). Caught page timestamps lying before their own fetch's timestamp, which made
+  the presence logic report 741k listed Jobs as missing.
 - `daily_stock_brackets_ba_total` — on `is_final` days BA's `ba_reported_total` lies within
   `listed_jobs_low..high` ± 1 % (warn: an outside figure). The fixture has no final day, so
   it passes there trivially; `--vars '{cycle_days: 1}'` makes the fixture days final and the
   test warns, as it should with only one of seven Slices fetched.
+
+## Unit tests: timestamps are not compared (dbt 2.0.19, DuckDB)
+
+dbt 2.0.19 shows timestamp-with-time-zone columns as `[unsupported]` in a unit test diff and counts
+them as equal: a wrong expected timestamp passes. Assert timestamp behaviour through a column dbt
+does compare (status, counts, ids), or in a data test like `latest_fetch_jobs_are_active` (#121).

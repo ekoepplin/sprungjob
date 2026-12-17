@@ -29,7 +29,12 @@ events as (
     select date_add(date(last_seen_at), interval 1 day), 0, 1, 0, 0
     from intervals where removal_detected_at is not null
     union all
-    select date(removal_detected_at), 0, 0, 1, 1
+    -- the high end stops at detection, but never before the low end does: a Job can be missed by a
+    -- second complete fetch on the day of its last sighting (two runs on 2026-12-12), #121
+    select greatest(date(removal_detected_at), date_add(date(last_seen_at), interval 1 day)), 0, 0, 1, 0
+    from intervals where removal_detected_at is not null
+    union all
+    select date(removal_detected_at), 0, 0, 0, 1
     from intervals where removal_detected_at is not null
 ),
 

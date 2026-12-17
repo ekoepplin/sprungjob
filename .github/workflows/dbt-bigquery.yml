@@ -6,6 +6,11 @@ name: dbt-bigquery
 
 on:
   workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Rebuild incremental models from all raw data (after a logic change or an outage longer than lookback_days)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,6 +45,10 @@ jobs:
         env:
           BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
       - name: dbt build
-        run: docker run --rm -v "$PWD:/work" -w /work -e BQ_ACCESS_TOKEN sprungjob-dbt dbt --profiles-dir . build --target prod
+        run: |
+          args=(build --target prod)
+          if [ "$FULL_REFRESH" = true ]; then args+=(--full-refresh); fi
+          docker run --rm -v "$PWD:/work" -w /work -e BQ_ACCESS_TOKEN sprungjob-dbt dbt --profiles-dir . "${args[@]}"
         env:
           BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          FULL_REFRESH: ${{ inputs.full_refresh }}
