@@ -1,10 +1,14 @@
 # dbt build on BigQuery prod (#42): external tables over gs://sprungjob-prod/jobsuche_raw/ in
 # `sprungjob_raw`, models in `sprungjob`. Auth: WIF (master only) → short-lived access token, no keys.
-# Manual only for now: the first run is the first prod write (owner's OK). The daily trigger after
-# the jobsuche load follows in #43.
+# Runs daily as the `dbt` job of jobsuche.yml, right after a load that wrote data (#43), and by hand.
 name: dbt-bigquery
 
 on:
+  workflow_call:
+    inputs:
+      full_refresh:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       full_refresh:
