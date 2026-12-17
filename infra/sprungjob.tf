@@ -82,6 +82,15 @@ import {
   id = "${local.project_id} roles/bigquery.jobUser serviceAccount:sprungjob-pipeline@${local.project_id}.iam.gserviceaccount.com"
 }
 
+# dbt 2 lists the project's datasets (INFORMATION_SCHEMA.SCHEMATA, project level) before it
+# creates anything, which needs bigquery.datasets.get on the project; the dataset grants below
+# don't cover it (#42, run 49986710393: 403). metadataViewer = dataset/table metadata only, no data.
+resource "google_project_iam_member" "sprungjob_pipeline_metadata_viewer" {
+  project = local.project_id
+  role    = "roles/bigquery.metadataViewer"
+  member  = local.sprungjob_pipeline_member
+}
+
 # ... and edit only the prod datasets (not dev).
 locals {
   sprungjob_pipeline_editable = ["sprungjob_raw", "sprungjob"]
