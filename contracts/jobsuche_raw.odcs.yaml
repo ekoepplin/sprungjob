@@ -1,5 +1,6 @@
 # Data contract for the raw layer the dlt pipeline produces (#91), ODCS v3.
-# Columns and order mirror transformations/models/staging/jobsuche/_jobsuche__sources.yml.
+# Columns and order mirror transformations/models/staging/jobsuche/_jobsuche__sources.yml;
+# contracts/check_raw_sync.py fails when the two drift (#85).
 # The fixture server reads the synthetic parquet under transformations/testdata/raw/jobsuche_raw/
 # (build it with: cd data && uv run python -m tests.make_raw_fixture).
 # _dlt_loads is newline-delimited JSON, so it gets its own server.
