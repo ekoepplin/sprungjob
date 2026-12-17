@@ -482,6 +482,238 @@ models:
                   owner: "@ekoepplin"
                   description: A stock row has no run date; the day cannot be placed on the timeline.
 
+  - name: fct_daily_fill_rates
+    description: >-
+      One row per build day and per column with a fill-rate test: the fill rate of that column in the
+      current stock. The history the fill_rate_within_iqr drift test reads (#124).
+    columns:
+      - name: build_date
+        data_tests:
+          - unique:
+              arguments:
+                column_name: "build_date || '|' || column_name"
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: Two fill rates for one column and build day; the history double-counts that day and the IQR fence is skewed (#124).
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A fill-rate row has no build date; the day cannot be placed in the history window.
+      - name: column_name
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A fill-rate row has no column name; it cannot be matched to the test it belongs to.
+      - name: fill_rate
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A fill rate is null; the stock has no row at all, so that day is missing from the history instead of reading low.
+          # The drift check itself (#124): one test per column, so a warning names the column.
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'title'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "title fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'employer_name'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "employer_name fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'employer_hash'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "employer_hash fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'main_occupation'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "main_occupation fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'region'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "region fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'postal_code'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "postal_code fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'city'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "city fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'first_published_on'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "first_published_on fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'changed_at'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "changed_at fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'contract_type'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "contract_type fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'salary_unit'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_unit fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'salary_from'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_from fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'salary_to'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_to fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'is_career_changer_friendly'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_career_changer_friendly fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'salary_fixed'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_fixed fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'salary_type'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "salary_type fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'is_full_time'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_full_time fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'is_home_office'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_home_office fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'is_minijob'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "is_minijob fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'start_date'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "start_date fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - sprungjob.fill_rate_within_iqr:
+              arguments:
+                column_name: 'offer_type'
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "offer_type fill rate dropped below its IQR fence over the last 28 build days; BA changed the payload or the extraction (#124)."
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/124"
+          - dbt_utils.not_null_proportion:
+              arguments:
+                at_least: 0.0
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "Not a fill rate: a floor that can only fire if the history holds a negative rate or more rows than the stock (#124)."
+
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches
     description: >
