@@ -36,7 +36,10 @@ select
     o.run_id,
     f.cell_id,
     f.kind,
-    o.fetched_at,
+    -- the fetch's time, not the page's: a sighting is one Job in one cell fetch, and the pipeline stamps
+    -- the fetch after its last page. With page times a sighting lay before its own fetch, and
+    -- job_presence_intervals took that fetch for "the next fetch of the cell" (#121).
+    f.fetched_at,
     o.observed_date,
     -- geo fallback rows carry a radius-filtered subset of stellenlokationen: presence only, never a version
     if(f.kind = 'geo', null, o.payload_hash) as payload_hash,

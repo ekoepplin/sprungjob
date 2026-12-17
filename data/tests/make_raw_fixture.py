@@ -96,6 +96,17 @@ def noon(day: dt.date) -> dt.datetime:
     return dt.datetime(day.year, day.month, day.day, 12, tzinfo=dt.timezone.utc)
 
 
+def ticking(day: dt.date):
+    """A clock for jobsuche.pipeline._now that starts at noon and moves 1 s per call, like a real run:
+    each page is stamped when it arrives, the cell fetch after its last page (#121)."""
+    t = noon(day)
+    def now():
+        nonlocal t
+        t += dt.timedelta(seconds=1)
+        return t
+    return now
+
+
 def make_raw_fixture(out_dir: Path) -> Path:
     """(Re)build the fixture under out_dir; returns the path with the tables (out_dir/jobsuche_raw)."""
     if out_dir.exists():
@@ -106,7 +117,7 @@ def make_raw_fixture(out_dir: Path) -> Path:
         stock = with_content(make_catalog_stock(n_normal=12_000, n_hard=0, seed=7), seed=7, today=DAY1)
         run_plan(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
         with mock.patch("jobsuche.catalog._now", return_value=noon(DAY1)), \
-             mock.patch("jobsuche.pipeline._now", return_value=noon(DAY1)):  # fetched_at too, not wall clock
+             mock.patch("jobsuche.pipeline._now", side_effect=ticking(DAY1)):  # fetched_at: per page, then fetch
             run_daily(FakeJobsucheApi(stock), destination(out_dir, DAY1), pipelines_dir=pipelines)
         day2 = DAY1 + dt.timedelta(days=7)
         rnd = random.Random(7)
@@ -116,7 +127,7 @@ def make_raw_fixture(out_dir: Path) -> Path:
             job.referenznummer = job.referenznummer.replace("99999-", "99998-", 1)
         stock2 = kept + with_content(new, seed=8, today=day2)
         with mock.patch("jobsuche.catalog._now", return_value=noon(day2)), \
-             mock.patch("jobsuche.pipeline._now", return_value=noon(day2)):  # fetched_at too, not wall clock
+             mock.patch("jobsuche.pipeline._now", side_effect=ticking(day2)):  # fetched_at: per page, then fetch
             run_daily(FakeJobsucheApi(stock2), destination(out_dir, day2), pipelines_dir=pipelines, slice_=0)
     return out_dir / "jobsuche_raw"  # dlt adds the dataset folder
 
