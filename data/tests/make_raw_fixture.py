@@ -72,9 +72,9 @@ def synthetic_content(rnd: random.Random, i: int, published: dt.date) -> dict:
         content["quereinstiegGeeignet"] = True
     if p(0.92):
         content["arbeitszeitVollzeit"] = p(0.7)
-    if p(0.15):
+    if p(0.41):  # fill rate on prod 2026-12-17: 41.3 %
         content["homeofficemoeglich"] = rnd.choice(["true", "false"])
-    if p(0.3):
+    if p(0.64):  # fill rate on prod 2026-12-17: 64.0 %
         content["istGeringfuegigeBeschaeftigung"] = p(0.2)
     return content
 
