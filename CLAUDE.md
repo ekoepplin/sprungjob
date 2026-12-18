@@ -142,6 +142,24 @@ Single-context — `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/dom
 
 - GCP project: `dbt-bigquery-core`. Local CLI auth: the user's ADC login (`gcloud auth application-default login`). CI auth: Workload Identity Federation with `dlt-ir-pipeline@dbt-bigquery-core.iam.gserviceaccount.com`.
 
+### dbt best practices
+
+Work in the dbt project (`transformations/`) follows the dbt Labs best-practice guides for dbt v2:
+<https://docs.getdbt.com/best-practices?version=2>. Read the relevant guide before adding or changing
+models, tests, macros or materializations:
+
+- Structure (staging → intermediate → marts, `stg_<source>__<entity>` naming, `_<dir>__models.yml`):
+  <https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview?version=2>
+- Style (SQL, YAML, Jinja, model naming): <https://docs.getdbt.com/best-practices/how-we-style/0-how-we-style-our-dbt-projects?version=2>
+- Materializations and incremental models: <https://docs.getdbt.com/best-practices/materializations/1-guide-overview?version=2>
+- Custom generic tests: <https://docs.getdbt.com/best-practices/writing-custom-generic-tests?version=2>
+- Jinja: <https://docs.getdbt.com/best-practices/dont-nest-your-curlies?version=2>
+- Idempotence: <https://docs.getdbt.com/best-practices/idempotence?version=2>
+- Static analysis (the project runs `static_analysis: strict`): <https://docs.getdbt.com/best-practices/optimize-static-analysis-for-development-and-deployment?version=2>
+
+Where an ADR in `docs/adr/` or `transformations/README.md` decides otherwise, the project decision wins;
+say so in the PR instead of silently following either.
+
 ### GCP changes
 
 Change GCP through Terraform in `infra/`: branch → edit `*.tf` → PR → `terraform plan` → apply. Use `gcloud`, `bq` and `gsutil` for reads only.
