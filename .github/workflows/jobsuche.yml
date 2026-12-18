@@ -112,3 +112,31 @@ jobs:
     permissions:
       contents: read
       id-token: write  # OIDC token for WIF, used by the called workflow
+
+  # The web app's export (#144, ADR 0008), only after build and contracts passed: the private bucket
+  # sprungjob-web, read by Vercel through OIDC. gzip: ~5 MB instead of ~40 MB per app download.
+  web-export:
+    needs: contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    steps:
+      - uses: actions/checkout@v4  # before auth: the credentials file lands in the workspace
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Export job_tags_web_export
+        run: |
+          # shellcheck disable=SC2016  # the backticks are BigQuery quoting, not shell
+          bq query --use_legacy_sql=false --format=json --max_rows=1000000 --quiet \
+            'select * from `dbt-bigquery-core.sprungjob.job_tags_web_export`' > "$RUNNER_TEMP/jobs-web.json"
+          rows=$(jq length "$RUNNER_TEMP/jobs-web.json")
+          echo "rows: $rows"
+          [ "$rows" -gt 0 ] || { echo "::error::empty export, keeping yesterday's file"; exit 1; }
+          gzip -9 "$RUNNER_TEMP/jobs-web.json"
+          gcloud storage cp "$RUNNER_TEMP/jobs-web.json.gz" gs://sprungjob-web/jobs-web.json.gz \
+            --content-type=application/gzip

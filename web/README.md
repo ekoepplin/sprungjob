@@ -6,20 +6,22 @@ Next.js app, deployed on Vercel (push to `master` deploys).
 
 ## Job search (#144)
 
-`/jobs` has two modes, selected by `JOBS_DATA_FILE`:
+`/jobs` searches our own export of career-changer Jobs in memory (`lib/jobs.ts`: tag filter chips
+with counts, tag labels on cards, sort over all jobs) when it has a source:
 
-- **unset (production):** searches the Jobsuche API live (`lib/jobsuche.ts`). No tags.
-- **set to a JSON file:** searches our own export of career-changer Jobs in memory (`lib/jobs.ts`).
-  Tag filter chips with counts, tag labels on cards, sort over all jobs.
+- `JOBS_GCS_OBJECT=sprungjob-web/jobs-web.json.gz` (Vercel, Production only): the private bucket,
+  read through Vercel OIDC → GCP Workload Identity Federation (`infra/sprungjob_web.tf`, ADR 0008).
+  Needs OIDC Federation enabled in the Vercel project, issuer mode **Team**.
+- `JOBS_DATA_FILE=<path>` (local): a JSON file.
+- neither (previews): searches the Jobsuche API live (`lib/jobsuche.ts`). No tags.
 
 Build the export locally with `web/scripts/export-jobs-local.sh` (read-only BigQuery query, needs
 gcloud ADC), then run: `JOBS_DATA_FILE="$PWD/data/jobs-web.json" npm run dev`. `web/data/` is
-gitignored. Production does not need the export.
+gitignored.
 
-Tag rules live in dbt now (`transformations/models/intermediate/int_jobsuche__job_tags.sql`), and
-so does the export model `job_tags_web_export`. The local script still holds its own SQL copy until
-the daily GCS export exists (step 2 of #144): Terraform bucket + a job in the jobsuche workflow that
-writes the file, then the app reads it instead of the live API (ADR 0008, proposed).
+Tag rules live in dbt (`transformations/models/intermediate/int_jobsuche__job_tags.sql`), and so
+does the export model `job_tags_web_export`; the daily job `web-export` in `jobsuche.yml` writes it
+to GCS. The local script still holds its own SQL copy.
 
 ## Deploy on Vercel
 
