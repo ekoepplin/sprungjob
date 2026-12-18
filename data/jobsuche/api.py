@@ -23,10 +23,13 @@ class ApiBlocked(RuntimeError):
     """BA answered with `X-API-BLOCKED != 0`: no further request may be sent."""
 
 
-def check_blocked(headers, params) -> None:
-    """The block rule, shared by the real client and the fake: raises `ApiBlocked` on `x-api-blocked != 0`."""
+def check_blocked(headers, params, status: int = 200) -> None:
+    """The block rule, shared by the real client and the fake: raises `ApiBlocked` on `x-api-blocked != 0`,
+    and on HTTP 429/403 (rate limit without the header; #141 guardrail)."""
     if headers.get("x-api-blocked", "0") != "0":
         raise ApiBlocked(f"X-API-BLOCKED={headers['x-api-blocked']} for {dict(params)}")
+    if status in (403, 429):
+        raise ApiBlocked(f"HTTP {status} for {dict(params)}")
 
 
 class HttpJobsucheApi:
@@ -50,7 +53,7 @@ class HttpJobsucheApi:
             status, headers, raw = e.code, e.headers, e.read()
         headers = {k.lower(): v for k, v in headers.items()}
         try:
-            check_blocked(headers, params)
+            check_blocked(headers, params, status)
         except ApiBlocked:
             self.blocked = True
             raise
@@ -80,7 +83,7 @@ class HttpJobsucheApi:
             status, headers, raw = e.code, e.headers, e.read()
         headers = {k.lower(): v for k, v in headers.items()}
         try:
-            check_blocked(headers, {"jobdetails": refnr})
+            check_blocked(headers, {"jobdetails": refnr}, status)
         except ApiBlocked:
             self.blocked = True
             raise
