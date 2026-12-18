@@ -7,6 +7,8 @@ vars:
   raw_bucket: sprungjob-prod
   lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
   cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
+  # A Job stays in the web export this many days after its last sighting (#144).
+  web_export_days: 8
   # Empty in production: fct_daily_job_stock then anchors `is_final` on today(). Unit tests set it
   # to a fixed date, because a wall-clock anchor cannot be asserted (#66).
   as_of: ""

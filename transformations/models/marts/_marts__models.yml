@@ -467,6 +467,39 @@ models:
         datacontract_cli:
           contract_id: jobs_current
           owner: sprungjob
+  - name: job_tags_web_export
+    description: >-
+      The Jobs the web app serves (#144): career-changer friendly, still listed, with their tags.
+      The daily build writes this to GCS for the app; the app never queries BigQuery itself.
+    columns:
+      - name: job_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A Job appears twice in the export; the web list would show it twice.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: An export row has no job_id; it cannot be linked or tagged.
+          - relationships:
+              arguments:
+                to: ref('jobs_current')
+                field: job_id
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: The export lists a Job that jobs_current does not; the app would show a Job that is no longer listed.
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: An exported Job has no title; the card would be empty.
+
   - name: fct_daily_job_stock
     columns:
       - name: run_date

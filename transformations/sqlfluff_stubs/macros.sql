@@ -42,3 +42,9 @@
 {# dbt env_var: not a sqlfluff builtin, only reached via real macros; kept for parity. #}
 {% macro env_var(name, default="") %}'{{ name }}'{% endmacro %}
 {% macro bool_or(cond) %}logical_or({{ cond }}){% endmacro %}
+
+{# Array helpers from macros/array_macro.sql (#144). The list argument is a list of SQL
+   expressions; the stubs render them as a BigQuery array / joined string. #}
+{% macro array_of(x) %}array_construct({{ x | join(', ') }}){% endmacro %}
+{% macro array_join(arr, sep) %}array_to_string({{ arr }}, '{{ sep }}'){% endmacro %}
+{% macro tag_join(arr) %}array_to_string({{ arr }}, ','){% endmacro %}

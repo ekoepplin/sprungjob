@@ -1,0 +1,43 @@
+-- The export the web app reads (#144): every Job that is still listed and still relevant,
+-- career-changer friendly, with its tags. Career changers only: the app is scoped to them
+-- (CONTEXT.md JobSeeker), and the whole file stays small (~10 MB, not ~1 GB).
+--
+-- last_seen_at within web_export_days: a Job is listed until a complete fetch of every Catalog
+-- Cell missed it. One cycle of slack keeps a Job whose Cell has not come round yet visible.
+--
+-- The window anchor is `as_of`, like in fct_daily_job_stock (#66): empty in production (then
+-- today), a fixture day in tests, because a wall-clock anchor can never be asserted.
+
+{# Anchor date: a fixture day in tests, today in production (#66). #}
+{%- set anchor = var('as_of') or modules.datetime.datetime.now(modules.datetime.timezone.utc).strftime('%Y-%m-%d') %}
+{%- set export_days = var('web_export_days') %}
+
+with current_jobs as (
+    select * from {{ ref('jobs_current') }}
+    where is_career_changer_friendly
+),
+
+tags as (
+    select job_id, tags from {{ ref('int_jobsuche__job_tags') }}
+)
+
+select
+    c.job_id,
+    c.title,
+    c.employer_name,
+    c.main_occupation,
+    c.city,
+    c.postal_code,
+    c.region,
+    cast(c.first_published_on as string) as first_published_on,
+    c.salary_unit,
+    cast(c.salary_from as string)         as salary_from,
+    cast(c.salary_to as string)           as salary_to,
+    cast(c.salary_fixed as string)        as salary_fixed,
+    -- Empty means "no tag matched", never NULL; the export must hold a string in every cell.
+    coalesce(t.tags, '')                  as tags
+from current_jobs c
+left join tags t using (job_id)
+-- The anchor is a date literal in both cases: DuckDB cannot cast CURRENT_TIMESTAMP to DATE
+-- (static analysis rejects it), BigQuery can, and the fixture must not depend on the wall clock.
+where cast(c.last_seen_at as date) >= {{ date_sub_days("'" ~ anchor ~ "'", export_days) }}
