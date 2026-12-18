@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 import { searchDesignJobs } from "@/lib/jobsuche";
-import { searchTaggedJobs, isNew, TAGS, type TagId, type TaggedJob } from "@/lib/jobs";
+import { hasTaggedSource, searchTaggedJobs, isNew, TAGS, type TagId, type TaggedJob } from "@/lib/jobs";
 import { relativeGerman } from "@/lib/format";
 
 export const metadata = {
@@ -61,9 +61,9 @@ export default async function JobsPage({
     .flat()
     .filter((t): t is TagId => tagIds.has(t));
 
-  // Local prototype (#144): with JOBS_DATA_FILE set, search our tagged export instead of the
-  // live Jobsuche API.
-  const tagged = Boolean(process.env.JOBS_DATA_FILE);
+  // #144: with an export source (JOBS_DATA_FILE locally, JOBS_GCS_OBJECT in production), search
+  // our tagged export instead of the live Jobsuche API.
+  const tagged = hasTaggedSource();
 
   let result: { jobs: TaggedJob[]; total: number; size: number } | null = null;
   let tagCounts: Record<TagId, number> | null = null;
