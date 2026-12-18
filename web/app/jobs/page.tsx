@@ -8,6 +8,26 @@ export const metadata = {
   alternates: pageAlternates("/jobs"),
 };
 
+// One initial: avoids "GmbH"-style second letters and empty circles for names
+// starting with digits or punctuation.
+function Monogram({ name }: { name: string | null }) {
+  const initial = name?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "·";
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface font-mono text-xs text-muted"
+    >
+      {initial}
+    </span>
+  );
+}
+
+// Same day count as relativeGerman: "Neu" means "heute" or "gestern".
+function isNew(publishedAt: string | null): boolean {
+  if (!publishedAt) return false;
+  return Math.floor((Date.now() - new Date(publishedAt).getTime()) / 86_400_000) <= 1;
+}
+
 export default async function JobsPage({
   searchParams,
 }: {
@@ -35,7 +55,7 @@ export default async function JobsPage({
   jobs.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8 sm:px-10">
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
@@ -46,93 +66,108 @@ export default async function JobsPage({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
-        <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
-          Jobs für Quereinsteiger.
-        </h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-5">
+          <h1 className="font-display text-3xl tracking-tight">
+            Jobs für Quereinsteiger.
+          </h1>
+          {result && result.total > 0 && (
+            <p className="font-mono text-xs uppercase tracking-widest text-muted">
+              {result.total.toLocaleString("de-DE")} Treffer
+            </p>
+          )}
+        </div>
 
-        <form className="mt-10 flex flex-wrap items-end gap-6 border-b border-line pb-10">
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-widest text-muted">
-              Ort
-            </span>
-            <input
-              type="text"
-              name="ort"
-              defaultValue={ort}
-              placeholder="z. B. Berlin"
-              className="border-b border-line bg-transparent px-1 py-1.5 text-lg outline-none placeholder:text-muted/60 focus:border-accent"
-            />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className="font-mono text-xs uppercase tracking-widest text-muted">
-              Spezialisierung
-            </span>
-            <input
-              type="text"
-              name="spezialisierung"
-              defaultValue={spezialisierung}
-              placeholder="z. B. Motion, UX, Junior"
-              className="border-b border-line bg-transparent px-1 py-1.5 text-lg outline-none placeholder:text-muted/60 focus:border-accent"
-            />
-          </label>
+        <form className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <input
+            type="text"
+            name="ort"
+            aria-label="Ort"
+            defaultValue={ort}
+            placeholder="Ort"
+            className="w-full border-b border-line bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent sm:w-40"
+          />
+          <input
+            type="text"
+            name="spezialisierung"
+            aria-label="Stichwort"
+            defaultValue={spezialisierung}
+            placeholder="Stichwort"
+            className="w-full border-b border-line bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent sm:w-56"
+          />
           <button
             type="submit"
-            className="inline-flex items-center bg-accent px-7 py-3.5 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90"
+            className="inline-flex items-center self-start bg-accent px-5 py-2 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90 sm:ml-auto"
           >
             Suchen
           </button>
         </form>
 
-        <div className="mt-10">
+        <div className="mt-8">
           {error && <p className="text-muted">{error}</p>}
 
           {result && result.jobs.length === 0 && (
             <p className="text-muted">Keine Treffer. Andere Filter probieren.</p>
           )}
 
-          {result && result.total > 0 && (
-            <p className="font-mono text-xs uppercase tracking-widest text-muted">
-              {result.total} {result.total === 1 ? "Treffer" : "Treffer"}
-            </p>
-          )}
+          {/* Side-by-side card grid: 2 columns from sm, 1 on phones. */}
+          {jobs.length > 0 && (
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {jobs.map((job) => (
+                <li
+                  key={job.refnr}
+                  className="flex flex-col gap-3 rounded-lg border border-line p-5"
+                >
+                  <div className="flex items-start gap-3">
+                    <Monogram name={job.company} />
+                    <div className="min-w-0">
+                      <h2
+                        className="line-clamp-2 font-display text-lg leading-snug"
+                        title={job.title}
+                      >
+                        {job.title}
+                      </h2>
+                      <p className="mt-0.5 truncate text-sm text-muted">
+                        {[job.company, job.location].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                  </div>
 
-          <ul className="mt-6 divide-y divide-line border-t border-line">
-            {jobs.map((job) => (
-              <li
-                key={job.refnr}
-                className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <h2 className="font-display text-2xl">{job.title}</h2>
-                  <p className="mt-1 text-sm text-muted">
-                    {[job.company, job.location].filter(Boolean).join(" · ")}
-                  </p>
-                  <p className="mt-1 font-mono text-xs uppercase tracking-widest text-accent">
-                    {relativeGerman(job.publishedAt)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-6">
-                  <a
-                    href={job.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-xs uppercase tracking-widest text-foreground underline decoration-line underline-offset-4 hover:decoration-accent"
-                  >
-                    Zur Anzeige
-                  </a>
-                  {/* A plain <a>, not <Link>: /cv needs a full page load to get its own CSP
-                      (inline styles for the CV preview iframe). A client-side navigation keeps
-                      this page's stricter CSP and the preview renders unstyled. */}
-                  <a
-                    href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
-                    className="inline-flex items-center bg-accent px-5 py-2.5 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90"
-                  >
-                    CV erstellen
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isNew(job.publishedAt) && (
+                      <span className="rounded-full border border-accent px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-accent">
+                        Neu
+                      </span>
+                    )}
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
+                      {relativeGerman(job.publishedAt)}
+                    </span>
+                  </div>
+
+                  <div className="mt-auto flex items-center gap-3 border-t border-line pt-3">
+                    <a
+                      href={job.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-xs uppercase tracking-widest text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-accent"
+                    >
+                      Zur Anzeige
+                      <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
+                    </a>
+                    {/* A plain <a>, not <Link>: /cv needs a full page load to get its own CSP
+                        (inline styles for the CV preview iframe). A client-side navigation keeps
+                        this page's stricter CSP and the preview renders unstyled. */}
+                    <a
+                      href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
+                      className="ml-auto inline-flex items-center bg-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90"
+                    >
+                      CV erstellen
+                      <span className="sr-only"> für {job.title}</span>
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {hasMore && (
             <div className="mt-10 flex justify-center">
