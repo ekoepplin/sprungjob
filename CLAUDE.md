@@ -103,6 +103,31 @@ Canonical task file paths:
 
 GitHub Issues on `ekoepplin/sprungjob`, added to the kanban project board. See `docs/agents/issue-tracker.md`.
 
+When the owner shares an idea in conversation ("I have an idea..."), capture it as a GitHub issue
+in `ekoepplin/sprungjob` labeled `idea`: title = the idea in a few words, body = the idea in the
+owner's own terms plus open questions. Do not research, refine, or promise anything yet. The
+owner promotes it when they want it acted on.
+
+Status label lifecycle — every issue carries exactly ONE of these at a time, moved forward only
+on the owner's word:
+
+1. `idea` — raw idea, no research, no commitment.
+2. `in-deep-research` — promoted: needs a `deep_research` run (or an equivalent subagent research
+   run whose findings are posted as a comment). When asked to "create an issue for deep research"
+   (any wording), create it directly at this stage. Title should name the topic plus the decision
+   the research must support, e.g. `Embeddings: group similar Jobs by text similarity (value,
+   input, model, BigQuery vs pipeline)`. Do not run the research itself unless asked.
+3. `out-deep-research` — research done and findings posted as a comment on the issue (with
+   confidence and open gaps). Only label `out-deep-research` when the findings are actually in the
+   issue; otherwise it stays `in-deep-research`.
+
+When research on an issue is done: move the label (`in-deep-research` off, `out-deep-research`
+onto), post the findings as a comment, and propose the actionable findings to the owner as new
+issues labeled `enhancement` (feature requests), each referencing its source research issue
+("Derived from #N") — create them only with the owner's approval. Findings that are not actionable
+get a comment on the research issue instead. Do not invent a separate "feature request" label —
+`enhancement` is the tag for new features.
+
 ### Triage labels
 
 Default mattpocock/skills vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
