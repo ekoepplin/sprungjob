@@ -30,7 +30,14 @@
     "vscode": {
       "extensions": [
         "dbtLabsInc.dbt"
-      ]
+      ],
+      "settings": {
+        // The extension runs its own dbt binary (~/.local/bin/dbt lsp), not the GCS_TOKEN-minting
+        // wrapper, so on `dev` the gs:// raw views can't be described, static analysis drops to off
+        // and column lineage is empty. The fixture DB reads local testdata/raw: no token needed.
+        // Needs .local/fixture.duckdb (`make image fixture-build` in transformations/).
+        "dbt.targetName": "fixture"
+      }
     }
   }
 }
