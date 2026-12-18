@@ -32,6 +32,13 @@ COLUMNS = {
              "root_total": {"data_type": "bigint", "nullable": True}, "status": {"data_type": "text"}},
     "cells": {"catalog_version": {"data_type": "bigint"}, "slice": {"data_type": "bigint"},
               "planned_count": {"data_type": "bigint"}},
+    # #141 detail backfill: payload is the BA detail response unchanged; `status` is ok or http_<code>.
+    "job_details": {"fetched_at": {"data_type": "timestamp"}, "payload": {"data_type": "text"},
+                    "payload_hash": {"data_type": "text"}, "priority": {"data_type": "text"},
+                    "status": {"data_type": "text"}},
+    "detail_progress": {"started_at": {"data_type": "timestamp"}, "fetched": {"data_type": "bigint"},
+                        "key": {"data_type": "text"}, "kind": {"data_type": "text"},
+                        "status": {"data_type": "text"}},
 }
 
 

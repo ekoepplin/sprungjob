@@ -103,6 +103,39 @@ vars:
       column: offer_type
       type: string
       models: [jobs_current]
+    # detail-only fields (#141); `description` contains PII, tagged in the contract
+    - json_path: "$.stellenangebotsBeschreibung"
+      column: description
+      type: string
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.istBetreut"
+      column: is_ba_advised
+      type: bool
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.istPrivateArbeitsvermittlung"
+      column: is_private_employment_agency
+      type: bool
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.istArbeitnehmerUeberlassung"
+      column: is_temp_agency
+      type: bool
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.istBehinderungGefordert"
+      column: is_severely_disabled_required
+      type: bool
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.allianzpartnerName"
+      column: partner_name
+      type: string
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.allianzpartnerUrl"
+      column: partner_url
+      type: string
+      models: [stg_jobsuche__job_details]
+    - json_path: "$.externeURL"
+      column: external_url
+      type: string
+      models: [stg_jobsuche__job_details]
 
   # Columns of jobs_current whose fill rate is measured per build in fct_daily_fill_rates (#124).
   # Keep in sync with the dbt_utils.not_null_proportion tests in models/marts/_marts__models.yml:

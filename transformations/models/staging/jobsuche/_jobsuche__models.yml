@@ -28,6 +28,44 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: A raw job row has no payload_hash; the pipeline stopped computing it, so change detection loses that row.
+  - name: stg_jobsuche__job_details
+    description: >
+      One row per fetched Job detail (#141), append-only: a Job refetched on a later day has more
+      rows; consumers take the latest by fetched_at. `description` contains personal data (PII
+      tag in the data contract) until the masking iteration lands.
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A detail row has no referenznummer; it cannot be joined to its Job.
+      - name: payload_hash
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A detail row has no payload_hash; change detection for details loses the row.
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ok', 'http_404']
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A detail response has a status outside ok/http_404; the detail endpoint changed shape or BA started rate limiting.
+      - name: priority
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [new, backfill]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A detail row has a priority outside new/backfill; the pipeline's queue logic changed.
   - name: stg_jobsuche__cell_fetches
     columns:
       - name: fetch_id

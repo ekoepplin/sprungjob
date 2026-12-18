@@ -160,6 +160,79 @@ sources:
           - name: _dlt_id
             data_type: string
 
+      - name: job_details
+        description: >
+          One row per fetched Job detail (#141): the pc/v4/jobdetails response exactly as BA
+          delivered it, serialized as JSON with sorted keys. The payload's free-text field
+          stellenangebotsBeschreibung contains personal data; see the PII tag in the data
+          contract. Append-only, keyed by referenznummer.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/job_details/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/job_details"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: referenznummer
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetch_id
+            data_type: string
+          - name: priority
+            data_type: string
+            description: "new | backfill"
+          - name: status
+            data_type: string
+            description: "ok or http_<code>"
+          - name: fetched_at
+            data_type: timestamp
+          - name: payload
+            data_type: string
+            description: Detail response unchanged; contains PII in stellenangebotsBeschreibung (tagged in the contract).
+          - name: payload_hash
+            data_type: string
+            description: sha256 (hex) of payload, computed by the pipeline.
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: detail_progress
+        description: >
+          Resume state of the details backfill (#141): one row per completed, partial or aborted
+          unit (a Delta day, a Cell). The pipeline skips complete units and resumes partial ones.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/jobsuche_raw/detail_progress/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/jobsuche_raw/detail_progress"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: run_id
+            data_type: string
+          - name: key
+            data_type: string
+            description: "delta-<UTC date> or cell-<cell_id>"
+          - name: kind
+            data_type: string
+            description: "delta | backfill"
+          - name: status
+            data_type: string
+            description: "complete | partial | aborted"
+          - name: fetched
+            data_type: int64
+          - name: started_at
+            data_type: timestamp
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
       - name: dlt_loads
         description: >
           dlt's load log. A load counts only if it has a row here with status = 0. Files of a

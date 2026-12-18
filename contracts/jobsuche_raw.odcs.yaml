@@ -162,6 +162,84 @@ schema:
       - name: dt
         logicalType: date
         physicalType: date
+  - name: job_details
+    physicalType: table
+    properties:
+      - name: referenznummer
+        logicalType: string
+        physicalType: string
+      - name: run_id
+        logicalType: string
+        physicalType: string
+      - name: fetch_id
+        logicalType: string
+        physicalType: string
+      - name: priority
+        logicalType: string
+        physicalType: string
+        description: "new | backfill"
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "ok or http_<code> (404 = Job removed since the search)"
+      - name: fetched_at
+        logicalType: timestamp
+      - name: payload
+        logicalType: string
+        physicalType: string
+        description: >
+          The pc/v4/jobdetails response unchanged (sorted-key JSON). The free-text field
+          stellenangebotsBeschreibung contains personal data (names, phone numbers, emails) in
+          ~45 % / ~38 % of responses (sample n=1600, #141). Masking is a later iteration;
+          this tag marks the field until then.
+        tags:
+          - PII
+      - name: payload_hash
+        logicalType: string
+        physicalType: string
+        description: sha256 (hex) of payload, computed by the pipeline.
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+  - name: detail_progress
+    physicalType: table
+    properties:
+      - name: run_id
+        logicalType: string
+        physicalType: string
+      - name: key
+        logicalType: string
+        physicalType: string
+        description: "delta-<UTC date> or cell-<cell_id>"
+      - name: kind
+        logicalType: string
+        physicalType: string
+        description: "delta | backfill"
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "complete | partial | aborted"
+      - name: fetched
+        logicalType: integer
+        physicalType: int64
+        description: detail requests recorded for this unit
+      - name: started_at
+        logicalType: timestamp
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
   - name: _dlt_loads
     physicalType: table
     properties:
