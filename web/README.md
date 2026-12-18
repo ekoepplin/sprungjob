@@ -16,8 +16,10 @@ Build the export locally with `web/scripts/export-jobs-local.sh` (read-only BigQ
 gcloud ADC), then run: `JOBS_DATA_FILE="$PWD/data/jobs-web.json" npm run dev`. `web/data/` is
 gitignored. Production does not need the export.
 
-Tag rules currently live in that script's SQL. They move to dbt (`tag_catalog` seed, `job_tags`,
-`export_jobs_web`), see #144.
+Tag rules live in dbt now (`transformations/models/intermediate/int_jobsuche__job_tags.sql`), and
+so does the export model `job_tags_web_export`. The local script still holds its own SQL copy until
+the daily GCS export exists (step 2 of #144): Terraform bucket + a job in the jobsuche workflow that
+writes the file, then the app reads it instead of the live API (ADR 0008, proposed).
 
 ## Deploy on Vercel
 
