@@ -36,14 +36,14 @@ const TONE = {
   contract: "bg-tag-contract-bg text-tag-contract-fg",
   pay: "bg-tag-pay-bg text-tag-pay-fg",
   remote: "bg-tag-remote-bg text-tag-remote-fg",
-  new: "bg-accent text-accent-ink",
+  new: "bg-foreground text-background",
 } as const;
 const DOT = {
   time: "bg-tag-time-fg",
   contract: "bg-tag-contract-fg",
   pay: "bg-tag-pay-fg",
   remote: "bg-tag-remote-fg",
-  new: "bg-accent",
+  new: "bg-foreground",
 } as const;
 
 export default async function JobsPage({
@@ -224,7 +224,7 @@ export default async function JobsPage({
                         this page's stricter CSP and the preview renders unstyled. */}
                     <a
                       href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
-                      className="ml-auto text-sm text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-foreground"
+                      className="ml-auto inline-flex items-center rounded-xl border border-transparent bg-accent-soft px-4 py-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent hover:text-accent-ink"
                     >
                       CV erstellen
                       <span className="sr-only"> für {job.title}</span>

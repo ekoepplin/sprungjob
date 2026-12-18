@@ -8,6 +8,9 @@
   --muted: #63636b;
   --accent: #5b3df5;
   --accent-ink: #ffffff;
+  /* Accent = the CV: everything that leads to a CV uses it (#144). */
+  --accent-soft: #eeeaff;
+  --accent-strong: #4527d6;
   --line: #e4e4e7;
   --surface: #f4f4f5;
   --card: #ffffff;
@@ -29,6 +32,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
   --color-line: var(--line);
   --color-surface: var(--surface);
   --color-card: var(--card);
@@ -53,6 +58,8 @@
     --muted: #a1a1aa;
     --accent: #8b7bff;
     --accent-ink: #0b0b0e;
+    --accent-soft: #221a4d;
+    --accent-strong: #c4bbff;
     --line: #27272a;
     --surface: #1f1f23;
     --card: #131316;
