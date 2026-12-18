@@ -16,7 +16,7 @@ function Monogram({ name }: { name: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface font-mono text-xs text-muted"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-sm font-medium text-muted"
     >
       {initial}
     </span>
@@ -24,6 +24,27 @@ function Monogram({ name }: { name: string | null }) {
 }
 
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label])) as Record<TagId, string>;
+const TAG_GROUP = Object.fromEntries(TAGS.map((t) => [t.id, t.group])) as Record<
+  TagId,
+  (typeof TAGS)[number]["group"]
+>;
+
+// Full class strings (not built from parts) so Tailwind finds them. border-transparent keeps
+// a visible outline in Forced Colors Mode, where backgrounds are dropped.
+const TONE = {
+  time: "bg-tag-time-bg text-tag-time-fg",
+  contract: "bg-tag-contract-bg text-tag-contract-fg",
+  pay: "bg-tag-pay-bg text-tag-pay-fg",
+  remote: "bg-tag-remote-bg text-tag-remote-fg",
+  new: "bg-accent text-accent-ink",
+} as const;
+const DOT = {
+  time: "bg-tag-time-fg",
+  contract: "bg-tag-contract-fg",
+  pay: "bg-tag-pay-fg",
+  remote: "bg-tag-remote-fg",
+  new: "bg-accent",
+} as const;
 
 export default async function JobsPage({
   searchParams,
@@ -78,18 +99,16 @@ export default async function JobsPage({
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
         </Link>
-        <span className="font-mono text-xs uppercase tracking-widest text-muted">
-          Jobbörse für Quereinsteiger
-        </span>
+        <span className="text-sm text-muted">Jobbörse für Quereinsteiger</span>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-5">
-          <h1 className="font-display text-3xl tracking-tight">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Jobs für Quereinsteiger.
           </h1>
           {result && result.total > 0 && (
-            <p className="font-mono text-xs uppercase tracking-widest text-muted">
+            <p className="text-sm tabular-nums text-muted">
               {result.total.toLocaleString("de-DE")} Treffer
             </p>
           )}
@@ -102,7 +121,7 @@ export default async function JobsPage({
             aria-label="Ort"
             defaultValue={ort}
             placeholder="Ort"
-            className="w-full border-b border-line bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent sm:w-40"
+            className="w-full rounded-xl border border-field bg-card px-4 py-2.5 text-sm outline-none placeholder:text-muted focus:border-foreground sm:w-48"
           />
           <input
             type="text"
@@ -110,11 +129,11 @@ export default async function JobsPage({
             aria-label="Stichwort"
             defaultValue={spezialisierung}
             placeholder="Stichwort"
-            className="w-full border-b border-line bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted/60 focus:border-accent sm:w-56"
+            className="w-full rounded-xl border border-field bg-card px-4 py-2.5 text-sm outline-none placeholder:text-muted focus:border-foreground sm:flex-1"
           />
           <button
             type="submit"
-            className="inline-flex items-center self-start bg-accent px-5 py-2 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90 sm:ml-auto"
+            className="inline-flex items-center justify-center rounded-xl bg-foreground px-6 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
           >
             Suchen
           </button>
@@ -135,10 +154,17 @@ export default async function JobsPage({
                   key={t.id}
                   href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
                   aria-current={active ? "true" : undefined}
-                  className={`rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-widest transition-colors ${active ? "border-accent bg-accent text-accent-ink" : "border-line text-muted hover:border-accent"}`}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${active ? "border-foreground bg-foreground text-background" : "border-field bg-card text-foreground hover:border-foreground"}`}
                 >
-                  {t.label}{" "}
-                  <span className="opacity-70">{tagCounts[t.id].toLocaleString("de-DE")}</span>
+                  {active ? (
+                    <span aria-hidden="true">✓</span>
+                  ) : (
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[t.group]}`} />
+                  )}
+                  {t.label}
+                  <span className={active ? "opacity-70" : "text-muted"}>
+                    {tagCounts[t.id].toLocaleString("de-DE")}
+                  </span>
                 </Link>
               );
             })}
@@ -158,13 +184,13 @@ export default async function JobsPage({
               {jobs.map((job) => (
                 <li
                   key={job.refnr}
-                  className="flex flex-col gap-3 rounded-lg border border-line p-5"
+                  className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 transition-shadow hover:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.12)]"
                 >
                   <div className="flex items-start gap-3">
                     <Monogram name={job.company} />
                     <div className="min-w-0">
                       <h2
-                        className="line-clamp-2 font-display text-lg leading-snug"
+                        className="line-clamp-2 text-base font-semibold leading-snug"
                         title={job.title}
                       >
                         {job.title}
@@ -175,44 +201,43 @@ export default async function JobsPage({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {isNew(job.publishedAt) && (
-                      <span className="rounded-full border border-accent px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-accent">
+                      <span className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE.new}`}>
                         Neu
                       </span>
                     )}
                     {job.tags.map((t) => (
                       <span
                         key={t}
-                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest ${selectedTags.includes(t) ? "border-accent text-accent" : "border-line text-muted"}`}
+                        className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE[TAG_GROUP[t]]}`}
                       >
                         {t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
                       </span>
                     ))}
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-                      {relativeGerman(job.publishedAt)}
-                    </span>
                   </div>
 
-                  <div className="mt-auto flex items-center gap-3 border-t border-line pt-3">
-                    <a
-                      href={job.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-xs uppercase tracking-widest text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-accent"
-                    >
-                      Zur Anzeige
-                      <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
-                    </a>
+                  <div className="mt-auto flex items-center gap-4 pt-1">
+                    <span className="text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
                     {/* A plain <a>, not <Link>: /cv needs a full page load to get its own CSP
                         (inline styles for the CV preview iframe). A client-side navigation keeps
                         this page's stricter CSP and the preview renders unstyled. */}
                     <a
                       href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
-                      className="ml-auto inline-flex items-center bg-accent px-4 py-2 font-mono text-xs uppercase tracking-widest text-accent-ink transition-opacity hover:opacity-90"
+                      className="ml-auto text-sm text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-foreground"
                     >
                       CV erstellen
                       <span className="sr-only"> für {job.title}</span>
+                    </a>
+                    <a
+                      href={job.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
+                    >
+                      Zur Anzeige
+                      <span aria-hidden="true">↗</span>
+                      <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
                     </a>
                   </div>
                 </li>
@@ -227,7 +252,7 @@ export default async function JobsPage({
                   pathname: "/jobs",
                   query: { ort, spezialisierung, tag: selectedTags, page: page + 1 },
                 }}
-                className="font-mono text-xs uppercase tracking-widest text-foreground underline decoration-line underline-offset-4 hover:decoration-accent"
+                className="rounded-xl border border-field bg-card px-6 py-2.5 text-sm font-medium transition-colors hover:border-foreground"
               >
                 Weitere laden
               </Link>

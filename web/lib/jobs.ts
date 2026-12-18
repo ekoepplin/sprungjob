@@ -3,15 +3,16 @@
 // JOBS_DATA_FILE. The whole file stays on the server; only one page of results leaves it.
 import { readFile, stat } from "node:fs/promises";
 
+// group picks the colour tone: one tone per kind of information, not per tag.
 export const TAGS = [
-  { id: "vollzeit", label: "Vollzeit" },
-  { id: "teilzeit", label: "Teilzeit" },
-  { id: "unbefristet", label: "Unbefristet" },
-  { id: "befristet", label: "Befristet" },
-  { id: "gehalt", label: "Gehalt angegeben" },
-  { id: "minijob", label: "Minijob" },
-  { id: "homeoffice", label: "Homeoffice" },
-  { id: "neu", label: "Neu" },
+  { id: "vollzeit", label: "Vollzeit", group: "time" },
+  { id: "teilzeit", label: "Teilzeit", group: "time" },
+  { id: "minijob", label: "Minijob", group: "time" },
+  { id: "unbefristet", label: "Unbefristet", group: "contract" },
+  { id: "befristet", label: "Befristet", group: "contract" },
+  { id: "gehalt", label: "Gehalt angegeben", group: "pay" },
+  { id: "homeoffice", label: "Homeoffice", group: "remote" },
+  { id: "neu", label: "Neu", group: "new" },
 ] as const;
 
 export type TagId = (typeof TAGS)[number]["id"];
