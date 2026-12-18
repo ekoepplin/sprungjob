@@ -3,17 +3,17 @@
 # `workflow_dispatch` runs fetch details into gs://sprungjob-prod/jobsuche_raw/job_details/. WIF accepts
 # master only. A BA block aborts the run; the progress tables say where it stopped, the next run resumes.
 #
-# Daily on purpose: the BA rate limit is undocumented and one comment (2022) says fast requests get a
-# short block (#141 research). The budget ramps by hand via workflow_dispatch until a full day is green,
-# then the schedule keeps it. The search pipeline (jobsuche.yml) is a separate workflow with its own
-# concurrency group: details must never delay the Delta.
+# The BA rate limit is undocumented and one comment (2022) says fast requests get a short block (#141
+# research). Owner decision 2026-12-18: 4 scheduled runs of 5,000 a day (20k) until the ~91k career
+# changers are done, about a week; each run stays far below GitHub's 6-h job limit (rows load at the end).
+# The search pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must never delay the Delta.
 name: jobsuche-details
 
 on:
   pull_request:
     paths: ["data/**", ".github/workflows/jobsuche-details.yml"]
   schedule:
-    - cron: "23 5 * * *"  # off the hour and away from the search pipeline's 4,10,16,22 slots
+    - cron: "23 0,5,11,17 * * *"  # off the hour and away from the search pipeline's 4,10,16,22 slots
   workflow_dispatch:
     inputs:
       budget:
