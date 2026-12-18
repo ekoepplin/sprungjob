@@ -1,13 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f1ea;
-  --foreground: #191411;
-  --muted: #6b6259;
-  --accent: #b33f1e;
-  --accent-ink: #f6f1ea;
-  --line: #dfd6c9;
-  --surface: #eee6da;
+  /* Cool neutral base (zinc) + one vivid accent, used sparingly (#144). */
+  color-scheme: light dark;
+  --background: #fafafa;
+  --foreground: #18181b;
+  --muted: #63636b;
+  --accent: #5b3df5;
+  --accent-ink: #ffffff;
+  /* Accent = the CV: everything that leads to a CV uses it (#144). */
+  --accent-soft: #eeeaff;
+  --accent-strong: #4527d6;
+  --line: #e4e4e7;
+  --surface: #f4f4f5;
+  --card: #ffffff;
+  --field: #85858e; /* input and chip borders, >= 3:1 non-text contrast */
+  /* Tag tones: one soft tint per tag group, text >= 4.5:1 on its tint. */
+  --tag-time-bg: #e0ecff;
+  --tag-time-fg: #1d4ed8;
+  --tag-contract-bg: #dcfce7;
+  --tag-contract-fg: #166534;
+  --tag-pay-bg: #fef3c7;
+  --tag-pay-fg: #92400e;
+  --tag-remote-bg: #fce7f3;
+  --tag-remote-fg: #9d174d;
 }
 
 @theme inline {
@@ -16,8 +32,20 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
   --color-line: var(--line);
   --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-tag-time-bg: var(--tag-time-bg);
+  --color-tag-time-fg: var(--tag-time-fg);
+  --color-tag-contract-bg: var(--tag-contract-bg);
+  --color-tag-contract-fg: var(--tag-contract-fg);
+  --color-tag-pay-bg: var(--tag-pay-bg);
+  --color-tag-pay-fg: var(--tag-pay-fg);
+  --color-tag-remote-bg: var(--tag-remote-bg);
+  --color-tag-remote-fg: var(--tag-remote-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);
@@ -25,13 +53,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #15110d;
-    --foreground: #f3ece1;
-    --muted: #a89c8c;
-    --accent: #e2662f;
-    --accent-ink: #15110d;
-    --line: #33291f;
-    --surface: #1c1712;
+    --background: #0b0b0e;
+    --foreground: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #8b7bff;
+    --accent-ink: #0b0b0e;
+    --accent-soft: #221a4d;
+    --accent-strong: #c4bbff;
+    --line: #27272a;
+    --surface: #1f1f23;
+    --card: #131316;
+    --field: #6b6b74;
+    --tag-time-bg: #172554;
+    --tag-time-fg: #bfdbfe;
+    --tag-contract-bg: #052e16;
+    --tag-contract-fg: #bbf7d0;
+    --tag-pay-bg: #3b2405;
+    --tag-pay-fg: #fde68a;
+    --tag-remote-bg: #4a0d2b;
+    --tag-remote-fg: #fbcfe8;
   }
 }
 
