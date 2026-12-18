@@ -33,6 +33,10 @@ _Avoid_: Snapshot row, Record
 A Job that is no longer listed. Derived only from complete fetches of Catalog Cells: first missing from its last Cell, then confirmed once every Cell was fetched again without it.
 _Avoid_: Deletion
 
+**Job detail**:
+The detail payload of one Job (`pc/v4/jobdetails`), fetched one request per Job. The only source of the description text; may contain personal data. Stored apart from Sightings, keyed by `referenznummer` (ADR 0009).
+_Avoid_: Description fetch, Detail page
+
 **CVTemplate**:
 A swappable visual design definition used to render a JobSeeker's CV data into a document. Ten exist, each modelled on a popular open-source CV template: Alta (default), Klassisch (ATS-friendly), Seitenleiste, Modern, Kompakt, Elegant, Spalten, Bänder, Zeitleiste and Kasten. The JobSeeker picks one in the CV editor; the choice is stored separately from their data.
 _Avoid_: Theme, Layout, Design
