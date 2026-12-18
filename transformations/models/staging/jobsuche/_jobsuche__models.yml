@@ -33,6 +33,12 @@ models:
       One row per fetched Job detail (#141), append-only: a Job refetched on a later day has more
       rows; consumers take the latest by fetched_at. `description` contains personal data (PII
       tag in the data contract) until the masking iteration lands.
+    config:
+      meta:
+        required_tests_exempt: >-
+          No unique key by design: a Job is refetched when its text changes, so (job_id, fetched_at)
+          and even (job_id, payload_hash) can repeat across runs; consumers take the latest row by
+          fetched_at. job_id and payload_hash carry the not_null tests.
     columns:
       - name: job_id
         data_tests:
