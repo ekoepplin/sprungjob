@@ -112,6 +112,11 @@ class FakeJobsucheApi:
                 if v in WINDOWS and job.age_days > WINDOWS[v]:
                     return False
                 continue
+            if k == "quereinstieg":  # the BA facet is backed by the payload flag, not a facet value
+                ok = job.content.get("quereinstiegGeeignet") is (v == "true")
+                if not ok:
+                    return False
+                continue
             value = job.facets.get(k)
             values = value if isinstance(value, list) else [value]
             if not set(values) & set(v.split(";")):  # "2;3" = OR
@@ -143,7 +148,7 @@ class FakeJobsucheApi:
             check_blocked(headers, params)
             return 403, headers, {}  # unreachable: check_blocked always raises
         size, page = int(params.pop("size", "25")), int(params.pop("page", "1"))
-        unknown = set(params) - set(FACETS) - {"veroeffentlichtseit", "wo", "umkreis"}
+        unknown = set(params) - set(FACETS) - {"veroeffentlichtseit", "wo", "umkreis", "quereinstieg"}
         if unknown:
             raise ValueError(f"the fake doesn't support {unknown}")
         headers = {"x-api-blocked": "0"}
@@ -156,4 +161,34 @@ class FakeJobsucheApi:
             rows = [{**r, "entfernung": 0} for r in rows]
         if rows:
             body["ergebnisliste"] = rows
+        return 200, headers, body
+
+    def detail(self, refnr):
+        """`pc/v4/jobdetails/{base64(refnr)}` over the synthetic stock: the Job's search row plus the
+        detail-only fields (description, hauptberufId). Unknown refnrs answer 404, like removed Jobs."""
+        self.requests.append({"jobdetails": refnr})
+        if self.block_from is not None and len(self.requests) >= self.block_from:
+            headers = {"x-api-blocked": "1"}
+            check_blocked(headers, {"jobdetails": refnr})
+            return 403, headers, {}  # unreachable: check_blocked always raises
+        job = next((j for j in self.jobs if j.referenznummer == refnr), None)
+        headers = {"x-api-blocked": "0"}
+        if job is None:
+            return 404, headers, {}
+        body = {**job.row(self.today),
+                "stellenangebotsBeschreibung": f"Beschreibung für {refnr}: Synthetic text, no real data.",
+                "hauptberufId": abs(hash(refnr)) % 100_000,
+                "quereinstiegGeeignet": job.content.get("quereinstiegGeeignet", False),
+                # detail-only fields with synthetic fill rates (the fixture check needs some non-null)
+                "istBetreut": False,
+                "istBehinderungGefordert": False}
+        n = abs(hash(refnr))
+        if n % 3 == 0:
+            body["istPrivateArbeitsvermittlung"] = n % 6 == 0
+            body["externeURL"] = "https://example.org/job"
+        if n % 5 == 0:
+            body["istArbeitnehmerUeberlassung"] = True
+        if n % 7 == 0:
+            body["allianzpartnerName"] = "Beispiel-Partner"
+            body["allianzpartnerUrl"] = "https://example.com/partner"
         return 200, headers, body

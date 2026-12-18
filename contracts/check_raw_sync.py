@@ -28,7 +28,7 @@ SOURCES = ROOT / "transformations" / "models" / "staging" / "jobsuche" / "_jobsu
 
 # dbt table name -> contract table name.
 TABLE_ALIAS = {"dlt_loads": "_dlt_loads"}
-CONTRACT_TABLES = {"jobs", "fetches", "runs", "cells", "_dlt_loads"}
+CONTRACT_TABLES = {"jobs", "fetches", "runs", "cells", "job_details", "detail_progress", "_dlt_loads"}
 
 # dbt data_type -> {physicalType, logicalType} of the contract column.
 TYPE_MAP = {

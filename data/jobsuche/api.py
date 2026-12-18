@@ -8,6 +8,7 @@ import urllib.request
 from typing import Any, Mapping, Protocol
 
 SEARCH_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs"
+DETAIL_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobdetails/{}"
 # The key is public (BA's own web app uses it), see ADR 0003.
 HEADERS = {"X-API-Key": "jobboerse-jobsuche", "User-Agent": "Mozilla/5.0"}
 
@@ -50,6 +51,36 @@ class HttpJobsucheApi:
         headers = {k.lower(): v for k, v in headers.items()}
         try:
             check_blocked(headers, params)
+        except ApiBlocked:
+            self.blocked = True
+            raise
+        try:
+            body = json.loads(raw) if raw else {}
+        except ValueError:
+            body = {}
+        return status, headers, body
+
+    def detail(self, refnr: str):
+        """One Job's detail payload (#141): `pc/v4/jobdetails/{base64(refnr)}`, same key, pause and block rule.
+
+        The id is standard base64 of the plain reference number (docs/sources/jobsuche.md §5).
+        """
+        import base64
+
+        if self.blocked:
+            raise ApiBlocked("an earlier response was blocked; refusing to send another request")
+        code = base64.b64encode(refnr.encode()).decode()
+        time.sleep(self.pause)
+        req = urllib.request.Request(DETAIL_URL.format(code), headers=HEADERS)
+        self.requests += 1
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                status, headers, raw = r.status, r.headers, r.read()
+        except urllib.error.HTTPError as e:
+            status, headers, raw = e.code, e.headers, e.read()
+        headers = {k.lower(): v for k, v in headers.items()}
+        try:
+            check_blocked(headers, {"jobdetails": refnr})
         except ApiBlocked:
             self.blocked = True
             raise

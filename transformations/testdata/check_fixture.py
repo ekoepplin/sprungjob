@@ -19,7 +19,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 RAW = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "raw"
 SOURCES = HERE.parent / "models/staging/jobsuche/_jobsuche__sources.yml"
-DATA_TABLES = ["jobs", "fetches", "runs", "cells"]
+DATA_TABLES = ["jobs", "fetches", "runs", "cells", "job_details", "detail_progress"]
 TYPES = {  # source yml data_type -> DuckDB types that satisfy it
     "string": {"VARCHAR"},
     "int64": {"BIGINT"},
@@ -85,9 +85,10 @@ if not failures:
     # and its casts run on real-shaped values offline, not only on null.
     fields = yaml.safe_load((HERE.parent / "dbt_project.yml").read_text())["vars"]["payload_fields"]
     for f in fields:
-        n = con.execute(f"""select count(*) from {scan('jobs')}
+        table = "job_details" if "stg_jobsuche__job_details" in f["models"] else "jobs"
+        n = con.execute(f"""select count(*) from {scan(table)}
             where json_extract(payload, '{f["json_path"]}') is not null""").fetchone()[0]
-        check(n > 0, f"jobs: payload field {f['json_path']} ({f['column']}) is non-null in some rows ({n})")
+        check(n > 0, f"{table}: payload field {f['json_path']} ({f['column']}) is non-null in some rows ({n})")
 
 print(f"\n{'FAILED' if failures else 'PASSED'}: {len(failures)} failure(s), fixture {RAW}")
 sys.exit(1 if failures else 0)

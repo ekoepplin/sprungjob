@@ -10,7 +10,7 @@
         {% do run_query(set_gcs_secret()) %}
     {% endif %}
     {% do run_query('create schema if not exists ' ~ schema) %}
-    {% for table in ['jobs', 'fetches', 'runs', 'cells'] %}
+    {% for table in ['jobs', 'fetches', 'runs', 'cells', 'job_details', 'detail_progress'] %}
         {% do run_query("create or replace view " ~ schema ~ "." ~ table ~ " as select * from read_parquet('"
             ~ root ~ "/" ~ table ~ "/dt=*/*.parquet', hive_partitioning = true, union_by_name = true)") %}
     {% endfor %}
