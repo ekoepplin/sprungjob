@@ -17,7 +17,7 @@ def server():
         def do_GET(self):
             seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
             blocked = "blocked" in self.path
-            self.send_response(200)
+            self.send_response(429 if "throttled" in self.path else 403 if "forbidden" in self.path else 200)
             self.send_header("X-API-BLOCKED", "1" if blocked else "0")
             self.end_headers()
             self.wfile.write(json.dumps({"maxErgebnisse": 3}).encode())
@@ -47,4 +47,15 @@ def test_stops_for_good_on_a_block(server):
         api.search({"q": "blocked"})
     with pytest.raises(ApiBlocked):
         api.search({"q": "fine"})
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize("q", ["throttled", "forbidden"])
+def test_stops_for_good_on_429_or_403_without_the_block_header(server, q):
+    url, seen = server
+    api = HttpJobsucheApi(url, pause=0)
+    with pytest.raises(ApiBlocked):
+        api.search({"q": q})
+    with pytest.raises(ApiBlocked):
+        api.detail("10000-1234567890-S")
     assert len(seen) == 1
