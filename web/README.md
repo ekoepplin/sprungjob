@@ -1,33 +1,23 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+## Sprungjob web
 
-First, run the development server:
+Next.js app, deployed on Vercel (push to `master` deploys).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Job search (#144)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`/jobs` has two modes, selected by `JOBS_DATA_FILE`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **unset (production):** searches the Jobsuche API live (`lib/jobsuche.ts`). No tags.
+- **set to a JSON file:** searches our own export of career-changer Jobs in memory (`lib/jobs.ts`).
+  Tag filter chips with counts, tag labels on cards, sort over all jobs.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Build the export locally with `web/scripts/export-jobs-local.sh` (read-only BigQuery query, needs
+gcloud ADC), then run: `JOBS_DATA_FILE="$PWD/data/jobs-web.json" npm run dev`. `web/data/` is
+gitignored. Production does not need the export.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Tag rules currently live in that script's SQL. They move to dbt (`tag_catalog` seed, `job_tags`,
+`export_jobs_web`), see #144.
 
 ## Deploy on Vercel
 
