@@ -31,8 +31,8 @@ resource "google_storage_bucket_iam_member" "sprungjob_web_pipeline_reader" {
 
 locals {
   vercel_team = "ekoepplins-projects"
-  # Production of datadidact-homepage only; previews keep the live Jobsuche API.
-  vercel_subject = "owner:${local.vercel_team}:project:datadidact-homepage:environment:production"
+  # Production of sprungjob only; previews keep the live Jobsuche API.
+  vercel_subject = "owner:${local.vercel_team}:project:sprungjob:environment:production"
 }
 
 resource "google_iam_workload_identity_pool" "vercel" {
