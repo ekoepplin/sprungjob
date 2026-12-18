@@ -5,7 +5,7 @@ A job board for career changers (Quereinsteiger) seeking work in Germany: they b
 ## Language
 
 **JobSeeker**:
-An account holder using the platform to find work and generate a CV. Always a career changer in this domain — profession-agnostic, scoped via the Jobsuche API's `quereinstieg` filter rather than one target profession.
+Anyone who opens Sprungjob to find work or generate a CV; no account needed. Always a career changer in this domain — profession-agnostic, scoped via the Jobsuche API's `quereinstieg` filter rather than one target profession.
 _Avoid_: User, Candidate, Applicant
 
 **Job**:
