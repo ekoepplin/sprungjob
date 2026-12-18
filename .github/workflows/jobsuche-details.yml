@@ -6,7 +6,8 @@
 # The BA rate limit is undocumented and one comment (2022) says fast requests get a short block (#141
 # research). Owner decision 2026-12-18: 4 scheduled runs of 5,000 a day (20k) until the ~91k career
 # changers are done, about a week; each run stays far below GitHub's 6-h job limit (rows load at the end).
-# The search pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must never delay the Delta.
+# The search pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must
+# never delay the Delta.
 name: jobsuche-details
 
 on:
