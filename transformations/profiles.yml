@@ -7,6 +7,11 @@ sprungjob:
       type: duckdb
       path: .local/dev.duckdb
       extensions: [httpfs]
+      # dbt's own connection (schema download: DESCRIBE on the sprungjob_raw views over gs://) needs the
+      # secret too; the staging pre_hook (macros/gcs_secret.sql) only covers the model connections.
+      secrets:
+        - type: gcs
+          bearer_token: "{{ env_var('GCS_TOKEN', '') }}"
       threads: 1  # DuckDB secrets are a single global catalog; two models creating gcs_tok
                   # concurrently deadlock ("Catalog write-write conflict"). Serial dev build.
     # Offline build on the synthetic raw fixture (#95): no GCP, no token. Use with

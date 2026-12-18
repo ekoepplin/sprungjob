@@ -27,6 +27,7 @@
 {% macro date_range(start, end) %}unnest(generate_date_array({{ start }}, {{ end }}, interval 1 day)){% endmacro %}
 {% macro json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
 {% macro json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
+{% macro json_array_item(col, path, item, n) %}{{ item }}{% endmacro %}
 {% macro today() %}current_timestamp(){% endmacro %}
 {% macro date_sub_days(date, days) %}date_sub(cast('{{ date }}' as date), interval {{ days | int }} day){% endmacro %}
 {% macro ts_sub_days(ts, days) %}timestamp_sub({{ ts }}, interval {{ days | int }} day){% endmacro %}

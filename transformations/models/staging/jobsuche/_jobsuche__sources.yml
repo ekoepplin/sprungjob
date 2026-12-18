@@ -14,13 +14,11 @@ sources:
     schema: "{{ var('raw_dataset', 'sprungjob_raw') }}"
     loader: dlt
 
-    config:
-      # duckdb (dev target): read the raw files directly; {name} = table name, hive partitions
-      # `dt=YYYY-MM-DD`. bigquery (container target) uses the external: block per table below.
-      # _dlt_loads is JSON, not hive-partitioned (its own external_location below).
-      # raw_root (default gs://<raw_bucket>) points the duckdb reads elsewhere: the `fixture` target
-      # passes --vars '{raw_root: testdata/raw}' (#95).
-      external_location: "read_parquet('{{ var('raw_root', 'gs://' ~ var('raw_bucket')) }}/{{ var('raw_prefix') }}/{name}/dt=*/*.parquet', hive_partitioning = true, union_by_name = true)"
+    # duckdb targets (dev, fixture) read these as views in sprungjob_raw over the raw files, created
+    # by `dbt run-operation create_raw_views` (macros/raw_views.sql) before compile/build. A plain
+    # relation instead of an external_location read_parquet(...) is what lets static analysis
+    # (strict) resolve the sources and write column-level lineage.
+    # bigquery targets use the external: block per table below.
 
     tables:
       - name: jobs
@@ -172,8 +170,6 @@ sources:
           freshness:
             warn_after: {count: 26, period: hour}
             error_after: {count: 50, period: hour}
-          # duckdb (dev) reads dlt's load log directly; the external block below is for BigQuery
-          external_location: "read_json_auto('{{ var('raw_root', 'gs://' ~ var('raw_bucket')) }}/{{ var('raw_prefix') }}/_dlt_loads/*.jsonl')"
         external:
           location: "gs://{{ var('raw_bucket') }}/{{ var('raw_prefix') }}/_dlt_loads/*"
           options:

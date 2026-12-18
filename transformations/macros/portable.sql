@@ -15,7 +15,7 @@
 {{ return(adapter.dispatch('local_ts')(expr, tz)) }}
 {% endmacro %}
 {% macro default__local_ts(expr, tz) %}timestamp(safe_cast({{ expr }} as datetime), '{{ tz }}'){% endmacro %}
-{% macro duckdb__local_ts(expr, tz) %}timezone('{{ tz }}', try_cast({{ expr }} as timestamp)){% endmacro %}
+{% macro duckdb__local_ts(expr, tz) %}(try_cast({{ expr }} as timestamp) at time zone '{{ tz }}'){% endmacro %}
 
 {# The date dbt's cross-db dateadd needs as its "from" date (SQL CURRENT_DATE in both dialects). #}
 {% macro today() %}{{ dbt.current_timestamp() }}{% endmacro %}
@@ -26,7 +26,8 @@
 {{ return(adapter.dispatch('date_sub_days')(date, days)) }}
 {% endmacro %}
 {% macro default__date_sub_days(date, days) %}date_sub(cast({{ date }} as date), interval {{ days | int }} day){% endmacro %}
-{% macro duckdb__date_sub_days(date, days) %}(cast({{ date }} as date) - interval {{ days | int }} day){% endmacro %}
+{# DuckDB: date - integer stays a date (date - interval is a timestamp, which strict static analysis won't compare with a date). #}
+{% macro duckdb__date_sub_days(date, days) %}(cast({{ date }} as date) - {{ days | int }}){% endmacro %}
 
 {# Whole days back from a timestamp, staying a timestamp. dbt.dateadd on BigQuery casts to DATETIME
    (datetime_add), and BigQuery won't compare TIMESTAMP with DATETIME (#42, run 49991980127). #}
@@ -67,7 +68,9 @@
 {{ return(adapter.dispatch('date_range')(start, end)) }}
 {% endmacro %}
 {% macro default__date_range(start, end) %}unnest(generate_date_array({{ start }}, {{ end }}, interval 1 day)){% endmacro %}
-{% macro duckdb__date_range(start, end) %}unnest(generate_series(cast({{ start }} as date), cast({{ end }} as date), interval 1 day)){% endmacro %}
+{# DuckDB: integer day offsets, not generate_series over dates: dbt's static analyzer (strict, needed for
+   column lineage) only knows the bigint signatures of generate_series. Callers alias it `as d` and read d. #}
+{% macro duckdb__date_range(start, end) %}(select cast({{ start }} as date) + cast(i as integer) as d from generate_series(0, date_diff('day', cast({{ start }} as date), cast({{ end }} as date))) as t(i)){% endmacro %}
 
 {# JSON array field, as a row per element. #}
 {% macro json_array(col, path) %}
@@ -76,17 +79,23 @@
 {% macro default__json_array(col, path) %}unnest(json_query_array({{ col }}, '{{ path }}')){% endmacro %}
 {% macro duckdb__json_array(col, path) %}unnest(cast(json_extract({{ col }}, '{{ path }}') as json[])){% endmacro %}
 
-{# The same with row numbers, 0-based on both targets (BigQuery: unnest(...) as loc with offset as loc_no;
-   DuckDB: one lateral subquery, where unnest and generate_subscripts run side by side. Two unnests
-   in FROM would be two lateral joins, i.e. a cross product: #83). #}
+{# The same with row numbers, 0-based on both targets. BigQuery: unnest(...) as loc with offset as loc_no.
+   DuckDB: a row per index (generate_series over the array length); the element is read by index with
+   json_array_item. Two unnests in FROM would be a cross product (#83), and a lateral subquery
+   (unnest + generate_subscripts side by side) is beyond dbt's static analyzer (strict, needed for
+   column lineage). Callers read the element through json_array_item, never the bare item name. #}
 {% macro json_array_with_offset(col, path, item, n) %}
 {{ return(adapter.dispatch('json_array_with_offset')(col, path, item, n)) }}
 {% endmacro %}
 {% macro default__json_array_with_offset(col, path, item, n) %}unnest(json_query_array({{ col }}, '{{ path }}')) as {{ item }} with offset as {{ n }}{% endmacro %}
-{% macro duckdb__json_array_with_offset(col, path, item, n) %}
-{%- set arr = "cast(json_extract(" ~ col ~ ", '" ~ path ~ "') as json[])" -%}
-(select unnest({{ arr }}) as {{ item }}, generate_subscripts({{ arr }}, 1) - 1 as {{ n }}) as {{ item }}_unnested
+{% macro duckdb__json_array_with_offset(col, path, item, n) %}generate_series(0, cast(json_array_length({{ col }}, '{{ path }}') as bigint) - 1) as {{ item }}_unnested({{ n }}){% endmacro %}
+
+{# The element of a json_array_with_offset row. BigQuery: the unnest alias. DuckDB: index n into the array. #}
+{% macro json_array_item(col, path, item, n) %}
+{{ return(adapter.dispatch('json_array_item')(col, path, item, n)) }}
 {% endmacro %}
+{% macro default__json_array_item(col, path, item, n) %}{{ item }}{% endmacro %}
+{% macro duckdb__json_array_item(col, path, item, n) %}(cast(json_extract({{ col }}, '{{ path }}') as json[])[{{ n }} + 1]){% endmacro %}
 
 {# Timestamp type in the contract: DuckDB's timezone() yields TIMESTAMP WITH TIME ZONE. #}
 {% macro ts_contract_type() %}
