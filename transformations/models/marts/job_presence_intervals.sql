@@ -34,15 +34,15 @@ cycle_complete as (
         {% set all_fetched = count_if("first_after is not null") ~ " = (select count(*) from live_cells)" %}
         {{ iff(all_fetched, "max(first_after)", "null") }} as confirmed_on
     from (
-        select fd.d, c.cell_id, min(date(f.fetched_at)) as first_after
+        select fd.d, c.cell_id, min(cast(f.fetched_at as date)) as first_after
         from (
             select d
-            from {{ date_range("(select min(date(fetched_at)) from complete_fetches)",
-                               "(select max(date(fetched_at)) from complete_fetches)") }} as d
+            from {{ date_range("(select min(cast(fetched_at as date)) from complete_fetches)",
+                               "(select max(cast(fetched_at as date)) from complete_fetches)") }} as d
         ) fd
         cross join live_cells c
         left join complete_fetches f
-            on f.cell_id = c.cell_id and date(f.fetched_at) > fd.d
+            on f.cell_id = c.cell_id and cast(f.fetched_at as date) > fd.d
         group by fd.d, c.cell_id
     )
     group by d
@@ -85,19 +85,19 @@ missed as (
             -- seen only in delta fetches so far: missed once every cell was fetched without it
             when n.home_cell_id is null
                  and cs.confirmed_on is not null
-                 and (n.next_seen_at is null or date(n.next_seen_at) > cs.confirmed_on)
+                 and (n.next_seen_at is null or cast(n.next_seen_at as date) > cs.confirmed_on)
                 then {{ ts("cs.confirmed_on") }}
         end as missed_at
     from next_home_fetch n
-    left join cycle_complete cs on cs.d = date(n.fetched_at)
+    left join cycle_complete cs on cs.d = cast(n.fetched_at as date)
 ),
 
 confirmed as (
     select
         m.*,
-        {{ iff("m.home_cell_id is null", "date(m.missed_at)", "cm.confirmed_on") }} as confirmed_on
+        {{ iff("m.home_cell_id is null", "cast(m.missed_at as date)", "cm.confirmed_on") }} as confirmed_on
     from missed m
-    left join cycle_complete cm on cm.d = date(m.missed_at)
+    left join cycle_complete cm on cm.d = cast(m.missed_at as date)
 ),
 
 breaks as (
@@ -106,7 +106,7 @@ breaks as (
         missed_at is not null and (
             (next_seen_at is null and confirmed_on is not null)
             or next_seen_cell_id = home_cell_id
-            or date(next_seen_at) > confirmed_on
+            or cast(next_seen_at as date) > confirmed_on
         ) as ends_interval
     from confirmed
 ),

@@ -6,7 +6,7 @@ with source as (
 select
     run_id,
     started_at,
-    date(started_at)    as run_date,
+    cast(started_at as date) as run_date,
     root_total,
     slice,
     catalog_version,

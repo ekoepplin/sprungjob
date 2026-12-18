@@ -6,14 +6,16 @@ with current_payloads as (
     join {{ ref('job_presence_intervals') }} i on i.job_id = p.job_id and i.status = 'active'
 )
 
+{%- set loc = json_array_item("c.payload", "$.stellenlokationen", "loc", "loc_no") %}
+
 select
     c.job_id,
     loc_no,
-    {{ json_str("loc", '$.adresse.land') }}                    as country,
-    {{ json_str("loc", '$.adresse.region') }}                  as region,
-    {{ json_str("loc", '$.adresse.plz') }}                     as postal_code,
-    {{ json_str("loc", '$.adresse.ort') }}                     as city,
-    {{ dbt.safe_cast(json_str("loc", '$.breite'), api.Column.translate_type('float')) }}    as latitude,
-    {{ dbt.safe_cast(json_str("loc", '$.laenge'), api.Column.translate_type('float')) }}    as longitude
+    {{ json_str(loc, '$.adresse.land') }}                    as country,
+    {{ json_str(loc, '$.adresse.region') }}                  as region,
+    {{ json_str(loc, '$.adresse.plz') }}                     as postal_code,
+    {{ json_str(loc, '$.adresse.ort') }}                     as city,
+    {{ dbt.safe_cast(json_str(loc, '$.breite'), api.Column.translate_type('float')) }}    as latitude,
+    {{ dbt.safe_cast(json_str(loc, '$.laenge'), api.Column.translate_type('float')) }}    as longitude
 from current_payloads c,
     {{ json_array_with_offset("c.payload", "$.stellenlokationen", "loc", "loc_no") }}

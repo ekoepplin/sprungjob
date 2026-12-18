@@ -131,7 +131,7 @@ vars:
 
 models:
   sprungjob:
-    +static_analysis: baseline
+    +static_analysis: strict
     staging:
       +materialized: view
     intermediate:
