@@ -39,7 +39,7 @@ fixture-build:    # offline build on the synthetic raw fixture: no GCP, no token
 	mkdir -p .local && rm -f .local/fixture.duckdb
 	$(DBT) deps
 	$(DBT) run-operation create_raw_views --target fixture --vars '{raw_root: testdata/raw}'
-	$(DBT) build --target fixture --vars '{raw_root: testdata/raw}' --static-analysis strict
+	$(DBT) build --target fixture --vars '{raw_root: testdata/raw, as_of: "2026-01-20"}' --static-analysis strict
 
 lineage:          # column-level lineage on the fixture DB, offline; run fixture-build first
 	$(DBT) compile --target fixture --vars '{raw_root: testdata/raw}' --static-analysis strict --generate-info-schema

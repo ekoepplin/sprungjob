@@ -71,3 +71,40 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: A latest payload has no job_id; it cannot be attached to a Job.
+  - name: int_jobsuche__job_tags
+    description: Tags of a Job from jobs_current fields only (#144); text tags follow with the Job description (#141).
+    columns:
+      - name: job_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A Job has two tag rows; the web export would join the Job twice.
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A tag row has no job_id; it cannot be attached to a Job.
+          - relationships:
+              arguments:
+                to: ref('jobs_current')
+                field: job_id
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: A tag row references a Job that jobs_current does not list; the export would show a removed Job.
+      - name: tags
+        data_tests:
+          # Null means "no rule matched", and that is a valid Job. What must never happen is the
+          # join dropping the column: that would make every Job null. So the test watches the
+          # share of nulls, not a single row.
+          - dbt_utils.not_null_proportion:
+              arguments:
+                at_least: 0.98
+              config:
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: More than 2% of Jobs have no tags at all; the tag rules broke or the jobs_current join lost rows.
+                  warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/144"
