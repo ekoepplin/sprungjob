@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 import { searchDesignJobs } from "@/lib/jobsuche";
+import { searchTaggedJobs, isNew, TAGS, type TagId, type TaggedJob } from "@/lib/jobs";
 import { relativeGerman } from "@/lib/format";
 
 export const metadata = {
@@ -22,11 +23,7 @@ function Monogram({ name }: { name: string | null }) {
   );
 }
 
-// Same day count as relativeGerman: "Neu" means "heute" or "gestern".
-function isNew(publishedAt: string | null): boolean {
-  if (!publishedAt) return false;
-  return Math.floor((Date.now() - new Date(publishedAt).getTime()) / 86_400_000) <= 1;
-}
+const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label])) as Record<TagId, string>;
 
 export default async function JobsPage({
   searchParams,
@@ -38,19 +35,40 @@ export default async function JobsPage({
   const spezialisierung =
     typeof params.spezialisierung === "string" ? params.spezialisierung : "";
   const page = Number(params.page ?? "1") || 1;
+  const tagIds = new Set<string>(TAGS.map((t) => t.id));
+  const selectedTags = [params.tag ?? []]
+    .flat()
+    .filter((t): t is TagId => tagIds.has(t));
 
-  let result: Awaited<ReturnType<typeof searchDesignJobs>> | null = null;
+  // Local prototype (#144): with JOBS_DATA_FILE set, search our tagged export instead of the
+  // live Jobsuche API.
+  const tagged = Boolean(process.env.JOBS_DATA_FILE);
+
+  let result: { jobs: TaggedJob[]; total: number; size: number } | null = null;
+  let tagCounts: Record<TagId, number> | null = null;
+  let dataAsOf: string | null = null;
   let error: string | null = null;
   try {
-    result = await searchDesignJobs({ ort, spezialisierung, page });
+    if (tagged) {
+      const r = await searchTaggedJobs({ ort, spezialisierung, tags: selectedTags, page });
+      result = r;
+      tagCounts = r.tagCounts;
+      dataAsOf = r.dataAsOf;
+    } else {
+      const r = await searchDesignJobs({ ort, spezialisierung, page });
+      result = {
+        ...r,
+        jobs: r.jobs.map((j) => ({ ...j, salary: null, tags: [], url: j.externalUrl })),
+      };
+    }
   } catch {
     error = "Jobsuche derzeit nicht erreichbar. Bitte später erneut versuchen.";
   }
 
   const hasMore = result ? page * result.size < result.total : false;
 
-  // Newest first — the Jobsuche API has no server-side sort param, so this
-  // only orders the jobs loaded on this page, not all 88k+ results.
+  // Newest first. Live API: no server-side sort param, so this only orders the jobs loaded
+  // on this page. Tagged export: already sorted over all Jobs.
   const jobs = result ? [...result.jobs] : [];
   jobs.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 
@@ -100,7 +118,32 @@ export default async function JobsPage({
           >
             Suchen
           </button>
+          {selectedTags.map((t) => (
+            <input key={t} type="hidden" name="tag" value={t} />
+          ))}
         </form>
+
+        {tagCounts && (
+          <nav aria-label="Filter" className="mt-5 flex flex-wrap gap-2">
+            {TAGS.map((t) => {
+              const active = selectedTags.includes(t.id);
+              const next = active
+                ? selectedTags.filter((s) => s !== t.id)
+                : [...selectedTags, t.id];
+              return (
+                <Link
+                  key={t.id}
+                  href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
+                  aria-current={active ? "true" : undefined}
+                  className={`rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-widest transition-colors ${active ? "border-accent bg-accent text-accent-ink" : "border-line text-muted hover:border-accent"}`}
+                >
+                  {t.label}{" "}
+                  <span className="opacity-70">{tagCounts[t.id].toLocaleString("de-DE")}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         <div className="mt-8">
           {error && <p className="text-muted">{error}</p>}
@@ -138,6 +181,14 @@ export default async function JobsPage({
                         Neu
                       </span>
                     )}
+                    {job.tags.map((t) => (
+                      <span
+                        key={t}
+                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest ${selectedTags.includes(t) ? "border-accent text-accent" : "border-line text-muted"}`}
+                      >
+                        {t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
+                      </span>
+                    ))}
                     <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
                       {relativeGerman(job.publishedAt)}
                     </span>
@@ -145,7 +196,7 @@ export default async function JobsPage({
 
                   <div className="mt-auto flex items-center gap-3 border-t border-line pt-3">
                     <a
-                      href={job.externalUrl}
+                      href={job.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono text-xs uppercase tracking-widest text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-accent"
@@ -174,7 +225,7 @@ export default async function JobsPage({
               <Link
                 href={{
                   pathname: "/jobs",
-                  query: { ort, spezialisierung, page: page + 1 },
+                  query: { ort, spezialisierung, tag: selectedTags, page: page + 1 },
                 }}
                 className="font-mono text-xs uppercase tracking-widest text-foreground underline decoration-line underline-offset-4 hover:decoration-accent"
               >
@@ -188,7 +239,10 @@ export default async function JobsPage({
       <footer className="mt-auto border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-10 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <span>&copy; {new Date().getFullYear()} Sprungjob</span>
-          <span>Jobdaten: Jobsuche der Bundesagentur für Arbeit</span>
+          <span>
+            Jobdaten: Jobsuche der Bundesagentur für Arbeit
+            {dataAsOf && ` · Stand: ${new Date(dataAsOf).toLocaleDateString("de-DE")}`}
+          </span>
         </div>
       </footer>
     </div>
