@@ -1,0 +1,37 @@
+# Telegram message to the owner (global AGENTS.md: important FYIs). Called by the data workflows when a
+# scheduled run fails, so a red night run is known before morning; `workflow_dispatch` sends a test message.
+# Secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (repo secrets, set by the owner); callers pass
+# `secrets: inherit`.
+name: notify-telegram
+
+on:
+  workflow_call:
+    inputs:
+      text:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "message"
+        type: string
+        default: "Test: Telegram-Melder aus GitHub Actions (sprungjob)"
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: sendMessage
+        run: |
+          curl -sS --fail-with-body "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true" -o response.json
+          jq -e '.ok' response.json > /dev/null
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEXT: ${{ inputs.text }}

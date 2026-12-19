@@ -71,3 +71,12 @@ jobs:
         env:
           BUDGET: ${{ inputs.budget || 5000 }}  # schedule events have no inputs
           DAILY_CAP: ${{ inputs.daily_cap || 20000 }}
+
+  # A failed scheduled or manual run (red night run, BA emergency brake) → Telegram to the owner.
+  notify:
+    needs: [test, load]
+    if: failure() && github.event_name != 'pull_request'
+    uses: ./.github/workflows/notify-telegram.yml
+    secrets: inherit
+    with:
+      text: "🔴 ${{ github.workflow }} rot (${{ github.event_name }}). Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
