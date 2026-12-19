@@ -104,8 +104,8 @@ def _pipeline(destination, pipelines_dir: str | None):
                         pipelines_dir=pipelines_dir)
 
 
-def _completed(destination, table: str) -> list[dict]:
-    """Rows of `table` from completed loads (`_dlt_loads.status = 0`)."""
+def _completed(destination, table: str, columns: list[str] | None = None) -> list[dict]:
+    """Rows of `table` from completed loads (`_dlt_loads.status = 0`); only `columns` if given."""
     with tempfile.TemporaryDirectory() as tmp:
         client = _pipeline(destination, tmp).destination_client()
         fs, root = client.fs_client, client.dataset_path.rstrip("/")
@@ -113,8 +113,18 @@ def _completed(destination, table: str) -> list[dict]:
                 for line in fs.read_text(f).splitlines() if line and json.loads(line)["status"] == 0}
         # Whole file in one request: an open gcsfs handle starts a prefetch task that is left pending
         # on close ("ERROR asyncio: Task was destroyed but it is pending!" in every daily run).
-        return [r for f in fs.glob(f"{root}/{table}/dt=*/*.parquet")
-                for r in pq.read_table(io.BytesIO(fs.cat_file(f))).to_pylist() if r["_dlt_load_id"] in done]
+        if columns is None:
+            return [r for f in fs.glob(f"{root}/{table}/dt=*/*.parquet")
+                    for r in pq.read_table(io.BytesIO(fs.cat_file(f))).to_pylist() if r["_dlt_load_id"] in done]
+        # Only some columns: range reads of those column chunks, not the whole file. job_details carries
+        # ~1.4 KB of payload per row; reading 1M rows whole every run would be GBs of GCS egress a day.
+        # cache_type="none": no read-ahead task, so no pending-task error on close (see above).
+        rows = []
+        for f in fs.glob(f"{root}/{table}/dt=*/*.parquet"):
+            with fs.open(f, "rb", cache_type="none") as handle:
+                rows += [r for r in pq.read_table(handle, columns=[*columns, "_dlt_load_id"]).to_pylist()
+                         if r["_dlt_load_id"] in done]
+        return rows
 
 
 def _newest(destination) -> tuple[int | None, list[dict]]:

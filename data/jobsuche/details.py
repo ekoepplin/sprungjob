@@ -8,6 +8,11 @@ The payload is stored unchanged (owner decision 2026-12-18: no masking in the fi
 identified in the data contract, masking is a later iteration). Progress is the raw tables themselves:
 `detail_progress` marks completed units (a Delta day, a Cell), `job_details` holds one row per fetched Job.
 A block (ApiBlocked) loads what was fetched, writes `detail_progress.status = aborted`, and raises RunAborted.
+
+A Job is fetched once: every refnr with an `ok` or `http_404` row is skipped, in later runs and within the run
+(the Delta Jobs are also in the backfill Cells). Other statuses (5xx) are retried by a later run. `daily_cap`
+limits the detail requests per UTC day across all runs, so the BA load doesn't depend on how many schedule
+slots GitHub actually fires.
 """
 
 import datetime as dt
@@ -67,16 +72,39 @@ def _page_refnrs(api, cell: Cell, start_page: int) -> tuple[list[str], int, bool
     return refnrs, page, blocked
 
 
-def run_details(api, destination, budget: int, pipelines_dir: str | None = None):
-    """Fetch up to `budget` details (Delta first, then backfill), load `job_details` + `detail_progress`."""
+KNOWN_STATUSES = {"ok", "http_404"}  # a final answer; anything else is retried by a later run
+
+
+def _final(rows: list[dict]) -> int:
+    return sum(1 for r in rows if r["status"] in KNOWN_STATUSES)
+
+
+def _fetched(destination, today: dt.date) -> tuple[set[str], int]:
+    """refnrs that already have a final detail row, and the number of detail requests made today (UTC)."""
+    rows = _completed(destination, "job_details", columns=["referenznummer", "status", "fetched_at"])
+    known = {r["referenznummer"] for r in rows if r["status"] in KNOWN_STATUSES}
+    return known, sum(1 for r in rows if r["fetched_at"].date() == today)
+
+
+def run_details(api, destination, budget: int, pipelines_dir: str | None = None, daily_cap: int | None = None):
+    """Fetch up to `budget` details (Delta first, then backfill), load `job_details` + `detail_progress`.
+
+    With `daily_cap`, the budget shrinks to what is left of the cap today; a run with nothing left returns None
+    without any BA request.
+    """
     run_id, started_at = uuid.uuid4().hex, dt.datetime.now(dt.timezone.utc)
-    today = dt.datetime.now(dt.timezone.utc).date()
+    today = started_at.date()
+
+    known, today_count = _fetched(destination, today)
+    if daily_cap is not None:
+        budget = min(budget, daily_cap - today_count)
+        log.info("Daily cap %s: %s detail requests today, budget for this run %s", daily_cap, today_count, budget)
+        if budget <= 0:
+            return None
 
     progress = _completed(destination, "detail_progress")
+    # An aborted Delta day counts as done (the block rule), like the daily run's slice logic.
     done_keys = {p["key"] for p in progress if p["status"] == "complete"}
-    # A partial Cell resumes after the refnrs it already fetched; an aborted Delta day counts as done
-    # (the block rule), like the daily run's slice logic.
-    fetched_before = {p["key"]: p["fetched"] for p in progress if p["status"] == "partial"}
     delta_key = f"delta-{today.isoformat()}"
 
     details, progress_rows, blocked = [], [], False
@@ -94,11 +122,16 @@ def run_details(api, destination, budget: int, pipelines_dir: str | None = None)
         if blocked:
             track(delta_key, "delta", "aborted")
         else:
-            rows, blocked = _detail_payload_rows(api, refnrs, run_id, f"{run_id}-delta", "new")
+            todo = [r for r in dict.fromkeys(refnrs) if r not in known]
+            rows, blocked = _detail_payload_rows(api, todo[:budget], run_id, f"{run_id}-delta", "new")
             details += rows
             requests += len(rows)
-            track(delta_key, "delta", "aborted" if blocked else "complete")
-            log.info("Delta: %s of %s career-changer Jobs fetched", len(rows), len(refnrs))
+            known |= {r["referenznummer"] for r in rows}
+            # Cut by the budget or a 5xx: not complete, so the next run fetches the rest of today's Delta.
+            track(delta_key, "delta", "aborted" if blocked else "complete" if _final(rows) == len(todo) else "partial",
+                  fetched=len(rows))
+            log.info("Delta: %s of %s new career-changer Jobs fetched (%s already had details)",
+                     len(rows), len(todo), len(refnrs) - len(todo))
 
     # Pass 2: backfill the rest, Cells in plan order, until the budget runs out.
     if not blocked:
@@ -119,20 +152,21 @@ def run_details(api, destination, budget: int, pipelines_dir: str | None = None)
                     continue
                 refnrs, page, blocked = _page_refnrs(api, cell, 1)
                 requests += page
-                refnrs = refnrs[fetched_before.get(key, 0):]  # resume a partial Cell after what it fetched
                 if blocked:
                     track(key, "backfill", "aborted")
                     break
+                # Skip what has details already. No offset resume: new Jobs shift a Cell's order between runs.
+                todo = [r for r in dict.fromkeys(refnrs) if r not in known]
                 room = budget - used
-                rows, blocked = _detail_payload_rows(api, refnrs[:room], run_id, f"{run_id}-c{i:04d}", "backfill")
+                rows, blocked = _detail_payload_rows(api, todo[:room], run_id, f"{run_id}-c{i:04d}", "backfill")
                 details += rows
                 used += len(rows)
+                known |= {r["referenznummer"] for r in rows}
                 if blocked:
                     track(key, "backfill", "aborted")
                     break
-                # A Cell is complete only if all of it fits the budget; otherwise it resumes next run.
-                track(key, "backfill", "complete" if len(rows) == len(refnrs) else "partial",
-                      fetched=len(rows) + fetched_before.get(key, 0))
+                # Complete only if every Job got a final answer within the budget; else the next run continues it.
+                track(key, "backfill", "complete" if _final(rows) == len(todo) else "partial", fetched=len(rows))
         except ApiBlocked:
             blocked = True
             log.warning("BA blocked during the backfill plan; loaded %s rows", len(details))
