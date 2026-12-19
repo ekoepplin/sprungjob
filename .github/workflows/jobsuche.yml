@@ -140,3 +140,12 @@ jobs:
           gzip -9 "$RUNNER_TEMP/jobs-web.json"
           gcloud storage cp "$RUNNER_TEMP/jobs-web.json.gz" gs://sprungjob-web/jobs-web.json.gz \
             --content-type=application/gzip
+
+  # A failed scheduled or manual run (red night run, BA emergency brake) → Telegram to the owner.
+  notify:
+    needs: [test, load, dbt, contracts, web-export]
+    if: failure() && github.event_name != 'pull_request'
+    uses: ./.github/workflows/notify-telegram.yml
+    secrets: inherit
+    with:
+      text: "🔴 ${{ github.workflow }} rot (${{ github.event_name }}). Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
