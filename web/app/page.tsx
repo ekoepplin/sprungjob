@@ -9,12 +9,6 @@ export default function Home() {
     <div className="flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8 sm:px-10">
         <span className="font-display text-xl tracking-tight">Sprungjob</span>
-        <a
-          href="#so-funktionierts"
-          className="text-sm text-muted transition-colors hover:text-foreground"
-        >
-          So funktioniert&rsquo;s
-        </a>
       </header>
 
       <main className="flex flex-col">
@@ -30,10 +24,6 @@ export default function Home() {
                 Jobs für
                 <br />
                 Quereinsteiger.
-                <br />
-                <span className="text-accent">CVs</span>, die
-                <br />
-                etwas hermachen.
               </h1>
               <p className="mt-8 max-w-md text-lg text-muted">
                 Stellen für Quereinsteiger in Deutschland durchsuchen, einen
@@ -46,45 +36,10 @@ export default function Home() {
                 >
                   Jobs ansehen
                 </a>
-                <a
-                  href="#so-funktionierts"
-                  className="text-sm text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-foreground"
-                >
-                  Wie es funktioniert
-                </a>
               </div>
             </div>
 
             <HeroMockup className="hidden lg:block" />
-          </div>
-        </section>
-
-        {/* How it works */}
-        <section
-          id="so-funktionierts"
-          className="border-t border-line"
-        >
-          <div className="mx-auto w-full max-w-6xl px-6 py-24 sm:px-10">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Drei Schritte.
-            </h2>
-            <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-14 sm:grid-cols-3">
-              <Step
-                number="01"
-                title="Suchen"
-                body="Offene Stellen für Quereinsteiger-Berufe, live aus der Jobsuche der Bundesagentur für Arbeit."
-              />
-              <Step
-                number="02"
-                title="Auswählen"
-                body="Ein Job, der passt. Kein endloses Scrollen durch fachfremde Anzeigen."
-              />
-              <Step
-                number="03"
-                title="CV erstellen"
-                body="Ein Lebenslauf aus deinem Profil — als PDF, bereit zum Versenden."
-              />
-            </div>
           </div>
         </section>
 
@@ -118,26 +73,6 @@ export default function Home() {
           </div>
         </div>
       </footer>
-    </div>
-  );
-}
-
-function Step({
-  number,
-  title,
-  body,
-}: {
-  number: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div>
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-sm font-medium tabular-nums text-muted">
-        {number}
-      </span>
-      <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-      <p className="mt-2 text-sm text-muted">{body}</p>
     </div>
   );
 }
