@@ -23,7 +23,8 @@ tags as (
 
 select
     c.job_id,
-    c.title,
+    -- ~1% of BA Jobs have no titel (1,068 on 2026-12-19); the occupation is what BA shows then.
+    coalesce(c.title, c.main_occupation) as title,
     c.employer_name,
     c.main_occupation,
     c.city,
