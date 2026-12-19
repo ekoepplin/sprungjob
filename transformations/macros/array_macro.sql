@@ -1,13 +1,13 @@
 {# Array helpers for dialect-portable SQL (#39); the Job tag list (#144) is the first use.
    Both dialects keep NULL elements, and both skip them when joining. #}
 
-{# Array literal from expressions. dbt 2.0.19's static analysis does not know array_construct
-   on BigQuery (`--static-analysis strict` rejects it), so the production path passes the model
-   with `--static-analysis off`; the SQL itself is valid BigQuery (verified against prod). #}
+{# Array literal from expressions. BigQuery has no array_construct (Snowflake): it failed the
+   prod build on 2026-12-19 with dbt0209. BigQuery uses the bracket literal; its NULL elements are
+   allowed inside the query and skipped by array_to_string. #}
 {% macro array_of(x) %}
 {{ return(adapter.dispatch('array_of')(x)) }}
 {% endmacro %}
-{% macro default__array_of(x) %}array_construct({{ x | join(', ') }}){% endmacro %}
+{% macro default__array_of(x) %}[{{ x | join(', ') }}]{% endmacro %}
 {% macro duckdb__array_of(x) %}list_value({{ x | join(', ') }}){% endmacro %}
 
 {# Join array elements with sep, skipping NULL elements. #}
