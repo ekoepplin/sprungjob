@@ -9,9 +9,11 @@ Next.js app, deployed on Vercel (push to `master` deploys).
 `/jobs` searches our own export of career-changer Jobs in memory (`lib/jobs.ts`: tag filter chips
 with counts, tag labels on cards, sort over all jobs) when it has a source:
 
-- `JOBS_GCS_OBJECT=sprungjob-web/jobs-web.json.gz` (Vercel, Production only): the private bucket,
+- `JOBS_GCS_OBJECT=sprungjob-web/jobs-web.json.gz` (Vercel, Production only, set 2026-12-19): the private bucket,
   read through Vercel OIDC → GCP Workload Identity Federation (`infra/sprungjob_web.tf`, ADR 0008).
-  Needs OIDC Federation enabled in the Vercel project, issuer mode **Team**.
+  Needs OIDC Federation enabled in the Vercel project, issuer mode **Team**. A changed variable only
+  takes effect with a new build; `vercel redeploy` of the same commit is skipped by
+  `scripts/vercel-ignore.sh` (no change since the previous deployment).
 - `JOBS_DATA_FILE=<path>` (local): a JSON file.
 - neither (previews): searches the Jobsuche API live (`lib/jobsuche.ts`). No tags.
 
