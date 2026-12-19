@@ -1,6 +1,12 @@
 
 # docs intern, nicht oeffentlich
 docs/
+
+# Agent-/Domain-Knowledge: lokal, nicht oeffentlich
+/CLAUDE.md
+/CONTEXT.md
+/web/AGENTS.md
+/web/CLAUDE.md
 tasks/
 .vercel
 .env
