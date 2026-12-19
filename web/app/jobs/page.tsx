@@ -184,7 +184,7 @@ export default async function JobsPage({
               {jobs.map((job) => (
                 <li
                   key={job.refnr}
-                  className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 transition-shadow hover:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.12)]"
+                  className="relative flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 transition-shadow hover:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.12)]"
                 >
                   <div className="flex items-start gap-3">
                     <Monogram name={job.company} />
@@ -193,7 +193,17 @@ export default async function JobsPage({
                         className="line-clamp-2 text-base font-semibold leading-snug"
                         title={job.title}
                       >
-                        {job.title}
+                        {/* Stretched link: its ::after covers the whole card, so a tap anywhere opens
+                            the listing. The buttons below sit above it (relative z-10). */}
+                        <a
+                          href={job.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                        >
+                          {job.title}
+                          <span className="sr-only"> (öffnet in neuem Tab)</span>
+                        </a>
                       </h2>
                       <p className="mt-0.5 truncate text-sm text-muted">
                         {[job.company, job.location].filter(Boolean).join(" · ")}
@@ -224,7 +234,7 @@ export default async function JobsPage({
                         this page's stricter CSP and the preview renders unstyled. */}
                     <a
                       href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
-                      className="ml-auto inline-flex items-center rounded-xl border border-transparent bg-accent-soft px-4 py-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent hover:text-accent-ink"
+                      className="relative z-10 ml-auto inline-flex items-center rounded-xl border border-transparent bg-accent-soft px-4 py-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent hover:text-accent-ink"
                     >
                       CV erstellen
                       <span className="sr-only"> für {job.title}</span>
@@ -233,7 +243,7 @@ export default async function JobsPage({
                       href={job.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
+                      className="relative z-10 inline-flex items-center gap-1 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
                     >
                       Zur Anzeige
                       <span aria-hidden="true">↗</span>
