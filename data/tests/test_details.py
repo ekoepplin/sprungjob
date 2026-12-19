@@ -69,6 +69,85 @@ class DetailsRunTest(unittest.TestCase):
             self.assertIn(("delta-" + __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
                            .date().isoformat(), "complete"), progress)
 
+    def detail_requests(self, api):
+        return [r["jobdetails"] for r in api.requests if "jobdetails" in r]
+
+    def test_no_job_is_fetched_twice_within_a_run(self):
+        # The Delta Jobs are also in the backfill Cells; one run must not fetch them again (#141: 107 doubles
+        # within a run in prod on 2026-12-19).
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=30))
+            self.run_once(api, dest, dir, budget=1000)
+            requested = self.detail_requests(api)
+            self.assertEqual(len(requested), len(set(requested)))
+            self.assertEqual(len(requested), 30)  # every career-changer Job exactly once
+
+    def test_no_job_is_fetched_again_in_a_later_run(self):
+        # A partial Cell resumed by offset, and a Delta Job that later shows up in a Cell, were fetched again
+        # (#141: 1,030 Jobs in several runs in prod). A Job with a detail row is never requested again.
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=30))
+            self.run_once(api, dest, dir, budget=7)
+            first = set(self.detail_requests(api))
+            # new Jobs at the top of every Cell shift the result order between runs
+            api.jobs = [FakeJob(f"99997-{i:07d}-S", age_days=2, facets={"angebotsart": "1", "befristung": "1"},
+                                content={"quereinstiegGeeignet": True}) for i in range(5)] + api.jobs
+            api._hits_cache.clear(), api._facet_cache.clear()
+            api.requests.clear()
+            self.run_once(api, dest, dir, budget=1000)
+            second = self.detail_requests(api)
+            self.assertFalse(first & set(second), "a Job fetched in run 1 was requested again in run 2")
+            self.assertEqual(len(first) + len(second), 35)  # together: every Job exactly once
+            rows = self.rows(dest, "job_details")
+            self.assertEqual(len(rows), len({r["referenznummer"] for r in rows}))
+
+    def test_daily_cap_spans_runs(self):
+        # The cap is per UTC day across runs (owner decision: 20k/day), so a missed or late schedule slot
+        # doesn't change the daily BA load; a run after the cap makes no BA request at all.
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=30))
+            run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12)
+            run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12)
+            self.assertEqual(len(self.detail_requests(api)), 12)
+            api.requests.clear()
+            run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12)
+            self.assertEqual(api.requests, [], "a run after the daily cap must not call BA")
+
+    def test_server_error_is_retried_by_a_later_run(self):
+        # Only ok/404 are final; a 5xx row must not mark the Job as done.
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=5))
+            real = api.detail
+            flaky = "99999-0000004-S"
+            api.detail = lambda refnr: (500, {"x-api-blocked": "0"}, {}) if refnr == flaky else real(refnr)
+            self.run_once(api, dest, dir, budget=100)
+            api.detail = real
+            api.requests.clear()
+            self.run_once(api, dest, dir, budget=100)
+            self.assertEqual(self.detail_requests(api), [flaky])
+            statuses = sorted(r["status"] for r in self.rows(dest, "job_details") if r["referenznummer"] == flaky)
+            self.assertEqual(statuses, ["http_500", "ok"])
+
+    def test_delta_cut_by_the_budget_is_finished_by_the_next_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=10))  # 3 Delta Jobs (age 0)
+            self.run_once(api, dest, dir, budget=2)
+            self.assertEqual([r["priority"] for r in self.rows(dest, "job_details")], ["new", "new"])
+            self.run_once(api, dest, dir, budget=1)
+            rows = self.rows(dest, "job_details")
+            self.assertEqual(sorted(r["priority"] for r in rows), ["new", "new", "new"])
+            self.assertEqual(len({r["referenznummer"] for r in rows}), 3)
+
     def test_block_aborts_and_keeps_what_was_fetched(self):
         with tempfile.TemporaryDirectory() as tmp:
             dir = str(Path(tmp) / "pipelines")

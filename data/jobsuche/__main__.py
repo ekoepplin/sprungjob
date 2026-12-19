@@ -1,8 +1,8 @@
-"""CLI: `uv run python -m jobsuche {delta,plan,daily,details,check} [--bucket-url URL] [--budget N]`.
+"""CLI: `uv run python -m jobsuche {delta,plan,daily,details,check} [--bucket-url URL] [--budget N] [--daily-cap N]`.
 
 `plan` writes the next Catalog version; `daily` fetches the Delta + the next Slice of the newest Catalog (at most
-once per UTC day); `details` fetches Job details for career-changer Jobs up to `--budget` (#141); `check` lists
-missed days and writes them to $GITHUB_OUTPUT (`missed_days=YYYY-MM-DD,...`).
+once per UTC day); `details` fetches Job details for career-changer Jobs up to `--budget`, at most `--daily-cap` a
+UTC day across runs (#141); `check` lists missed days and writes them to $GITHUB_OUTPUT (`missed_days=YYYY-MM-DD,...`).
 The loading modes write `loaded=true|false` there (`false`: today's daily run was already done, nothing fetched).
 
 Without `--bucket-url`, dlt reads `DESTINATION__FILESYSTEM__BUCKET_URL`. GCS auth: ADC locally, WIF in CI.
@@ -26,11 +26,13 @@ def main(argv: list[str] | None = None, api: JobsucheApi | None = None) -> None:
     parser.add_argument("mode", choices=[*MODES, "details"])
     parser.add_argument("--bucket-url", help="e.g. gs://sprungjob-prod or file:///tmp/jobsuche")
     parser.add_argument("--budget", type=int, default=5_000, help="max detail requests for mode `details`")
+    parser.add_argument("--daily-cap", type=int, default=None,
+                        help="max detail requests per UTC day across runs, mode `details`")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     api = api or HttpJobsucheApi()
     if args.mode == "details":
-        info = run_details(api, filesystem_destination(args.bucket_url), args.budget)
+        info = run_details(api, filesystem_destination(args.bucket_url), args.budget, daily_cap=args.daily_cap)
     else:
         info = MODES[args.mode](api, filesystem_destination(args.bucket_url))
     if args.mode == "check":
