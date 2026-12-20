@@ -1,0 +1,5 @@
+{
+  // dbt extension: analyse against the offline fixture DB (views over testdata/raw), so strict
+  // static analysis — and column lineage — works without a GCS_TOKEN. Needs `make fixture-build` once.
+  "dbt.targetName": "fixture"
+}
