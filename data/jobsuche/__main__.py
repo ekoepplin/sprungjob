@@ -1,7 +1,7 @@
 """CLI: `uv run python -m jobsuche {delta,plan,daily,details,check} [--bucket-url URL] [--budget N] [--daily-cap N]`.
 
 `plan` writes the next Catalog version; `daily` fetches the Delta + the next Slice of the newest Catalog (at most
-once per UTC day); `details` fetches Job details for career-changer Jobs up to `--budget`, at most `--daily-cap` a
+once per UTC day); `details` fetches Job details (career changers first, then all others, #166) up to `--budget`, at most `--daily-cap` a
 UTC day across runs (#141); `check` lists missed days and writes them to $GITHUB_OUTPUT (`missed_days=YYYY-MM-DD,...`).
 The loading modes write `loaded=true|false` there (`false`: today's daily run was already done, nothing fetched).
 

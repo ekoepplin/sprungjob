@@ -1,5 +1,5 @@
-# Job details backfill (data/jobsuche/details.py, #141): one `pc/v4/jobdetails` request per career-changer
-# Job, budgeted. PRs run the tests against a fake Jobsuche: no BA API, no GCP. The `schedule` and
+# Job details backfill (data/jobsuche/details.py, #141, #166): one `pc/v4/jobdetails` request per Job, career
+# changers first, then all other Jobs from our search dump, newest first; budgeted. PRs run the tests against a fake Jobsuche: no BA API, no GCP. The `schedule` and
 # `workflow_dispatch` runs fetch details into gs://sprungjob-prod/jobsuche_raw/job_details/. WIF accepts
 # master only. A BA block aborts the run; the progress tables say where it stopped, the next run resumes.
 #

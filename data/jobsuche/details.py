@@ -1,8 +1,10 @@
 """Job details backfill (#141): one detail request per Job (`pc/v4/jobdetails`), budgeted and resumable.
 
-Two passes per run, in this order:
+Three passes per run, in this order:
 - `new`: the Delta of career-changer Jobs (`quereinstieg=true` + `veroeffentlichtseit=1`), at most once per UTC day;
-- `backfill`: the remaining career-changer Jobs, Cells planned like the Catalog but scoped to `quereinstieg=true`.
+- `backfill`: the remaining career-changer Jobs, Cells planned like the Catalog but scoped to `quereinstieg=true`;
+- `stock` (phase 2, #166): all other Jobs, taken from our own search dump (`jobs`), no search request to BA.
+  Only Jobs seen in the last ACTIVE_DAYS, newest first sighting first, so new Jobs come before the old stock.
 
 The payload is stored unchanged (owner decision 2026-12-18: no masking in the first iteration; the PII fields are
 identified in the data contract, masking is a later iteration). Progress is the raw tables themselves:
@@ -79,6 +81,23 @@ def _final(rows: list[dict]) -> int:
     return sum(1 for r in rows if r["status"] in KNOWN_STATUSES)
 
 
+ACTIVE_DAYS = 8  # the Catalog sees every Job once a week; a Job not seen for longer is likely removed
+
+
+def _stock(destination, now: dt.datetime) -> list[str]:
+    """refnrs from the search dump that are still active, newest first sighting first."""
+    first: dict[str, dt.datetime] = {}
+    last: dict[str, dt.datetime] = {}
+    for r in _completed(destination, "jobs", columns=["referenznummer", "fetched_at"]):
+        refnr, at = r["referenznummer"], r["fetched_at"]
+        if refnr not in first or at < first[refnr]:
+            first[refnr] = at
+        if refnr not in last or at > last[refnr]:
+            last[refnr] = at
+    active = [refnr for refnr, at in last.items() if at >= now - dt.timedelta(days=ACTIVE_DAYS)]
+    return sorted(active, key=lambda refnr: first[refnr], reverse=True)
+
+
 def _fetched(destination, today: dt.date) -> tuple[set[str], int]:
     """refnrs that already have a final detail row, and the number of detail requests made today (UTC)."""
     rows = _completed(destination, "job_details", columns=["referenznummer", "status", "fetched_at"])
@@ -87,7 +106,7 @@ def _fetched(destination, today: dt.date) -> tuple[set[str], int]:
 
 
 def run_details(api, destination, budget: int, pipelines_dir: str | None = None, daily_cap: int | None = None):
-    """Fetch up to `budget` details (Delta first, then backfill), load `job_details` + `detail_progress`.
+    """Fetch up to `budget` details (Delta first, then backfill, then stock), load `job_details` + `detail_progress`.
 
     With `daily_cap`, the budget shrinks to what is left of the cap today; a run with nothing left returns None
     without any BA request.
@@ -170,6 +189,14 @@ def run_details(api, destination, budget: int, pipelines_dir: str | None = None,
         except ApiBlocked:
             blocked = True
             log.warning("BA blocked during the backfill plan; loaded %s rows", len(details))
+
+    # Pass 3 (#166): all other Jobs from our own search dump, newest first, with what is left of the budget.
+    if not blocked and len(details) < budget:
+        todo = [r for r in _stock(destination, started_at) if r not in known]
+        rows, blocked = _detail_payload_rows(api, todo[:budget - len(details)], run_id, f"{run_id}-stock", "stock")
+        details += rows
+        requests += len(rows)
+        log.info("Stock: %s of %s active Jobs without details fetched", len(rows), len(todo))
 
     runs = [{"run_id": run_id, "started_at": started_at, "root_total": None, "slice": None,
              "catalog_version": None, "requests": requests, "status": "aborted" if blocked else "complete"}]
