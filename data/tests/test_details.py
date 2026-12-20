@@ -158,6 +158,38 @@ class DetailsRunTest(unittest.TestCase):
             progress = self.rows(dest, "detail_progress")
             self.assertTrue(any(p["status"] == "aborted" for p in progress))
 
+    def test_stock_pass_fetches_other_jobs_from_the_dump_newest_first(self):
+        # Phase 2 (#166): after the career changers, all other Jobs, read from our own search dump (no BA
+        # search), only Jobs seen in the last ACTIVE_DAYS, newest first sighting first, each once.
+        import datetime as dt
+        from jobsuche.pipeline import load
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=3, n_other=4))
+            now = dt.datetime.now(dt.timezone.utc)
+            dump = []
+            for i in range(4):  # 99998-…0 first seen 4 days ago … 99998-…3 first seen 1 day ago, all seen today
+                refnr = f"99998-{i:07d}-S"
+                dump += [{"referenznummer": refnr, "fetched_at": now - dt.timedelta(days=4 - i)},
+                         {"referenznummer": refnr, "fetched_at": now}]
+            dump.append({"referenznummer": "99996-0000000-S", "fetched_at": now - dt.timedelta(days=10)})
+            load(dest, dir, {"jobs": dump})
+
+            self.run_once(api, dest, dir, budget=6)
+            requested = self.detail_requests(api)
+            self.assertEqual(len(requested), 6)
+            self.assertEqual(set(requested[:3]), {f"99999-{i:07d}-S" for i in range(3)})  # career changers first
+            self.assertEqual(requested[3:], ["99998-0000003-S", "99998-0000002-S", "99998-0000001-S"])
+            self.assertEqual({r["priority"] for r in self.rows(dest, "job_details")
+                              if r["referenznummer"].startswith("99998")}, {"stock"})
+
+            api.requests.clear()
+            self.run_once(api, dest, dir, budget=100)
+            # only the last active one; the inactive Job (last seen 10 days ago) is never requested
+            self.assertEqual(self.detail_requests(api), ["99998-0000000-S"])
+
     def test_unknown_job_is_a_404_row(self):
         with tempfile.TemporaryDirectory() as tmp:
             dir = str(Path(tmp) / "pipelines")
