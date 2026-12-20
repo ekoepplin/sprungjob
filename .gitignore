@@ -40,4 +40,4 @@ knowledge-extraction/
 # (~/repos/agentic-toolbox/docs/workflow-standard.md, ADR 0008)
 /AGENTS.md
 /GLOSSARY.md
-/agentic-workflow/
+/agentic-workflow
