@@ -4,9 +4,9 @@
 # master only. A BA block aborts the run; the progress tables say where it stopped, the next run resumes.
 #
 # The BA rate limit is undocumented and one comment (2022) says fast requests get a short block (#141
-# research). Owner decision 2026-12-18: 20k detail requests a day until the ~91k career changers are done.
-# The 20k are a daily cap in the code (`--daily-cap`), not a count of slots: GitHub drops or delays schedule
-# slots (2026-12-19: 2 of 4 fired on time), so 8 slots of up to 5,000 each fill the cap and a run after it
+# research). Owner decision 2026-12-18: 20k detail requests a day; 2026-12-20 (#166): raised to 40k, same pace.
+# The 40k are a daily cap in the code (`--daily-cap`), not a count of slots: GitHub drops or delays schedule
+# slots (2026-12-19: 2 of 4 fired on time), so 8 slots of up to 10,000 each fill the cap and a run after it
 # makes no BA request. Each run stays far below GitHub's 6-h job limit (rows load at the end). The search
 # pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must never delay
 # the Delta.
@@ -22,11 +22,11 @@ on:
       budget:
         description: "max detail requests this run"
         type: number
-        default: 5000
+        default: 10000
       daily_cap:
-        description: "max detail requests per UTC day across all runs (owner decision: 20000)"
+        description: "max detail requests per UTC day across all runs (owner decision #166: 40000)"
         type: number
-        default: 20000
+        default: 40000
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
     if: github.event_name != 'pull_request'  # schedule and dispatch both load; PRs only test
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 360  # 20k details at >= 1 s each plus search pages and the plan
+    timeout-minutes: 360  # 10k details (~3 h) at >= 1 s each plus search pages and the plan
     concurrency:
       group: jobsuche-details  # never overlaps another details run; independent of the search pipeline
       cancel-in-progress: false
@@ -69,8 +69,8 @@ jobs:
       - name: details run
         run: uv run python -m jobsuche details --budget "$BUDGET" --daily-cap "$DAILY_CAP" --bucket-url gs://sprungjob-prod
         env:
-          BUDGET: ${{ inputs.budget || 5000 }}  # schedule events have no inputs
-          DAILY_CAP: ${{ inputs.daily_cap || 20000 }}
+          BUDGET: ${{ inputs.budget || 10000 }}  # schedule events have no inputs
+          DAILY_CAP: ${{ inputs.daily_cap || 40000 }}
 
   # A failed scheduled or manual run (red night run, BA emergency brake) → Telegram to the owner.
   notify:
