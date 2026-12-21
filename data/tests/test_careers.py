@@ -26,7 +26,7 @@ class FakeHttp:
     def __init__(self, overrides=None):
         self.overrides, self.calls = overrides or {}, []
 
-    def get(self, url, params=None):
+    def get(self, url, params=None, headers=None):
         self.calls.append((url, dict(params or {})))
         if url in self.overrides:
             status, body = self.overrides[url]
@@ -44,7 +44,7 @@ class FakeHttp:
             return (200, {}, json.dumps(detail).encode()) if detail else (404, {}, b"")
         return 404, {}, b""
 
-    def post_json(self, url, body):
+    def post_json(self, url, body, referer=None, headers=None):
         self.calls.append((url, dict(body)))
         if url in self.overrides:
             status, raw = self.overrides[url]
@@ -61,6 +61,8 @@ SAP = Source("sap", "SAP", "smartrecruiters", {"company_id": "SAPITBusinessSyste
 ADIDAS = Source("adidas", "adidas", "rss_j2w", {"url": RSS_URL})
 AIRBUS = Source("airbus", "Airbus", "workday",
                 {"host": "ag.wd3.myworkdayjobs.com", "tenant": "ag", "site": "Airbus", "country": "Germany"})
+# The fixture records the English Airbus site, whose facet says "Germany"; production sources.yml uses
+# "Deutschland" because both German sites label it that way. Same mechanism, different label.
 
 
 # --- adapters -------------------------------------------------------------------------------------------------

@@ -17,12 +17,19 @@ USER_AGENT = "Mozilla/5.0 (compatible; sprungjob-careers/0.1)"
 
 
 class Http(Protocol):
-    def get(self, url: str, params: Mapping[str, Any] | None = None) -> tuple[int, Mapping[str, str], bytes]:
-        """HTTP status, response headers (lower-case names), body."""
+    def get(self, url: str, params: Mapping[str, Any] | None = None,
+            headers: Mapping[str, str] | None = None) -> tuple[int, Mapping[str, str], bytes]:
+        """HTTP status, response headers (lower-case names), body. `headers`: extra request headers."""
         ...
 
-    def post_json(self, url: str, body: Mapping[str, Any]) -> tuple[int, Mapping[str, str], bytes]:
-        """POST a JSON body (search APIs such as Workday CXS); same return shape as `get`."""
+    def post_json(self, url: str, body: Mapping[str, Any], referer: str | None = None,
+                  headers: Mapping[str, str] | None = None) -> tuple[int, Mapping[str, str], bytes]:
+        """POST a JSON body (search APIs such as Workday CXS); same return shape as `get`.
+
+        `referer`/`headers`: browser-like Origin/Referer/Sec-Fetch headers and per-request overrides pointing at
+        the same site; Workday fronts the CXS API with a Cloudflare challenge that passes what the career-site
+        frontend sends and rejects a bare one (observed 2026-12-21: 429 cf-mitigated=challenge vs 200).
+        """
         ...
 
 
@@ -41,8 +48,9 @@ def checked_get(http: Http, url: str, params: Mapping[str, Any] | None = None) -
     return body
 
 
-def checked_post_json(http: Http, url: str, body: Mapping[str, Any]) -> bytes:
-    status, _, raw = http.post_json(url, body)
+def checked_post_json(http: Http, url: str, body: Mapping[str, Any], referer: str | None = None,
+                      headers: Mapping[str, str] | None = None) -> bytes:
+    status, _, raw = http.post_json(url, body, referer=referer, headers=headers)
     raise_for(status, url)
     return raw
 
@@ -60,14 +68,23 @@ class UrllibHttp:
     def __init__(self, pause: float = 1.0, timeout: float = 60):
         self.pause, self.timeout, self.requests = pause, timeout, 0
 
-    def get(self, url, params=None):
+    def get(self, url, params=None, headers=None):
         if params:
             url = f"{url}?{urllib.parse.urlencode(params)}"
-        return self._send(urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json, */*;q=0.8"}))
+        request_headers = {"User-Agent": USER_AGENT, "Accept": "application/json, */*;q=0.8"}
+        if headers:
+            request_headers.update(headers)
+        return self._send(urllib.request.Request(url, headers=request_headers))
 
-    def post_json(self, url, body):
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/json"}
-        return self._send(urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST"))
+    def post_json(self, url, body, referer=None, headers=None):
+        request_headers = {"User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/json"}
+        if referer:
+            request_headers |= {"Origin": referer, "Referer": referer, "Sec-Fetch-Mode": "cors",
+                                "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Dest": "empty"}
+        if headers:
+            request_headers.update(headers)
+        return self._send(urllib.request.Request(url, data=json.dumps(body).encode(),
+                                                 headers=request_headers, method="POST"))
 
     def _send(self, request):
         time.sleep(self.pause)
