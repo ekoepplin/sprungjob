@@ -1,0 +1,71 @@
+# Employer career sources (data/careers, #159): every enabled source in data/careers/sources.yml, one full
+# snapshot per source into gs://sprungjob-prod/careers_raw/. PRs run the tests on recorded responses: no site
+# requests, no GCP. A source that fails (blocked, schema drift, error) loads nothing, the others still load,
+# and the run exits non-zero → Telegram. Independent of the Jobsuche workflows (own concurrency group).
+name: careers
+
+on:
+  pull_request:
+    paths: ["data/**", "contracts/careers_raw.odcs.yaml", ".github/workflows/careers.yml"]
+  schedule:
+    - cron: "41 5 * * *"  # daily, off the hour
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "comma-separated source ids (empty = all enabled)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run pytest -q tests/test_careers.py
+      - name: Lint the raw contract
+        working-directory: .
+        run: uvx --from "datacontract-cli[duckdb]==1.2.12" datacontract lint contracts/careers_raw.odcs.yaml
+
+  load:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60  # SAP: ~270 requests at 1 s; adidas: one 5 MB feed
+    concurrency:
+      group: careers
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4  # before auth: the credentials file lands in the workspace
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - name: careers run
+        run: uv run python -m careers --bucket-url gs://sprungjob-prod ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
+
+  notify:
+    needs: [test, load]
+    if: failure() && github.event_name != 'pull_request'
+    uses: ./.github/workflows/notify-telegram.yml
+    secrets: inherit
+    with:
+      text: "🔴 ${{ github.workflow }} rot (${{ github.event_name }}): eine Karriere-Quelle ist ausgefallen oder der Lauf brach ab. Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

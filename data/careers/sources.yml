@@ -1,0 +1,12 @@
+# Employer career sources (#159). One entry per company; `ats` picks the adapter in careers/adapters/.
+# A company on a known ATS = one entry here, no code. `id` is stable: it keys every raw row (`source_id`).
+- id: sap
+  company: SAP
+  ats: smartrecruiters
+  params: {company_id: SAPITBusinessSysteme, country: de}
+  enabled: true
+- id: adidas
+  company: adidas
+  ats: rss_j2w
+  params: {url: "https://careers.adidas-group.com/jobs/feed.xml"}
+  enabled: true
