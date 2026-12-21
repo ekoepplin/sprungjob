@@ -1,0 +1,995 @@
+{
+ "pages": [
+  {
+   "offset": 0,
+   "limit": 2,
+   "totalFound": 3,
+   "content": [
+    {
+     "id": "744000168250052",
+     "name": "Copy of Business Process Consultant - SAP Cloud ERP (f/m/d) – Business AI",
+     "uuid": "6070c21d-bea6-4adb-8043-03ba12f3fd76",
+     "jobAdId": "7150ccc0-a21f-4084-b514-a25774dd89f6",
+     "defaultJobAd": false,
+     "refNumber": "REF7754A",
+     "company": {
+      "identifier": "SAPITBusinessSysteme",
+      "name": "SAP IT Business Systeme"
+     },
+     "releasedDate": "2026-12-21T14:50:50.221Z",
+     "location": {
+      "city": "Garching, Munich",
+      "country": "de",
+      "address": "Friedrich-Ludwig-Bauer-Straße 5",
+      "remote": false,
+      "hybrid": true,
+      "fullLocation": "Garching, Munich, , Germany"
+     },
+     "industry": {
+      "id": "it_and_services",
+      "label": "Information Technology And Services"
+     },
+     "department": {},
+     "function": {
+      "id": "engineering",
+      "label": "Engineering"
+     },
+     "typeOfEmployment": {
+      "id": "permanent",
+      "label": "Full-time"
+     },
+     "experienceLevel": {
+      "id": "associate",
+      "label": "Associate"
+     },
+     "customField": [
+      {
+       "fieldId": "6accb6314aaa18f9b07f9339",
+       "fieldLabel": "Hiring Type",
+       "valueId": "4983",
+       "valueLabel": "Both internal & external"
+      },
+      {
+       "fieldId": "6a9ac0cdf0e724a80332af6e",
+       "fieldLabel": "Global Grade",
+       "valueId": "281",
+       "valueLabel": "P1-23"
+      },
+      {
+       "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+       "fieldLabel": "Global Job ID",
+       "valueId": "1199017659",
+       "valueLabel": "Business Processes Consultant"
+      },
+      {
+       "fieldId": "6a9ac0c842e9ba76e8595a6f",
+       "fieldLabel": "Business Level 1-a",
+       "valueId": "1761412489",
+       "valueLabel": "Customer Engagement & Adoption"
+      },
+      {
+       "fieldId": "6a9ac0c7653c03846d2870bc",
+       "fieldLabel": "Board Area",
+       "valueId": "1537762649",
+       "valueLabel": "Customer Services & Delivery"
+      },
+      {
+       "fieldId": "69cf81dba97171379dbdd0b8",
+       "fieldLabel": "Brands",
+       "valueId": "default",
+       "valueLabel": "SAP IT Business Systeme"
+      },
+      {
+       "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+       "fieldLabel": "Global Job Profile",
+       "valueId": "1199021704",
+       "valueLabel": "Business Process Consultant"
+      },
+      {
+       "fieldId": "COUNTRY",
+       "fieldLabel": "Country/Region",
+       "valueId": "de",
+       "valueLabel": "Germany"
+      },
+      {
+       "fieldId": "6a9ac0c6a79e1f0392703755",
+       "fieldLabel": "Personnel Area/Subarea",
+       "valueId": "3282",
+       "valueLabel": "Garching, Munich"
+      },
+      {
+       "fieldId": "6a9ac0bf9489476060d006af",
+       "fieldLabel": "Functional Area",
+       "valueId": "1198958655",
+       "valueLabel": "Services"
+      },
+      {
+       "fieldId": "6a9ac0be781ff3e3ea508594",
+       "fieldLabel": "Requisition Status",
+       "valueId": "1878080",
+       "valueLabel": "Open"
+      },
+      {
+       "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+       "fieldLabel": "Job Family",
+       "valueId": "1198955656",
+       "valueLabel": "Business Processes Consulting"
+      },
+      {
+       "fieldId": "6a9abcd6f0e724a80332af6d",
+       "fieldLabel": "Planning Employment Type",
+       "valueId": "3103",
+       "valueLabel": "Regular Full Time"
+      },
+      {
+       "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+       "fieldLabel": "Career Level",
+       "valueId": "5662",
+       "valueLabel": "Specialist (T2)"
+      },
+      {
+       "fieldId": "6a9ac0ccab750eaad7fabd8c",
+       "fieldLabel": "Grade Level",
+       "valueId": "1198577403",
+       "valueLabel": "Level 1"
+      },
+      {
+       "fieldId": "6a9ac0c3e2d1d37a88c78add",
+       "fieldLabel": "Company",
+       "valueId": "1198546906",
+       "valueLabel": "SAP Deutschland SE &Co.KG"
+      },
+      {
+       "fieldId": "6a9ac0c9e697abe36b3967ff",
+       "fieldLabel": "Department/Team",
+       "valueId": "1199373978",
+       "valueLabel": "S/4H_MEE_3"
+      }
+     ],
+     "visibility": "PUBLIC",
+     "ref": "https://api.smartrecruiters.com/v1/companies/SAPITBusinessSysteme/postings/744000168250052",
+     "language": {
+      "code": "en",
+      "label": "English",
+      "labelNative": "English (US)"
+     }
+    },
+    {
+     "id": "744000168239449",
+     "name": "Working Student (w/m/d) - SAP HANA Cloud Infrastructure  ",
+     "uuid": "1bf2fdb6-e1b5-4a89-b485-06428e8c0148",
+     "jobAdId": "9139ea08-7207-421f-b900-5c5d5992b080",
+     "defaultJobAd": false,
+     "refNumber": "REF4345Z",
+     "company": {
+      "identifier": "SAPITBusinessSysteme",
+      "name": "SAP IT Business Systeme"
+     },
+     "releasedDate": "2026-12-21T14:06:38.738Z",
+     "location": {
+      "city": "Berlin",
+      "country": "de",
+      "address": "TBD",
+      "remote": false,
+      "hybrid": true,
+      "fullLocation": "Berlin, , Germany"
+     },
+     "industry": {
+      "id": "it_and_services",
+      "label": "Information Technology And Services"
+     },
+     "department": {},
+     "function": {
+      "id": "information_technology",
+      "label": "Information Technology"
+     },
+     "typeOfEmployment": {
+      "id": "part-time",
+      "label": "Part-time"
+     },
+     "experienceLevel": {
+      "id": "associate",
+      "label": "Associate"
+     },
+     "customField": [
+      {
+       "fieldId": "6accb6314aaa18f9b07f9339",
+       "fieldLabel": "Hiring Type",
+       "valueId": "4983",
+       "valueLabel": "Both internal & external"
+      },
+      {
+       "fieldId": "6a9ac0cdf0e724a80332af6e",
+       "fieldLabel": "Global Grade",
+       "valueId": "347",
+       "valueLabel": "XX-00"
+      },
+      {
+       "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+       "fieldLabel": "Global Job ID",
+       "valueId": "1198967950",
+       "valueLabel": "Temporary hourly paid"
+      },
+      {
+       "fieldId": "6a9ac0c842e9ba76e8595a6f",
+       "fieldLabel": "Business Level 1-a",
+       "valueId": "1521117581",
+       "valueLabel": "SAP Business AI Platform & CTO"
+      },
+      {
+       "fieldId": "6a9ac0c7653c03846d2870bc",
+       "fieldLabel": "Board Area",
+       "valueId": "1239508669",
+       "valueLabel": "Product & Engineering"
+      },
+      {
+       "fieldId": "69cf81dba97171379dbdd0b8",
+       "fieldLabel": "Brands",
+       "valueId": "default",
+       "valueLabel": "SAP IT Business Systeme"
+      },
+      {
+       "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+       "fieldLabel": "Global Job Profile",
+       "valueId": "1199020219",
+       "valueLabel": "Temporary hourly paid"
+      },
+      {
+       "fieldId": "COUNTRY",
+       "fieldLabel": "Country/Region",
+       "valueId": "de",
+       "valueLabel": "Germany"
+      },
+      {
+       "fieldId": "6a9ac0c6a79e1f0392703755",
+       "fieldLabel": "Personnel Area/Subarea",
+       "valueId": "4581",
+       "valueLabel": "Berlin"
+      },
+      {
+       "fieldId": "6a9ac0bf9489476060d006af",
+       "fieldLabel": "Functional Area",
+       "valueId": "1198953160",
+       "valueLabel": "* Non Headcount Relevant Jobs"
+      },
+      {
+       "fieldId": "6a9ac0be781ff3e3ea508594",
+       "fieldLabel": "Requisition Status",
+       "valueId": "1878080",
+       "valueLabel": "Open"
+      },
+      {
+       "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+       "fieldLabel": "Job Family",
+       "valueId": "1199015657",
+       "valueLabel": "Non Headcount Relevant Jobs"
+      },
+      {
+       "fieldId": "6a9abcd6f0e724a80332af6d",
+       "fieldLabel": "Planning Employment Type",
+       "valueId": "3102",
+       "valueLabel": "Limited Part Time"
+      },
+      {
+       "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+       "fieldLabel": "Career Level",
+       "valueId": "35497",
+       "valueLabel": "Not Applicable (NA)"
+      },
+      {
+       "fieldId": "6a9ac0ccab750eaad7fabd8c",
+       "fieldLabel": "Grade Level",
+       "valueId": "1198577541",
+       "valueLabel": "Non HC-relevant"
+      },
+      {
+       "fieldId": "6a9ac0c3e2d1d37a88c78add",
+       "fieldLabel": "Company",
+       "valueId": "1198546889",
+       "valueLabel": "SAP SE"
+      },
+      {
+       "fieldId": "6a9ac0c9e697abe36b3967ff",
+       "fieldLabel": "Department/Team",
+       "valueId": "1262623144",
+       "valueLabel": "H&P DCE Infrastructure Platform 2"
+      }
+     ],
+     "visibility": "PUBLIC",
+     "ref": "https://api.smartrecruiters.com/v1/companies/SAPITBusinessSysteme/postings/744000168239449",
+     "language": {
+      "code": "en",
+      "label": "English",
+      "labelNative": "English (US)"
+     }
+    }
+   ]
+  },
+  {
+   "offset": 2,
+   "limit": 2,
+   "totalFound": 3,
+   "content": [
+    {
+     "id": "744000168223728",
+     "name": "Associate Business Process Consultant (f/m/d) Supply Chain Planning",
+     "uuid": "6a7ffaae-14ac-4ed3-93f0-c8852741f552",
+     "jobAdId": "3f8ede01-6fc1-4d08-91d0-de172e69893e",
+     "defaultJobAd": false,
+     "refNumber": "REF8706L",
+     "company": {
+      "identifier": "SAPITBusinessSysteme",
+      "name": "SAP IT Business Systeme"
+     },
+     "releasedDate": "2026-12-21T12:46:17.365Z",
+     "location": {
+      "city": "Dresden",
+      "country": "de",
+      "address": "Postplatz 1",
+      "remote": false,
+      "hybrid": true,
+      "fullLocation": "Dresden, , Germany"
+     },
+     "industry": {
+      "id": "it_and_services",
+      "label": "Information Technology And Services"
+     },
+     "department": {},
+     "function": {
+      "id": "consulting",
+      "label": "Consulting"
+     },
+     "typeOfEmployment": {
+      "id": "permanent",
+      "label": "Full-time"
+     },
+     "experienceLevel": {
+      "id": "entry_level",
+      "label": "Entry Level"
+     },
+     "customField": [
+      {
+       "fieldId": "6accb6314aaa18f9b07f9339",
+       "fieldLabel": "Hiring Type",
+       "valueId": "4983",
+       "valueLabel": "Both internal & external"
+      },
+      {
+       "fieldId": "6a9ac0cdf0e724a80332af6e",
+       "fieldLabel": "Global Grade",
+       "valueId": "278",
+       "valueLabel": "P1-21"
+      },
+      {
+       "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+       "fieldLabel": "Global Job ID",
+       "valueId": "1198955176",
+       "valueLabel": "Business Processes Associate Consultant"
+      },
+      {
+       "fieldId": "6a9ac0c842e9ba76e8595a6f",
+       "fieldLabel": "Business Level 1-a",
+       "valueId": "1761412489",
+       "valueLabel": "Customer Engagement & Adoption"
+      },
+      {
+       "fieldId": "6a9ac0c7653c03846d2870bc",
+       "fieldLabel": "Board Area",
+       "valueId": "1537762649",
+       "valueLabel": "Customer Services & Delivery"
+      },
+      {
+       "fieldId": "69cf81dba97171379dbdd0b8",
+       "fieldLabel": "Brands",
+       "valueId": "default",
+       "valueLabel": "SAP IT Business Systeme"
+      },
+      {
+       "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+       "fieldLabel": "Global Job Profile",
+       "valueId": "1199021703",
+       "valueLabel": "Associate Business Process Consultant"
+      },
+      {
+       "fieldId": "COUNTRY",
+       "fieldLabel": "Country/Region",
+       "valueId": "de",
+       "valueLabel": "Germany"
+      },
+      {
+       "fieldId": "6a9ac0c6a79e1f0392703755",
+       "fieldLabel": "Personnel Area/Subarea",
+       "valueId": "3267",
+       "valueLabel": "Ratingen"
+      },
+      {
+       "fieldId": "6a9ac0bf9489476060d006af",
+       "fieldLabel": "Functional Area",
+       "valueId": "1198958655",
+       "valueLabel": "Services"
+      },
+      {
+       "fieldId": "6a9ac0be781ff3e3ea508594",
+       "fieldLabel": "Requisition Status",
+       "valueId": "1878080",
+       "valueLabel": "Open"
+      },
+      {
+       "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+       "fieldLabel": "Job Family",
+       "valueId": "1198955656",
+       "valueLabel": "Business Processes Consulting"
+      },
+      {
+       "fieldId": "6a9abcd6f0e724a80332af6d",
+       "fieldLabel": "Planning Employment Type",
+       "valueId": "3103",
+       "valueLabel": "Regular Full Time"
+      },
+      {
+       "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+       "fieldLabel": "Career Level",
+       "valueId": "5661",
+       "valueLabel": "Associate (T1)"
+      },
+      {
+       "fieldId": "6a9ac0ccab750eaad7fabd8c",
+       "fieldLabel": "Grade Level",
+       "valueId": "1198577401",
+       "valueLabel": "Level 2"
+      },
+      {
+       "fieldId": "6a9ac0c3e2d1d37a88c78add",
+       "fieldLabel": "Company",
+       "valueId": "1198546906",
+       "valueLabel": "SAP Deutschland SE &Co.KG"
+      },
+      {
+       "fieldId": "6a9ac0c9e697abe36b3967ff",
+       "fieldLabel": "Department/Team",
+       "valueId": "1199021968",
+       "valueLabel": "Manufacturing & High Tech 3"
+      }
+     ],
+     "visibility": "PUBLIC",
+     "ref": "https://api.smartrecruiters.com/v1/companies/SAPITBusinessSysteme/postings/744000168223728",
+     "language": {
+      "code": "en",
+      "label": "English",
+      "labelNative": "English (US)"
+     }
+    }
+   ]
+  }
+ ],
+ "details": {
+  "744000168250052": {
+   "id": "744000168250052",
+   "name": "Copy of Business Process Consultant - SAP Cloud ERP (f/m/d) – Business AI",
+   "uuid": "6070c21d-bea6-4adb-8043-03ba12f3fd76",
+   "jobId": "7420cd12-ca67-4948-ac21-f949cebe3098",
+   "jobAdId": "7150ccc0-a21f-4084-b514-a25774dd89f6",
+   "defaultJobAd": false,
+   "refNumber": "REF7754A",
+   "company": {
+    "name": "SAP IT Business Systeme",
+    "identifier": "SAPITBusinessSysteme"
+   },
+   "location": {
+    "city": "Garching, Munich",
+    "country": "de",
+    "address": "Friedrich-Ludwig-Bauer-Straße 5",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Garching, Munich, , Germany"
+   },
+   "customField": [
+    {
+     "fieldId": "6accb6314aaa18f9b07f9339",
+     "fieldLabel": "Hiring Type",
+     "valueId": "4983",
+     "valueLabel": "Both internal & external"
+    },
+    {
+     "fieldId": "6a9ac0cdf0e724a80332af6e",
+     "fieldLabel": "Global Grade",
+     "valueId": "281",
+     "valueLabel": "P1-23"
+    },
+    {
+     "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+     "fieldLabel": "Global Job ID",
+     "valueId": "1199017659",
+     "valueLabel": "Business Processes Consultant"
+    },
+    {
+     "fieldId": "6a9ac0c842e9ba76e8595a6f",
+     "fieldLabel": "Business Level 1-a",
+     "valueId": "1761412489",
+     "valueLabel": "Customer Engagement & Adoption"
+    },
+    {
+     "fieldId": "6a9ac0c7653c03846d2870bc",
+     "fieldLabel": "Board Area",
+     "valueId": "1537762649",
+     "valueLabel": "Customer Services & Delivery"
+    },
+    {
+     "fieldId": "69cf81dba97171379dbdd0b8",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "SAP IT Business Systeme"
+    },
+    {
+     "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+     "fieldLabel": "Global Job Profile",
+     "valueId": "1199021704",
+     "valueLabel": "Business Process Consultant"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "de",
+     "valueLabel": "Germany"
+    },
+    {
+     "fieldId": "6a9ac0c6a79e1f0392703755",
+     "fieldLabel": "Personnel Area/Subarea",
+     "valueId": "3282",
+     "valueLabel": "Garching, Munich"
+    },
+    {
+     "fieldId": "6a9ac0bf9489476060d006af",
+     "fieldLabel": "Functional Area",
+     "valueId": "1198958655",
+     "valueLabel": "Services"
+    },
+    {
+     "fieldId": "6a9ac0be781ff3e3ea508594",
+     "fieldLabel": "Requisition Status",
+     "valueId": "1878080",
+     "valueLabel": "Open"
+    },
+    {
+     "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+     "fieldLabel": "Job Family",
+     "valueId": "1198955656",
+     "valueLabel": "Business Processes Consulting"
+    },
+    {
+     "fieldId": "6a9abcd6f0e724a80332af6d",
+     "fieldLabel": "Planning Employment Type",
+     "valueId": "3103",
+     "valueLabel": "Regular Full Time"
+    },
+    {
+     "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+     "fieldLabel": "Career Level",
+     "valueId": "5662",
+     "valueLabel": "Specialist (T2)"
+    },
+    {
+     "fieldId": "6a9ac0ccab750eaad7fabd8c",
+     "fieldLabel": "Grade Level",
+     "valueId": "1198577403",
+     "valueLabel": "Level 1"
+    },
+    {
+     "fieldId": "6a9ac0c3e2d1d37a88c78add",
+     "fieldLabel": "Company",
+     "valueId": "1198546906",
+     "valueLabel": "SAP Deutschland SE &Co.KG"
+    },
+    {
+     "fieldId": "6a9ac0c9e697abe36b3967ff",
+     "fieldLabel": "Department/Team",
+     "valueId": "1199373978",
+     "valueLabel": "S/4H_MEE_3"
+    }
+   ],
+   "releasedDate": "2026-12-21T14:50:50.221Z",
+   "creator": {
+    "name": "",
+    "avatarUrl": ""
+   },
+   "postingUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168250052-copy-of-business-process-consultant-sap-cloud-erp-f-m-d-business-ai",
+   "applyUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168250052-copy-of-business-process-consultant-sap-cloud-erp-f-m-d-business-ai?oga=true",
+   "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/SAPITBusinessSysteme/publication/6070c21d-bea6-4adb-8043-03ba12f3fd76?dcr_ci=SAPITBusinessSysteme",
+   "jobAd": {
+    "sections": {
+     "companyDescription": {
+      "title": "Company Description",
+      "text": ""
+     },
+     "jobDescription": {
+      "title": "Job Description",
+      "text": "<p><strong>What you'll bring</strong></p><p>You are a consultant with implementation experience in SAP Cloud ERP and a clear focus on business process automation and AI-driven transformation.</p><ul><li>A degree in information technology, business informatics, or engineering forms the foundation. At least three years of SAP consulting experience with development-related work, ideally including han"
+     },
+     "qualifications": {
+      "title": "Qualifications",
+      "text": ""
+     },
+     "additionalInformation": {
+      "title": "Additional Information",
+      "text": "<div sr-tagline=\"\"></div><p>About SAP<br>\nWith a global network of customers, partners, employees, and thought leaders, SAP helps the world run better and improves people’s lives.<br>\nAs a leader in enterprise applications and business AI, SAP stands at the nexus of business and technology. For over 50 years, organizations have trusted SAP to bring out their best by uniting business-critical opera"
+     }
+    }
+   },
+   "active": true,
+   "visibility": "PUBLIC",
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   },
+   "experienceLevel": {
+    "id": "associate",
+    "label": "Associate"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  "744000168239449": {
+   "id": "744000168239449",
+   "name": "Working Student (w/m/d) - SAP HANA Cloud Infrastructure  ",
+   "uuid": "1bf2fdb6-e1b5-4a89-b485-06428e8c0148",
+   "jobId": "2068926a-539f-4c9e-8ea2-a182acc5f9f9",
+   "jobAdId": "9139ea08-7207-421f-b900-5c5d5992b080",
+   "defaultJobAd": false,
+   "refNumber": "REF4345Z",
+   "company": {
+    "name": "SAP IT Business Systeme",
+    "identifier": "SAPITBusinessSysteme"
+   },
+   "location": {
+    "city": "Berlin",
+    "country": "de",
+    "address": "TBD",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Berlin, , Germany"
+   },
+   "customField": [
+    {
+     "fieldId": "6accb6314aaa18f9b07f9339",
+     "fieldLabel": "Hiring Type",
+     "valueId": "4983",
+     "valueLabel": "Both internal & external"
+    },
+    {
+     "fieldId": "6a9ac0cdf0e724a80332af6e",
+     "fieldLabel": "Global Grade",
+     "valueId": "347",
+     "valueLabel": "XX-00"
+    },
+    {
+     "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+     "fieldLabel": "Global Job ID",
+     "valueId": "1198967950",
+     "valueLabel": "Temporary hourly paid"
+    },
+    {
+     "fieldId": "6a9ac0c842e9ba76e8595a6f",
+     "fieldLabel": "Business Level 1-a",
+     "valueId": "1521117581",
+     "valueLabel": "SAP Business AI Platform & CTO"
+    },
+    {
+     "fieldId": "6a9ac0c7653c03846d2870bc",
+     "fieldLabel": "Board Area",
+     "valueId": "1239508669",
+     "valueLabel": "Product & Engineering"
+    },
+    {
+     "fieldId": "69cf81dba97171379dbdd0b8",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "SAP IT Business Systeme"
+    },
+    {
+     "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+     "fieldLabel": "Global Job Profile",
+     "valueId": "1199020219",
+     "valueLabel": "Temporary hourly paid"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "de",
+     "valueLabel": "Germany"
+    },
+    {
+     "fieldId": "6a9ac0c6a79e1f0392703755",
+     "fieldLabel": "Personnel Area/Subarea",
+     "valueId": "4581",
+     "valueLabel": "Berlin"
+    },
+    {
+     "fieldId": "6a9ac0bf9489476060d006af",
+     "fieldLabel": "Functional Area",
+     "valueId": "1198953160",
+     "valueLabel": "* Non Headcount Relevant Jobs"
+    },
+    {
+     "fieldId": "6a9ac0be781ff3e3ea508594",
+     "fieldLabel": "Requisition Status",
+     "valueId": "1878080",
+     "valueLabel": "Open"
+    },
+    {
+     "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+     "fieldLabel": "Job Family",
+     "valueId": "1199015657",
+     "valueLabel": "Non Headcount Relevant Jobs"
+    },
+    {
+     "fieldId": "6a9abcd6f0e724a80332af6d",
+     "fieldLabel": "Planning Employment Type",
+     "valueId": "3102",
+     "valueLabel": "Limited Part Time"
+    },
+    {
+     "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+     "fieldLabel": "Career Level",
+     "valueId": "35497",
+     "valueLabel": "Not Applicable (NA)"
+    },
+    {
+     "fieldId": "6a9ac0ccab750eaad7fabd8c",
+     "fieldLabel": "Grade Level",
+     "valueId": "1198577541",
+     "valueLabel": "Non HC-relevant"
+    },
+    {
+     "fieldId": "6a9ac0c3e2d1d37a88c78add",
+     "fieldLabel": "Company",
+     "valueId": "1198546889",
+     "valueLabel": "SAP SE"
+    },
+    {
+     "fieldId": "6a9ac0c9e697abe36b3967ff",
+     "fieldLabel": "Department/Team",
+     "valueId": "1262623144",
+     "valueLabel": "H&P DCE Infrastructure Platform 2"
+    }
+   ],
+   "releasedDate": "2026-12-21T14:06:38.738Z",
+   "creator": {
+    "name": "",
+    "avatarUrl": ""
+   },
+   "postingUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168239449-working-student-w-m-d-sap-hana-cloud-infrastructure-",
+   "applyUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168239449-working-student-w-m-d-sap-hana-cloud-infrastructure-?oga=true",
+   "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/SAPITBusinessSysteme/publication/1bf2fdb6-e1b5-4a89-b485-06428e8c0148?dcr_ci=SAPITBusinessSysteme",
+   "jobAd": {
+    "sections": {
+     "companyDescription": {
+      "title": "Company Description",
+      "text": ""
+     },
+     "jobDescription": {
+      "title": "Job Description",
+      "text": "<p><strong>What you bring</strong></p><p>Don't worry if you don't check every box - we'll teach you what you need to know!</p><ul><li>Currently enrolled at a university or university of applied sciences in computer science, information systems, or a related field</li><li>Basic programming knowledge - preferably Python or Go</li><li>Basic understanding of cloud platforms (AWS, Azure, or GCP) - if y"
+     },
+     "qualifications": {
+      "title": "Qualifications",
+      "text": ""
+     },
+     "additionalInformation": {
+      "title": "Additional Information",
+      "text": "<div sr-tagline=\"\"></div><p>About SAP<br>\nWith a global network of customers, partners, employees, and thought leaders, SAP helps the world run better and improves people’s lives.<br>\nAs a leader in enterprise applications and business AI, SAP stands at the nexus of business and technology. For over 50 years, organizations have trusted SAP to bring out their best by uniting business-critical opera"
+     }
+    }
+   },
+   "active": true,
+   "visibility": "PUBLIC",
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "function": {
+    "id": "information_technology",
+    "label": "Information Technology"
+   },
+   "experienceLevel": {
+    "id": "associate",
+    "label": "Associate"
+   },
+   "typeOfEmployment": {
+    "id": "part-time",
+    "label": "Part-time"
+   },
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  },
+  "744000168223728": {
+   "id": "744000168223728",
+   "name": "Associate Business Process Consultant (f/m/d) Supply Chain Planning",
+   "uuid": "6a7ffaae-14ac-4ed3-93f0-c8852741f552",
+   "jobId": "d6630ed1-5ca9-4f63-86be-ed372f0e1954",
+   "jobAdId": "3f8ede01-6fc1-4d08-91d0-de172e69893e",
+   "defaultJobAd": false,
+   "refNumber": "REF8706L",
+   "company": {
+    "name": "SAP IT Business Systeme",
+    "identifier": "SAPITBusinessSysteme"
+   },
+   "location": {
+    "city": "Dresden",
+    "country": "de",
+    "address": "Postplatz 1",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Dresden, , Germany"
+   },
+   "customField": [
+    {
+     "fieldId": "6accb6314aaa18f9b07f9339",
+     "fieldLabel": "Hiring Type",
+     "valueId": "4983",
+     "valueLabel": "Both internal & external"
+    },
+    {
+     "fieldId": "6a9ac0cdf0e724a80332af6e",
+     "fieldLabel": "Global Grade",
+     "valueId": "278",
+     "valueLabel": "P1-21"
+    },
+    {
+     "fieldId": "6a9ac0c1f8267f5d9bb9e690",
+     "fieldLabel": "Global Job ID",
+     "valueId": "1198955176",
+     "valueLabel": "Business Processes Associate Consultant"
+    },
+    {
+     "fieldId": "6a9ac0c842e9ba76e8595a6f",
+     "fieldLabel": "Business Level 1-a",
+     "valueId": "1761412489",
+     "valueLabel": "Customer Engagement & Adoption"
+    },
+    {
+     "fieldId": "6a9ac0c7653c03846d2870bc",
+     "fieldLabel": "Board Area",
+     "valueId": "1537762649",
+     "valueLabel": "Customer Services & Delivery"
+    },
+    {
+     "fieldId": "69cf81dba97171379dbdd0b8",
+     "fieldLabel": "Brands",
+     "valueId": "default",
+     "valueLabel": "SAP IT Business Systeme"
+    },
+    {
+     "fieldId": "6a9ac0c25f8424f0ebbf94e8",
+     "fieldLabel": "Global Job Profile",
+     "valueId": "1199021703",
+     "valueLabel": "Associate Business Process Consultant"
+    },
+    {
+     "fieldId": "COUNTRY",
+     "fieldLabel": "Country/Region",
+     "valueId": "de",
+     "valueLabel": "Germany"
+    },
+    {
+     "fieldId": "6a9ac0c6a79e1f0392703755",
+     "fieldLabel": "Personnel Area/Subarea",
+     "valueId": "3267",
+     "valueLabel": "Ratingen"
+    },
+    {
+     "fieldId": "6a9ac0bf9489476060d006af",
+     "fieldLabel": "Functional Area",
+     "valueId": "1198958655",
+     "valueLabel": "Services"
+    },
+    {
+     "fieldId": "6a9ac0be781ff3e3ea508594",
+     "fieldLabel": "Requisition Status",
+     "valueId": "1878080",
+     "valueLabel": "Open"
+    },
+    {
+     "fieldId": "6a9ac0c02a8f1452bc59ffe4",
+     "fieldLabel": "Job Family",
+     "valueId": "1198955656",
+     "valueLabel": "Business Processes Consulting"
+    },
+    {
+     "fieldId": "6a9abcd6f0e724a80332af6d",
+     "fieldLabel": "Planning Employment Type",
+     "valueId": "3103",
+     "valueLabel": "Regular Full Time"
+    },
+    {
+     "fieldId": "6a9ac0cfe99c8b423fc9e1bd",
+     "fieldLabel": "Career Level",
+     "valueId": "5661",
+     "valueLabel": "Associate (T1)"
+    },
+    {
+     "fieldId": "6a9ac0ccab750eaad7fabd8c",
+     "fieldLabel": "Grade Level",
+     "valueId": "1198577401",
+     "valueLabel": "Level 2"
+    },
+    {
+     "fieldId": "6a9ac0c3e2d1d37a88c78add",
+     "fieldLabel": "Company",
+     "valueId": "1198546906",
+     "valueLabel": "SAP Deutschland SE &Co.KG"
+    },
+    {
+     "fieldId": "6a9ac0c9e697abe36b3967ff",
+     "fieldLabel": "Department/Team",
+     "valueId": "1199021968",
+     "valueLabel": "Manufacturing & High Tech 3"
+    }
+   ],
+   "releasedDate": "2026-12-21T12:46:17.365Z",
+   "creator": {
+    "name": "",
+    "avatarUrl": ""
+   },
+   "postingUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168223728-associate-business-process-consultant-f-m-d-supply-chain-planning",
+   "applyUrl": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/744000168223728-associate-business-process-consultant-f-m-d-supply-chain-planning?oga=true",
+   "referralUrl": "https://jobs.smartrecruiters.com/external-referrals/company/SAPITBusinessSysteme/publication/6a7ffaae-14ac-4ed3-93f0-c8852741f552?dcr_ci=SAPITBusinessSysteme",
+   "jobAd": {
+    "sections": {
+     "companyDescription": {
+      "title": "Company Description",
+      "text": ""
+     },
+     "jobDescription": {
+      "title": "Job Description",
+      "text": "<p><strong>What you'll bring</strong></p><p>You are at the start of your consulting career and bring a structured approach to analysing and documenting business processes. A background in a relevant field and a genuine interest in supply chain or planning topics will set you up well.</p><ul><li>A degree in Business Information Systems, Industrial Engineering, Supply Chain Management, Engineering, "
+     },
+     "qualifications": {
+      "title": "Qualifications",
+      "text": ""
+     },
+     "additionalInformation": {
+      "title": "Additional Information",
+      "text": "<div sr-tagline=\"\"></div><p>About SAP<br>\nWith a global network of customers, partners, employees, and thought leaders, SAP helps the world run better and improves people’s lives.<br>\nAs a leader in enterprise applications and business AI, SAP stands at the nexus of business and technology. For over 50 years, organizations have trusted SAP to bring out their best by uniting business-critical opera"
+     }
+    }
+   },
+   "active": true,
+   "visibility": "PUBLIC",
+   "industry": {
+    "id": "it_and_services",
+    "label": "Information Technology And Services"
+   },
+   "function": {
+    "id": "consulting",
+    "label": "Consulting"
+   },
+   "experienceLevel": {
+    "id": "entry_level",
+    "label": "Entry Level"
+   },
+   "typeOfEmployment": {
+    "id": "permanent",
+    "label": "Full-time"
+   },
+   "language": {
+    "code": "en",
+    "label": "English",
+    "labelNative": "English (US)"
+   }
+  }
+ }
+}

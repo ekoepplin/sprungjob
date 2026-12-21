@@ -4,13 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "dlt[gs,parquet]>=1.33.0",
+    "pyyaml>=6",  # careers/sources.yml (#159); also parses the dbt sources yml in tests
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "duckdb==2.0.1",  # transformations/testdata/check_fixture.py (fixture acceptance check, #45)
-    "pyyaml>=6",      # ditto: parses the sources yml
 ]
 
 [tool.pytest.ini_options]

@@ -1,0 +1,159 @@
+# Data contract for the raw layer of the careers pipeline (data/careers, #159), ODCS v3.
+# Columns and types mirror data/careers/pipeline.py COLUMNS + dlt's columns; data/tests/test_careers.py
+# checks the loaded parquet against this file. Payload contract per ATS (required fields; a broken one
+# sets source_runs.status = schema_drift and loads nothing for that source):
+#   smartrecruiters: id, name, location.country, releasedDate, jobAd.sections
+#   rss_j2w:         referencenumber, title, country, date, url
+# The fixture server is filled when the dbt sources for careers_raw land (#159 step 4).
+apiVersion: v3.1.0
+kind: DataContract
+id: careers_raw
+name: Careers raw layer
+version: 0.1.0
+status: draft
+description:
+  purpose: "Append-only snapshots of employer career sources: one row per posting per run, plus the run log per source."
+team:
+  name: sprungjob
+  members:
+    - username: "@ekoepplin"
+      role: owner
+servers:
+  - server: fixture
+    type: local
+    format: parquet
+    path: transformations/testdata/raw/careers_raw/{model}/dt=*/*.parquet
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: d
+    description: "One run per UTC day."
+schema:
+  - name: postings
+    physicalType: table
+    properties:
+      - name: source_id
+        logicalType: string
+        physicalType: string
+        description: "Registry id of the source (careers/sources.yml)."
+        required: true
+      - name: company
+        logicalType: string
+        physicalType: string
+        description: "Company name from the registry."
+      - name: ats
+        logicalType: string
+        physicalType: string
+        description: "Adapter / ATS type: smartrecruiters | rss_j2w."
+      - name: native_id
+        logicalType: string
+        physicalType: string
+        description: "The posting's id at the source (SmartRecruiters id, J2W referencenumber)."
+        required: true
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        description: "Run that fetched the posting."
+        required: true
+      - name: fetched_at
+        logicalType: timestamp
+        description: "When the source was fetched (UTC)."
+      - name: payload
+        logicalType: string
+        physicalType: string
+        description: "The posting as the source sent it, JSON with sorted keys. Payload contract per ATS: see description. May contain personal data (recruiter names, contact e-mails or phone numbers in description text); masking is a later iteration."
+      - name: payload_hash
+        logicalType: string
+        physicalType: string
+        description: "sha256 of payload."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
+  - name: source_runs
+    physicalType: table
+    properties:
+      - name: source_id
+        logicalType: string
+        physicalType: string
+        description: "Registry id of the source."
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: started_at
+        logicalType: timestamp
+      - name: finished_at
+        logicalType: timestamp
+      - name: ats
+        logicalType: string
+        physicalType: string
+      - name: params
+        logicalType: string
+        physicalType: string
+        description: "Registry params used, JSON (e.g. the country filter)."
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "ok | blocked (HTTP 403/429) | schema_drift (payload contract broken) | failed."
+      - name: fetched
+        logicalType: integer
+        physicalType: int64
+        description: "Postings loaded for this source in this run."
+      - name: reported_total
+        logicalType: integer
+        physicalType: int64
+        description: "Total the source reported; null when it failed."
+      - name: complete
+        logicalType: boolean
+        physicalType: boolean
+        description: "status ok and fetched = reported_total. Only complete snapshots may be used to infer closed postings."
+      - name: error
+        logicalType: string
+        physicalType: string
+        description: "Error message when status is not ok."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
+  - name: runs
+    physicalType: table
+    properties:
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        required: true
+      - name: started_at
+        logicalType: timestamp
+      - name: sources_ok
+        logicalType: integer
+        physicalType: int64
+      - name: sources_failed
+        logicalType: integer
+        physicalType: int64
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "complete (all sources ok) | partial."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
