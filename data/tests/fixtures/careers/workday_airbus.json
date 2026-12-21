@@ -1,0 +1,219 @@
+{
+ "facets_answer": {
+  "total": 2000,
+  "jobPostings": [
+   {
+    "title": "Purchasing Assistant - German Speaker",
+    "externalPath": "/job/Lisbon-Airbus-Portugal/Purchasing-Assistant---German-Speaker_JR10468103",
+    "locationsText": "Lisbon (Airbus Portugal)",
+    "postedOn": "Posted Today",
+    "bulletFields": [
+     "JR10468103"
+    ]
+   }
+  ],
+  "facets": [
+   {
+    "facetParameter": "locationMainGroup",
+    "values": [
+     {
+      "facetParameter": "locationCountry",
+      "descriptor": "Country",
+      "values": [
+       {
+        "descriptor": "France",
+        "id": "54c5b6971ffb4bf0b116fe7651ec789a",
+        "count": 692
+       },
+       {
+        "descriptor": "Germany",
+        "id": "dcc5b7608d8644b3a93716604e78e995",
+        "count": 476
+       }
+      ]
+     },
+     {
+      "facetParameter": "locations",
+      "descriptor": "Locations",
+      "values": [
+       {
+        "descriptor": "Albacete",
+        "id": "f5811cef9cb501878cea99694c0a5d46",
+        "count": 75
+       },
+       {
+        "descriptor": "Amsterdam Area",
+        "id": "f5811cef9cb501ed08ab7e694c0af945",
+        "count": 3
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "list_page": {
+  "total": 3,
+  "jobPostings": [
+   {
+    "title": "CYBER SECURITY GRC SENIOR CONSULTANT (D/F/M)",
+    "externalPath": "/job/Mnchen-Area/CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "locationsText": "2 Locations",
+    "postedOn": "Posted 30+ Days Ago",
+    "bulletFields": [
+     "JR10414504"
+    ]
+   },
+   {
+    "title": "Zerspanungsmechaniker / CNC-Anlagenbediener (all genders)",
+    "externalPath": "/job/Calden-AH-Technik/Zerspanungsmechaniker--all-genders-_JR10294947-1",
+    "locationsText": "Calden (AH Technik)",
+    "postedOn": "Posted 30+ Days Ago",
+    "bulletFields": [
+     "JR10294947"
+    ]
+   },
+   {
+    "title": "Werkzeugvoreinsteller (all genders)",
+    "externalPath": "/job/Calden-AH-Technik/Werkzeugvoreinsteller--all-genders-_JR10410813",
+    "locationsText": "Calden (AH Technik)",
+    "postedOn": "Posted 30+ Days Ago",
+    "bulletFields": [
+     "JR10410813"
+    ]
+   }
+  ],
+  "facets": []
+ },
+ "details": {
+  "/job/Mnchen-Area/CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504": {
+   "jobPostingInfo": {
+    "id": "fixture-0",
+    "title": "CYBER SECURITY GRC SENIOR CONSULTANT (D/F/M)",
+    "jobDescription": "<p style=\"text-align:left\"><span><b><b>Job Description:</b></b></span></p><ul><li><p>Conduct regular information security risk assessments using qualitative and/or quantitative methods, develop security strategies in collaboration with internal teams and stakeholders and propose corrective measures  for medium to big consulting projects</p></li><li><p>Develop and implement security policies and pr",
+    "location": "München Area",
+    "additionalLocations": [
+     "Hamburg Area"
+    ],
+    "postedOn": "Posted 30+ Days Ago",
+    "startDate": "2026-05-19",
+    "timeType": "Full time",
+    "jobReqId": "JR10414504",
+    "jobPostingId": "CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "jobPostingSiteId": "Airbus",
+    "country": {
+     "descriptor": "Germany",
+     "id": "dcc5b7608d8644b3a93716604e78e995"
+    },
+    "logoImage": {
+     "src": "/wday/cxs/ag/Airbus/sidebarimage/14fdbb596049100146b2e6b25ef50000",
+     "alt": "airbus"
+    },
+    "canApply": true,
+    "posted": true,
+    "includeResumeParsing": true,
+    "jobRequisitionLocation": {
+     "descriptor": "Taufkirchen / Ottobrunn",
+     "country": {
+      "descriptor": "Germany",
+      "id": "dcc5b7608d8644b3a93716604e78e995",
+      "alpha2Code": "DE"
+     }
+    },
+    "externalUrl": "https://ag.wd3.myworkdayjobs.com/Airbus/job/Mnchen-Area/CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "questionnaireId": "3c569eff36b11000b7943486a4890000"
+   },
+   "hiringOrganization": {
+    "name": "4305 Airbus Protect GmbH",
+    "url": ""
+   },
+   "userAuthenticated": false
+  },
+  "/job/Calden-AH-Technik/Zerspanungsmechaniker--all-genders-_JR10294947-1": {
+   "jobPostingInfo": {
+    "id": "fixture-1",
+    "title": "Zerspanungsmechaniker / CNC-Anlagenbediener (all genders)",
+    "jobDescription": "<p style=\"text-align:left\"><span><b><b>Job Description:</b></b></span></p><ul><li><p>Conduct regular information security risk assessments using qualitative and/or quantitative methods, develop security strategies in collaboration with internal teams and stakeholders and propose corrective measures  for medium to big consulting projects</p></li><li><p>Develop and implement security policies and pr",
+    "location": "München Area",
+    "additionalLocations": [
+     "Hamburg Area"
+    ],
+    "postedOn": "Posted 30+ Days Ago",
+    "startDate": "2026-05-19",
+    "timeType": "Full time",
+    "jobReqId": "JR10294947",
+    "jobPostingId": "CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "jobPostingSiteId": "Airbus",
+    "country": {
+     "descriptor": "Germany",
+     "id": "dcc5b7608d8644b3a93716604e78e995"
+    },
+    "logoImage": {
+     "src": "/wday/cxs/ag/Airbus/sidebarimage/14fdbb596049100146b2e6b25ef50000",
+     "alt": "airbus"
+    },
+    "canApply": true,
+    "posted": true,
+    "includeResumeParsing": true,
+    "jobRequisitionLocation": {
+     "descriptor": "Taufkirchen / Ottobrunn",
+     "country": {
+      "descriptor": "Germany",
+      "id": "dcc5b7608d8644b3a93716604e78e995",
+      "alpha2Code": "DE"
+     }
+    },
+    "externalUrl": "https://ag.wd3.myworkdayjobs.com/Airbus/job/Mnchen-Area/CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "questionnaireId": "3c569eff36b11000b7943486a4890000"
+   },
+   "hiringOrganization": {
+    "name": "4305 Airbus Protect GmbH",
+    "url": ""
+   },
+   "userAuthenticated": false
+  },
+  "/job/Calden-AH-Technik/Werkzeugvoreinsteller--all-genders-_JR10410813": {
+   "jobPostingInfo": {
+    "id": "fixture-2",
+    "title": "Werkzeugvoreinsteller (all genders)",
+    "jobDescription": "<p style=\"text-align:left\"><span><b><b>Job Description:</b></b></span></p><ul><li><p>Conduct regular information security risk assessments using qualitative and/or quantitative methods, develop security strategies in collaboration with internal teams and stakeholders and propose corrective measures  for medium to big consulting projects</p></li><li><p>Develop and implement security policies and pr",
+    "location": "München Area",
+    "additionalLocations": [
+     "Hamburg Area"
+    ],
+    "postedOn": "Posted 30+ Days Ago",
+    "startDate": "2026-05-19",
+    "timeType": "Full time",
+    "jobReqId": "JR10410813",
+    "jobPostingId": "CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "jobPostingSiteId": "Airbus",
+    "country": {
+     "descriptor": "Germany",
+     "id": "dcc5b7608d8644b3a93716604e78e995"
+    },
+    "logoImage": {
+     "src": "/wday/cxs/ag/Airbus/sidebarimage/14fdbb596049100146b2e6b25ef50000",
+     "alt": "airbus"
+    },
+    "canApply": true,
+    "posted": true,
+    "includeResumeParsing": true,
+    "jobRequisitionLocation": {
+     "descriptor": "Taufkirchen / Ottobrunn",
+     "country": {
+      "descriptor": "Germany",
+      "id": "dcc5b7608d8644b3a93716604e78e995",
+      "alpha2Code": "DE"
+     }
+    },
+    "externalUrl": "https://ag.wd3.myworkdayjobs.com/Airbus/job/Mnchen-Area/CYBER-SECURITY-GRC-SENIOR-CONSULTANT--D-F-M-_JR10414504",
+    "questionnaireId": "3c569eff36b11000b7943486a4890000"
+   },
+   "hiringOrganization": {
+    "name": "4305 Airbus Protect GmbH",
+    "url": ""
+   },
+   "userAuthenticated": false
+  }
+ }
+}
