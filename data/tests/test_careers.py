@@ -6,7 +6,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 
-from careers.adapters import SchemaDrift, rss_j2w, smartrecruiters
+from careers.adapters import SchemaDrift, rss_j2w, smartrecruiters, workday
 from careers.http import Blocked
 from careers.pipeline import filesystem_destination, run_careers
 from careers.registry import RegistryError, Source, load_sources
@@ -16,6 +16,8 @@ SR = json.loads((FIXTURES / "smartrecruiters_sap.json").read_text())
 RSS = (FIXTURES / "rss_j2w_adidas.xml").read_bytes()
 SR_BASE = "https://api.smartrecruiters.com/v1/companies/SAPITBusinessSysteme/postings"
 RSS_URL = "https://careers.adidas-group.com/jobs/feed.xml"
+WD = json.loads((FIXTURES / "workday_airbus.json").read_text())
+WD_BASE = "https://ag.wd3.myworkdayjobs.com/wday/cxs/ag/Airbus"
 
 
 class FakeHttp:
@@ -37,11 +39,28 @@ class FakeHttp:
             return (200, {}, json.dumps(detail).encode()) if detail else (404, {}, b"")
         if url == RSS_URL:
             return 200, {}, RSS
+        if url.startswith(WD_BASE + "/job/"):
+            detail = WD["details"].get(url[len(WD_BASE):])
+            return (200, {}, json.dumps(detail).encode()) if detail else (404, {}, b"")
+        return 404, {}, b""
+
+    def post_json(self, url, body):
+        self.calls.append((url, dict(body)))
+        if url in self.overrides:
+            status, raw = self.overrides[url]
+            return status, {}, raw
+        if url == WD_BASE + "/jobs":
+            if not body["appliedFacets"]:
+                return 200, {}, json.dumps(WD["facets_answer"]).encode()
+            return 200, {}, json.dumps(WD["list_page"] if body["offset"] == 0 else
+                                       {"total": 0, "jobPostings": [], "facets": []}).encode()
         return 404, {}, b""
 
 
 SAP = Source("sap", "SAP", "smartrecruiters", {"company_id": "SAPITBusinessSysteme", "country": "de"})
 ADIDAS = Source("adidas", "adidas", "rss_j2w", {"url": RSS_URL})
+AIRBUS = Source("airbus", "Airbus", "workday",
+                {"host": "ag.wd3.myworkdayjobs.com", "tenant": "ag", "site": "Airbus", "country": "Germany"})
 
 
 # --- adapters -------------------------------------------------------------------------------------------------
@@ -85,6 +104,29 @@ def test_rss_feed():
 def test_rss_not_a_feed_is_schema_drift():
     with pytest.raises(SchemaDrift):
         rss_j2w.fetch(FakeHttp({RSS_URL: (200, b"<html><body>maintenance</body></html>")}), ADIDAS.params)
+
+
+def test_workday_resolves_nested_country_facet_and_fetches_details():
+    http = FakeHttp()
+    fetched = workday.fetch(http, AIRBUS.params)
+    assert fetched.reported_total == 3 and len(fetched.postings) == 3
+    lists = [b for u, b in http.calls if u == WD_BASE + "/jobs"]
+    germany = next(v["id"] for g in WD["facets_answer"]["facets"][0]["values"] if g.get("facetParameter") ==
+                   "locationCountry" for v in g["values"] if v["descriptor"] == "Germany")
+    assert lists[1]["appliedFacets"] == {"locationCountry": [germany]} and lists[1]["limit"] == 20
+    native_id, payload = fetched.postings[0]
+    assert native_id == payload["jobPostingInfo"]["id"] and payload["externalPath"].startswith("/job/")
+
+
+def test_workday_unknown_country_is_schema_drift():
+    with pytest.raises(SchemaDrift, match="Atlantis"):
+        workday.fetch(FakeHttp(), {**AIRBUS.params, "country": "Atlantis"})
+
+
+def test_workday_detail_rate_limit_blocks():
+    first = next(iter(WD["details"]))
+    with pytest.raises(Blocked):
+        workday.fetch(FakeHttp({WD_BASE + first: (429, b"")}), AIRBUS.params)
 
 
 # --- registry -------------------------------------------------------------------------------------------------

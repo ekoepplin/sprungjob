@@ -10,3 +10,13 @@
   ats: rss_j2w
   params: {url: "https://careers.adidas-group.com/jobs/feed.xml"}
   enabled: true
+- id: airbus
+  company: Airbus
+  ats: workday
+  params: {host: ag.wd3.myworkdayjobs.com, tenant: ag, site: Airbus, country: Germany}
+  enabled: true
+- id: heidelberg_materials
+  company: Heidelberg Materials
+  ats: workday
+  params: {host: heidelbergmaterials.wd3.myworkdayjobs.com, tenant: heidelbergmaterials, site: Global_HM_Career_Site, country: Germany}
+  enabled: true

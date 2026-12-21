@@ -40,5 +40,5 @@ def check_required(payloads: Iterable[Mapping[str, Any]], required: Iterable[str
 
 
 def adapters() -> dict[str, Callable[[Http, Mapping[str, Any]], Fetched]]:
-    from . import rss_j2w, smartrecruiters
-    return {"smartrecruiters": smartrecruiters.fetch, "rss_j2w": rss_j2w.fetch}
+    from . import rss_j2w, smartrecruiters, workday
+    return {"smartrecruiters": smartrecruiters.fetch, "rss_j2w": rss_j2w.fetch, "workday": workday.fetch}
