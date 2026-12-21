@@ -12,7 +12,9 @@ identified in the data contract, masking is a later iteration). Progress is the 
 A block (ApiBlocked) loads what was fetched, writes `detail_progress.status = aborted`, and raises RunAborted.
 
 A Job is fetched once: every refnr with an `ok` or `http_404` row is skipped, in later runs and within the run
-(the Delta Jobs are also in the backfill Cells). Other statuses (5xx) are retried by a later run. `daily_cap`
+(the Delta Jobs are also in the backfill Cells). Other statuses (5xx) are retried by a later run, and so is a
+Job whose request got no response at all (no row; the client retries first, and gives up like a block when BA
+stops answering). `daily_cap`
 limits the detail requests per UTC day across all runs, so the BA load doesn't depend on how many schedule
 slots GitHub actually fires.
 """
@@ -24,7 +26,7 @@ from typing import Any
 
 import dlt
 
-from .api import ApiBlocked
+from .api import ApiBlocked, NoResponse
 from .catalog import _cover, _completed
 from .pipeline import DELTA, PAGE_SIZE, PIPELINE_NAME, filesystem_destination, load, payload_and_hash
 from .planner import CAP, Cell, plan
@@ -42,9 +44,12 @@ def _detail_payload_rows(api, refnrs, run_id: str, fetch_id: str, priority: str)
     for refnr in refnrs:
         try:
             status, _, body = api.detail(refnr)
-        except ApiBlocked:
+        except ApiBlocked:  # also ConnectionLost: BA stopped answering
             blocked = True
             break
+        except NoResponse:  # no row: not final, so a later run fetches it
+            log.warning("No response for the detail of %s; skipped", refnr)
+            continue
         payload, payload_hash, _ = payload_and_hash(body)
         rows.append({"referenznummer": refnr, "run_id": run_id, "fetch_id": fetch_id, "priority": priority,
                      "status": "ok" if status == 200 else f"http_{status}", "fetched_at": fetched_at,

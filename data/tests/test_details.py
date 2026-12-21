@@ -136,6 +136,50 @@ class DetailsRunTest(unittest.TestCase):
             statuses = sorted(r["status"] for r in self.rows(dest, "job_details") if r["referenznummer"] == flaky)
             self.assertEqual(statuses, ["http_500", "ok"])
 
+    def test_no_response_skips_the_job_and_a_later_run_fetches_it(self):
+        # Run 50784999867: one dropped connection crashed the run and lost every fetched detail.
+        from jobsuche.api import NoResponse
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=5))
+            real = api.detail
+            lost = "99999-0000004-S"
+
+            def dropping(refnr):
+                if refnr == lost:
+                    raise NoResponse(refnr)
+                return real(refnr)
+
+            api.detail = dropping
+            self.run_once(api, dest, dir, budget=100)
+            fetched = {r["referenznummer"] for r in self.rows(dest, "job_details")}
+            self.assertNotIn(lost, fetched)
+            self.assertEqual(len(fetched), 4, "the other career-changer Jobs are loaded")
+            api.detail = real
+            api.requests.clear()
+            self.run_once(api, dest, dir, budget=100)
+            self.assertEqual(self.detail_requests(api), [lost])
+
+    def test_connection_lost_aborts_and_keeps_what_was_fetched(self):
+        from jobsuche.api import ConnectionLost
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=10))
+            real, calls = api.detail, []
+
+            def dying(refnr):
+                calls.append(refnr)
+                if len(calls) > 4:
+                    raise ConnectionLost("gave up")
+                return real(refnr)
+
+            api.detail = dying
+            with self.assertRaises(RunAborted):
+                self.run_once(api, dest, dir, budget=100)
+            self.assertEqual(len(self.rows(dest, "job_details")), 4)
+
     def test_delta_cut_by_the_budget_is_finished_by_the_next_run(self):
         with tempfile.TemporaryDirectory() as tmp:
             dir = str(Path(tmp) / "pipelines")
