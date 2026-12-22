@@ -6,8 +6,12 @@
 # The BA rate limit is undocumented and one comment (2022) says fast requests get a short block (#141
 # research). Owner decision 2026-12-18: 20k detail requests a day; 2026-12-20 (#166): raised to 40k, same pace.
 # The 40k are a daily cap in the code (`--daily-cap`), not a count of slots: GitHub drops or delays schedule
-# slots (2026-12-19: 2 of 4 fired on time), so 8 slots of up to 10,000 each fill the cap and a run after it
-# makes no BA request. Each run stays far below GitHub's 6-h job limit (rows load at the end). The search
+# slots (2026-12-19: 2 of 4 fired on time), so 12 slots of up to 5,000 each fill the cap and a run after it
+# makes no BA request. 2026-12-22: 10k runs took 3.8-4.5 h (1 s pause + ~0.6 s response per request); queued
+# behind each other they never reached 40k a day. 5k runs take ~2.3 h: a timeout or a failure loses at most
+# 5k requests (rows load at the end), and the chain of runs fills the day. The concurrency group keeps them
+# sequential, so the BA load per hour is the same as with fewer, larger runs; a slot that fires while one run
+# waits replaces the waiting one (GitHub keeps one pending run per group), shown as cancelled. The search
 # pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must never delay
 # the Delta.
 name: jobsuche-details
@@ -16,13 +20,13 @@ on:
   pull_request:
     paths: ["data/**", ".github/workflows/jobsuche-details.yml"]
   schedule:
-    - cron: "23 */3 * * *"  # 8 slots, off the hour; the daily cap, not the slot count, bounds the BA load
+    - cron: "23 */2 * * *"  # 12 slots, off the hour; the daily cap, not the slot count, bounds the BA load
   workflow_dispatch:
     inputs:
       budget:
         description: "max detail requests this run"
         type: number
-        default: 10000
+        default: 5000
       daily_cap:
         description: "max detail requests per UTC day across all runs (owner decision #166: 40000)"
         type: number
@@ -48,7 +52,7 @@ jobs:
     if: github.event_name != 'pull_request'  # schedule and dispatch both load; PRs only test
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 360  # 10k details (~3 h) at >= 1 s each plus search pages and the plan
+    timeout-minutes: 360  # 5k details (~2.3 h at ~1.6 s each) plus the plan; GitHub's job limit is 6 h
     concurrency:
       group: jobsuche-details  # never overlaps another details run; independent of the search pipeline
       cancel-in-progress: false
@@ -69,7 +73,7 @@ jobs:
       - name: details run
         run: uv run python -m jobsuche details --budget "$BUDGET" --daily-cap "$DAILY_CAP" --bucket-url gs://sprungjob-prod
         env:
-          BUDGET: ${{ inputs.budget || 10000 }}  # schedule events have no inputs
+          BUDGET: ${{ inputs.budget || 5000 }}  # schedule events have no inputs
           DAILY_CAP: ${{ inputs.daily_cap || 40000 }}
 
   # A failed scheduled or manual run (red night run, BA emergency brake) → Telegram to the owner.
