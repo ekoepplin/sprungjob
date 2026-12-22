@@ -67,11 +67,11 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [new, backfill]
+                values: [new, backfill, stock]
               config:
                 meta:
                   owner: "@ekoepplin"
-                  description: A detail row has a priority outside new/backfill; the pipeline's queue logic changed.
+                  description: A detail row has a priority outside new/backfill/stock; the pipeline's queue logic changed.
   - name: stg_jobsuche__cell_fetches
     columns:
       - name: fetch_id

@@ -183,7 +183,7 @@ sources:
             data_type: string
           - name: priority
             data_type: string
-            description: "new | backfill"
+            description: "new | backfill | stock"
           - name: status
             data_type: string
             description: "ok or http_<code>"
