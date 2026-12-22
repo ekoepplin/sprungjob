@@ -177,7 +177,7 @@ schema:
       - name: priority
         logicalType: string
         physicalType: string
-        description: "new | backfill"
+        description: "new | backfill | stock"
       - name: status
         logicalType: string
         physicalType: string
