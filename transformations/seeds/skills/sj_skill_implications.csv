@@ -1,0 +1,7 @@
+concept_id,implies_concept_id,rule_note
+sj:fuehrerschein-be,sj:fuehrerschein-b,FeV §6 Abs. 3: BE schließt B ein
+sj:fuehrerschein-c1,sj:fuehrerschein-b,FeV §9: C1 setzt B voraus
+sj:fuehrerschein-c,sj:fuehrerschein-c1,FeV §6 Abs. 3: C schließt C1 ein
+sj:fuehrerschein-ce,sj:fuehrerschein-c,FeV §6 Abs. 3: CE schließt C ein
+sj:fuehrerschein-ce,sj:fuehrerschein-be,FeV §6 Abs. 3: CE schließt BE ein
+sj:efkfft,sj:eup,eine EFKffT erfüllt die Anforderungen an eine EuP

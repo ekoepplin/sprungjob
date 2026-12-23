@@ -1,0 +1,60 @@
+seeds:
+  - name: sj_skill_concepts
+    description: >
+      Own skill concepts that ESCO v1.2 does not have (stage 1 of the skill vocabulary, ADR 0010, #184):
+      German driving-licence classes and certificates, plus a few trade terms the ESCO sample of
+      100 career-changer Jobs did not find. Joins with the ESCO skills on `concept_id` (ESCO URI or `sj:` id).
+    config:
+      column_types:
+        concept_id: string
+        preferred_label_de: string
+        alt_labels_de: string
+        skill_kind: string
+        broader_esco_uri: string
+        source_note: string
+    columns:
+      - name: concept_id
+        description: "`sj:` id; never reused for another concept"
+        data_tests: [unique, not_null]
+      - name: preferred_label_de
+        description: the one German label shown in the app
+        data_tests: [unique, not_null]
+      - name: alt_labels_de
+        description: synonyms as they appear in Job texts, separated by `|`
+      - name: skill_kind
+        description: "`fachlich` (trade/domain), `ueberfachlich` (soft) or `nachweis` (licence, certificate)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [fachlich, ueberfachlich, nachweis]
+      - name: broader_esco_uri
+        description: the nearest broader ESCO skill, empty when there is none
+      - name: source_note
+        description: legal basis or why the concept is our own
+  - name: sj_skill_implications
+    description: >
+      Holding `concept_id` satisfies a requirement for `implies_concept_id` (ontology rules, stage 5 of ADR 0010),
+      e.g. CE covers C and BE. Direct edges only; the closure is computed when matching.
+    config:
+      column_types:
+        concept_id: string
+        implies_concept_id: string
+        rule_note: string
+    columns:
+      - name: concept_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('sj_skill_concepts')
+                field: concept_id
+      - name: implies_concept_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('sj_skill_concepts')
+                field: concept_id
+      - name: rule_note
+        data_tests: [not_null]
