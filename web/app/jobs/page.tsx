@@ -246,7 +246,7 @@ export default async function JobsPage({
                       className="relative z-10 inline-flex items-center gap-1 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
                     >
                       Zur Anzeige
-                      <span aria-hidden="true">↗</span>
+                      <span aria-hidden="true">{"\u2197\uFE0E"}</span>
                       <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
                     </a>
                   </div>

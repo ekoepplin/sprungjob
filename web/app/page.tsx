@@ -100,16 +100,16 @@ function HeroMockup({ className = "" }: { className?: string }) {
       </div>
 
       <div className="absolute -left-2 bottom-10 w-[85%] max-w-72 rounded-2xl sm:-left-6 sm:w-72 border border-line bg-card p-4 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]">
-        <p className="text-sm font-semibold">Mitarbeiter Lager (m/w/d)</p>
-        <p className="mt-0.5 text-xs text-muted">Logistik GmbH · Berlin</p>
+        <p className="text-sm font-semibold">Kundenservice-Berater (m/w/d)</p>
+        <p className="mt-0.5 text-xs text-muted">Service GmbH · Hamburg</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <span className="rounded-md bg-tag-time-bg px-2 py-0.5 text-xs font-medium text-tag-time-fg">Vollzeit</span>
           <span className="rounded-md bg-tag-contract-bg px-2 py-0.5 text-xs font-medium text-tag-contract-fg">Unbefristet</span>
-          <span className="rounded-md bg-tag-pay-bg px-2 py-0.5 text-xs font-medium text-tag-pay-fg">16–18 €/Std.</span>
+          <span className="rounded-md bg-tag-pay-bg px-2 py-0.5 text-xs font-medium text-tag-pay-fg">2.800 €/Monat</span>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <span className="rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent-strong">CV erstellen</span>
-          <span className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">Zur Anzeige ↗</span>
+          <span className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">Zur Anzeige {"\u2197\uFE0E"}</span>
         </div>
       </div>
     </div>
