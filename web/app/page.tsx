@@ -16,11 +16,7 @@ export default function Home() {
         <section className="mx-auto w-full max-w-6xl px-6 pt-12 pb-24 sm:px-10 sm:pt-20 sm:pb-32">
           <div className="grid grid-cols-1 items-end gap-16 lg:grid-cols-[1.3fr_1fr]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-sm text-muted">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />
-                Jobbörse für Quereinsteiger
-              </p>
-              <h1 className="mt-6 text-[12vw] leading-[1] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+              <h1 className="text-[12vw] leading-[1] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
                 Jobs für
                 <br />
                 Quereinsteiger.
