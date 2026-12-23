@@ -49,3 +49,4 @@ CONTEXT.md      Domain-Glossar
 ## Docs
 
 - [`CONTEXT.md`](./CONTEXT.md) — Domain-Begriffe
+- [`web/README.md`](./web/README.md#analytics-report) — Analytics-Bericht (`npm run analytics`)
