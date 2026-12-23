@@ -14,7 +14,7 @@ export default function Home() {
       <main className="flex flex-col">
         {/* Hero */}
         <section className="mx-auto w-full max-w-6xl px-6 pt-12 pb-24 sm:px-10 sm:pt-20 sm:pb-32">
-          <div className="grid grid-cols-1 items-end gap-16 lg:grid-cols-[1.3fr_1fr]">
+          <div className="grid grid-cols-1 items-end gap-14 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
             <div>
               <h1 className="text-[12vw] leading-[1] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
                 Jobs für
@@ -36,7 +36,7 @@ export default function Home() {
               </div>
             </div>
 
-            <HeroMockup className="hidden lg:block" />
+            <HeroMockup />
           </div>
         </section>
 
@@ -99,7 +99,7 @@ function HeroMockup({ className = "" }: { className?: string }) {
         </div>
       </div>
 
-      <div className="absolute -left-6 bottom-10 w-72 rounded-2xl border border-line bg-card p-4 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]">
+      <div className="absolute -left-2 bottom-10 w-[85%] max-w-72 rounded-2xl sm:-left-6 sm:w-72 border border-line bg-card p-4 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]">
         <p className="text-sm font-semibold">Mitarbeiter Lager (m/w/d)</p>
         <p className="mt-0.5 text-xs text-muted">Logistik GmbH · Berlin</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
