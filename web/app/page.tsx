@@ -22,8 +22,9 @@ export default function Home() {
                 Quereinsteiger.
               </h1>
               <p className="mt-8 max-w-md text-lg text-muted">
-                Stellen für Quereinsteiger in Deutschland durchsuchen, einen
-                Job auswählen und direkt den passenden Lebenslauf erstellen.
+                Neue Branche, neuer Job: Stellen in ganz Deutschland
+                durchsuchen und die passende finden. Auf Wunsch gleich mit
+                Lebenslauf.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-6">
                 <a
