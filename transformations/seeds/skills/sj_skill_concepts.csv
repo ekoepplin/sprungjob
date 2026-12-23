@@ -1,0 +1,26 @@
+concept_id,preferred_label_de,alt_labels_de,skill_kind,broader_esco_uri,source_note
+sj:fuehrerschein-a,Führerschein Klasse A,Klasse 1|Motorradführerschein|Fahrerlaubnis A,nachweis,http://data.europa.eu/esco/skill/e7f63440-6007-486b-948f-ea124839c418,FeV §6; ESCO kennt nur "zweirädrige Fahrzeuge fahren"
+sj:fuehrerschein-b,Führerschein Klasse B,Klasse 3|PKW-Führerschein|Pkw-Fahrerlaubnis|Fahrerlaubnis B|KL B,nachweis,http://data.europa.eu/esco/skill/2a82241a-216e-44d8-bb50-6b9a0ef82084,FeV §6; häufigste Lücke der ESCO-Stichprobe (#184)
+sj:fuehrerschein-be,Führerschein Klasse BE,Anhängerführerschein|Fahrerlaubnis BE,nachweis,http://data.europa.eu/esco/skill/2a82241a-216e-44d8-bb50-6b9a0ef82084,FeV §6
+sj:fuehrerschein-c1,Führerschein Klasse C1,"Fahrerlaubnis C1|7,5-Tonner-Führerschein",nachweis,http://data.europa.eu/esco/skill/8215bbba-2f6d-4530-bf41-904d871eaf72,FeV §6
+sj:fuehrerschein-c,Führerschein Klasse C,LKW-Führerschein|Lkw-Fahrerlaubnis|Fahrerlaubnis C,nachweis,http://data.europa.eu/esco/skill/8215bbba-2f6d-4530-bf41-904d871eaf72,FeV §6
+sj:fuehrerschein-ce,Führerschein Klasse CE,Klasse 2|Fahrerlaubnis CE|Sattelzug-Führerschein,nachweis,http://data.europa.eu/esco/skill/8215bbba-2f6d-4530-bf41-904d871eaf72,FeV §6
+sj:berufskraftfahrer-qualifikation,Berufskraftfahrer-Qualifikation,Modul 95|95er Module|Code 95|Fahrerqualifizierungsnachweis|FQN|BKrFQG,nachweis,,BKrFQG; kein ESCO-Konzept
+sj:fahrerkarte,Fahrerkarte,digitale Fahrerkarte|Fahrtenschreiberkarte|Tachographenkarte,nachweis,,EU-VO 165/2014; kein ESCO-Konzept
+sj:staplerschein,Staplerschein,Gabelstaplerschein|Staplerführerschein|Flurförderzeugschein|Fahrausweis für Flurförderzeuge,nachweis,http://data.europa.eu/esco/skill/28cb374e-6261-4133-8371-f9a5470145da,DGUV Grundsatz 308-001
+sj:eup,Elektrotechnisch unterwiesene Person,EuP|E-Schein,nachweis,http://data.europa.eu/esco/skill/970af2f2-9a19-41a0-b42b-b1f36b083d28,DIN VDE 1000-10
+sj:efkfft,Elektrofachkraft für festgelegte Tätigkeiten,EFKffT|EFK für festgelegte Tätigkeiten,nachweis,http://data.europa.eu/esco/skill/970af2f2-9a19-41a0-b42b-b1f36b083d28,DGUV Vorschrift 3
+sj:mvas,MVAS-Schein,MVAS 99|Verkehrssicherung von Arbeitsstellen an Straßen|Baustellenabsicherung (Nachweis),nachweis,http://data.europa.eu/esco/skill/6ed2fb8d-3580-497f-8a21-30a0ada5caae,MVAS 99 / RSA 21
+sj:lsa-schulung,LSA-Schulung,Lichtsignalanlagen-Schulung|Ampelschulung,nachweis,http://data.europa.eu/esco/skill/3ed71257-d3ca-4ccf-96ae-3b448da8c6d3,Baustellenampeln (mobile LSA)
+sj:schweisserpass,Schweißerpass,Schweißerprüfung|Schweißerzertifikat,nachweis,http://data.europa.eu/esco/skill/2fcd95a4-1f9a-41cf-95a9-4701bde476b4,DIN EN ISO 9606
+sj:sachkunde-asbest,Sachkundenachweis Asbest,TRGS 519|Asbest-Sachkunde|Sachkunde schadstoffbelastete Bodenbeläge,nachweis,http://data.europa.eu/esco/skill/d13f1685-9848-4c9e-a40a-686ddb407858,TRGS 519 Anlage 3/4
+sj:sorgfalt,Sorgfalt,sorgfältige Arbeitsweise|Genauigkeit|Blick fürs Detail|gewissenhaftes Arbeiten|präzises Arbeiten,ueberfachlich,,kein ESCO-Konzept; 10 Nennungen in der Stichprobe (#184)
+sj:neukundengewinnung,Neukundengewinnung,Akquise|Kundenakquise|Neukunden gewinnen|Kaltakquise,fachlich,http://data.europa.eu/esco/skill/dc9a236c-c640-43c3-812f-269403591edb,kein ESCO-Konzept für Akquise
+sj:angebote-erstellen,Angebote erstellen,Angebotserstellung|Kostenvoranschlag erstellen,fachlich,,kein allgemeines ESCO-Konzept
+sj:tor-montage,Tore und Türen montieren,Tormontage|Industrietore montieren|Toranlagen einbauen|Brandschutztore montieren,fachlich,,kein ESCO-Konzept
+sj:werkzeugwechsel,Werkzeuge wechseln und rüsten,Werkzeugwechsel|Rüsten|Rüsttätigkeiten,fachlich,http://data.europa.eu/esco/skill/a1a032e1-4b7a-4603-8516-43d83707ffac,ESCO nur "Maschinensteuerung einrichten"
+sj:hauswirtschaft,Hauswirtschaftliche Tätigkeiten,Haushaltshilfe|Haushaltsarbeiten|Unterstützung im Haushalt,fachlich,,kein ESCO-Konzept
+sj:stahlbau,Stahlbauarbeiten,Stahlbau|Stahlkonstruktionen montieren,fachlich,,kein ESCO-Konzept
+sj:messebau,Messestände auf- und abbauen,Messebau|Ladenbau|Standbau,fachlich,,kein ESCO-Konzept
+sj:mhd-pruefen,Mindesthaltbarkeit prüfen,MHD prüfen|Mindesthaltbarkeitsdaten prüfen,fachlich,http://data.europa.eu/esco/skill/7e9daad3-8604-4839-af9b-dc6f8db3ef68,ESCO nur für Medikamente
+sj:sortimentspflege,Sortiment pflegen,Sortimentspflege|Sortiment weiterentwickeln,fachlich,,kein ESCO-Konzept
