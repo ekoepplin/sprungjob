@@ -119,6 +119,23 @@ class DetailsRunTest(unittest.TestCase):
             run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12)
             self.assertEqual(api.requests, [], "a run after the daily cap must not call BA")
 
+    def test_more_says_whether_another_run_today_has_work(self):
+        # The workflow chains runs on `more` (GitHub fires only ~3 of 12 slots): true while a run uses its
+        # whole budget and the cap has room, false once the cap is reached or the work runs out.
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=30))
+            self.assertTrue(run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12).more)
+            self.assertFalse(run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12).more, "cap reached")
+            self.assertIsNone(run_details(api, dest, 8, pipelines_dir=dir, daily_cap=12))
+        with tempfile.TemporaryDirectory() as tmp:
+            dir = str(Path(tmp) / "pipelines")
+            dest = filesystem_destination(f"file://{tmp}/bucket")
+            api = FakeJobsucheApi(stock(n_qc=3, n_other=0))
+            self.assertFalse(run_details(api, dest, 8, pipelines_dir=dir, daily_cap=100).more, "work ran out")
+            self.assertFalse(run_details(api, dest, 8, pipelines_dir=dir).more, "no cap, no chaining")
+
     def test_server_error_is_retried_by_a_later_run(self):
         # Only ok/404 are final; a 5xx row must not mark the Job as done.
         with tempfile.TemporaryDirectory() as tmp:
