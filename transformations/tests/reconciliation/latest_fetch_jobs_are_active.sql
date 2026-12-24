@@ -2,6 +2,9 @@
 -- listed right now, so its last presence interval must be `active`. A failure means the presence
 -- logic took a fetch the Job is in for evidence of its absence (e.g. comparing page times with
 -- fetch times) and `jobs_current` lacks Jobs that BA still lists.
+-- Only the Job's home cell (the catalog cell it was last seen in) counts: a Job that moved to
+-- another cell after an edit stays in the old cell's latest fetch until that cell is fetched again,
+-- while the new home cell may already show it gone.
 {{ config(meta={
     'owner': '@ekoepplin',
     'description': 'A Job seen in the latest complete fetch of its cell is not active; job_presence_intervals reports listed Jobs as missing or removed.',
@@ -13,9 +16,16 @@ with latest_fetch as (
     qualify row_number() over (partition by cell_id order by fetched_at desc) = 1
 ),
 
+home_sighting as (
+    select job_id, fetch_id
+    from {{ ref('int_jobsuche__job_sightings') }}
+    where kind in ('slice', 'group')
+    qualify row_number() over (partition by job_id order by fetched_at desc, cell_id desc) = 1
+),
+
 listed as (
-    select distinct s.job_id
-    from {{ ref('int_jobsuche__job_sightings') }} s
+    select distinct h.job_id
+    from home_sighting h
     join latest_fetch l using (fetch_id)
 ),
 

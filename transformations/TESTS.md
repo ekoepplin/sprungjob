@@ -57,8 +57,9 @@ contract (#89). Each file sets `config(meta=...)` like the YAML tests.
   `job_presence_intervals` (error).
 - `job_versions_cover_observed_jobs` — distinct Jobs in `job_versions` = distinct non-geo Jobs
   observed in completed loads (error; geo-only Jobs have no version, #71).
-- `latest_fetch_jobs_are_active` — every Job in the most recent complete fetch of a catalog cell is
-  `active` (error, #121). Caught page timestamps lying before their own fetch's timestamp, which made
+- `latest_fetch_jobs_are_active` — every Job in the most recent complete fetch of its home cell (the
+  catalog cell it was last seen in) is `active` (error, #121). Only the home cell counts: a Job that
+  moved cells stays in the old cell's latest fetch until that cell is fetched again. Caught page timestamps lying before their own fetch's timestamp, which made
   the presence logic report 741k listed Jobs as missing.
 - `daily_stock_brackets_ba_total` — on `is_final` days BA's `ba_reported_total` lies within
   `listed_jobs_low..high` ± 1 % (warn: an outside figure). The fixture has no final day, so
