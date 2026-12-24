@@ -108,3 +108,44 @@ models:
                   owner: "@ekoepplin"
                   description: More than 2% of Jobs have no tags at all; the tag rules broke or the jobs_current join lost rows.
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/144"
+
+unit_tests:
+  - name: complete_cell_fetches_tolerate_small_shifts
+    description: >
+      exact counts; off by 1 and 2 (BA list shifted while paging) count as complete (#194); off by 3 does not;
+      a fetch at BA's result cap does not; a tolerated count in an aborted run does not; delta fetches never do.
+    model: int_jobsuche__complete_cell_fetches
+    overrides:
+      vars:
+        complete_fetch_tolerance: 2
+        ba_result_cap: 10000
+    given:
+      - input: ref('stg_jobsuche__loads')
+        format: csv
+        rows: |
+          load_id,is_completed
+          L1,true
+      - input: ref('stg_jobsuche__runs')
+        format: csv
+        rows: |
+          run_id,status
+          ok,complete
+          cut,aborted
+      - input: ref('stg_jobsuche__cell_fetches')
+        format: csv
+        rows: |
+          fetch_id,run_id,cell_id,kind,reported_count,unique_rows,is_complete,fetched_at,load_id
+          exact,ok,A,slice,100,100,true,2026-12-01 05:00:00,L1
+          minus2,ok,B,slice,9497,9495,false,2026-12-01 05:00:00,L1
+          plus1,ok,C,group,4210,4211,false,2026-12-01 05:00:00,L1
+          minus3,ok,D,slice,100,97,false,2026-12-01 05:00:00,L1
+          capped,ok,E,slice,10001,10000,false,2026-12-01 05:00:00,L1
+          aborted,cut,F,slice,100,99,false,2026-12-01 05:00:00,L1
+          delta,ok,G,delta,100,99,false,2026-12-01 05:00:00,L1
+    expect:
+      format: csv
+      rows: |
+        fetch_id
+        exact
+        minus2
+        plus1

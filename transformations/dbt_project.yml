@@ -6,6 +6,9 @@ profile: sprungjob
 vars:
   raw_bucket: sprungjob-prod
   lookback_days: 3       # incremental models reprocess this many dt partitions (raise after an outage)
+  # A cell fetch off by at most this many Jobs (BA's list shifts while paging) still counts as complete (#194).
+  complete_fetch_tolerance: 2
+  ba_result_cap: 10000   # BA returns at most this many Jobs per query (data/jobsuche/planner.py CAP)
   cycle_days: 7          # rolling refresh: every catalog cell gets a complete fetch within this many days
   # A Job stays in the web export this many days after its last sighting (#144).
   web_export_days: 8
