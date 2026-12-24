@@ -14,6 +14,11 @@
 # waits replaces the waiting one (GitHub keeps one pending run per group), shown as cancelled. The search
 # pipeline (jobsuche.yml) is a separate workflow with its own concurrency group: details must never delay
 # the Delta.
+#
+# 2026-12-24: GitHub fired only ~3 of the 12 slots a day (23.12.: 15k of 40k). So a run that used its whole
+# budget while today's cap has room (`more=true`) dispatches the next run itself (job `chain`; GITHUB_TOKEN may
+# trigger `workflow_dispatch`). The chain stops at the cap, when the work runs out, or on a failure; the next
+# schedule slot that fires starts it again. Same pace, same cap: runs stay sequential in the concurrency group.
 name: jobsuche-details
 
 on:
@@ -56,6 +61,8 @@ jobs:
     concurrency:
       group: jobsuche-details  # never overlaps another details run; independent of the search pipeline
       cancel-in-progress: false
+    outputs:
+      more: ${{ steps.run.outputs.more }}  # true: budget used up and today's cap has room
     permissions:
       contents: read
       id-token: write  # OIDC token for WIF
@@ -71,9 +78,25 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
       - name: details run
+        id: run
         run: uv run python -m jobsuche details --budget "$BUDGET" --daily-cap "$DAILY_CAP" --bucket-url gs://sprungjob-prod
         env:
           BUDGET: ${{ inputs.budget || 5000 }}  # schedule events have no inputs
+          DAILY_CAP: ${{ inputs.daily_cap || 40000 }}
+
+  # Starts the next run while today's cap has room (see header); only after a successful load.
+  chain:
+    needs: load
+    if: needs.load.outputs.more == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write  # workflow_dispatch
+    steps:
+      - run: gh workflow run jobsuche-details.yml --repo "$GITHUB_REPOSITORY" --ref master -f budget="$BUDGET" -f daily_cap="$DAILY_CAP"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUDGET: ${{ inputs.budget || 5000 }}
           DAILY_CAP: ${{ inputs.daily_cap || 40000 }}
 
   # A failed scheduled or manual run (red night run, BA emergency brake) → Telegram to the owner.

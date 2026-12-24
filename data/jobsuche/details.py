@@ -16,13 +16,14 @@ A Job is fetched once: every refnr with an `ok` or `http_404` row is skipped, in
 Job whose request got no response at all (no row; the client retries first, and gives up like a block when BA
 stops answering). `daily_cap`
 limits the detail requests per UTC day across all runs, so the BA load doesn't depend on how many schedule
-slots GitHub actually fires.
+slots GitHub actually fires. The result says whether another run today has work (`more`): the workflow then
+starts the next run itself, since GitHub fires only a few of the schedule slots.
 """
 
 import datetime as dt
 import logging
 import uuid
-from typing import Any
+from typing import Any, NamedTuple
 
 import dlt
 
@@ -110,11 +111,16 @@ def _fetched(destination, today: dt.date) -> tuple[set[str], int]:
     return known, sum(1 for r in rows if r["fetched_at"].date() == today)
 
 
+class DetailsRun(NamedTuple):
+    info: Any  # dlt load info
+    more: bool  # this run used its whole budget and today's cap has room: another run today has work
+
+
 def run_details(api, destination, budget: int, pipelines_dir: str | None = None, daily_cap: int | None = None):
     """Fetch up to `budget` details (Delta first, then backfill, then stock), load `job_details` + `detail_progress`.
 
     With `daily_cap`, the budget shrinks to what is left of the cap today; a run with nothing left returns None
-    without any BA request.
+    without any BA request. Without `daily_cap`, `more` is always False: chaining runs needs a daily bound.
     """
     run_id, started_at = uuid.uuid4().hex, dt.datetime.now(dt.timezone.utc)
     today = started_at.date()
@@ -210,4 +216,5 @@ def run_details(api, destination, budget: int, pipelines_dir: str | None = None,
         from .pipeline import RunAborted
 
         raise RunAborted(f"BA blocked run {run_id} after {requests} requests; loaded {len(details)} rows")
-    return info
+    more = daily_cap is not None and len(details) >= budget and today_count + len(details) < daily_cap
+    return DetailsRun(info, more)

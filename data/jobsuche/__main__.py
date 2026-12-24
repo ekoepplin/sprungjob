@@ -3,7 +3,9 @@
 `plan` writes the next Catalog version; `daily` fetches the Delta + the next Slice of the newest Catalog (at most
 once per UTC day); `details` fetches Job details (career changers first, then all others, #166) up to `--budget`, at most `--daily-cap` a
 UTC day across runs (#141); `check` lists missed days and writes them to $GITHUB_OUTPUT (`missed_days=YYYY-MM-DD,...`).
-The loading modes write `loaded=true|false` there (`false`: today's daily run was already done, nothing fetched).
+The loading modes write `loaded=true|false` there (`false`: today's daily run was already done, nothing fetched);
+`details` also writes `more=true|false` (true: budget used up and today's cap has room, so the workflow starts
+the next run).
 
 Without `--bucket-url`, dlt reads `DESTINATION__FILESYSTEM__BUCKET_URL`. GCS auth: ADC locally, WIF in CI.
 """
@@ -32,7 +34,9 @@ def main(argv: list[str] | None = None, api: JobsucheApi | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     api = api or HttpJobsucheApi()
     if args.mode == "details":
-        info = run_details(api, filesystem_destination(args.bucket_url), args.budget, daily_cap=args.daily_cap)
+        result = run_details(api, filesystem_destination(args.bucket_url), args.budget, daily_cap=args.daily_cap)
+        info = result and result.info
+        _output(f"more={'true' if result and result.more else 'false'}")
     else:
         info = MODES[args.mode](api, filesystem_destination(args.bucket_url))
     if args.mode == "check":
