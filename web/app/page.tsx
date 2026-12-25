@@ -40,18 +40,20 @@ export default function Home() {
           </div>
         </section>
 
-        {/* CTA band */}
-        <section id="jobs" className="border-t border-line bg-surface">
-          <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 px-6 py-24 sm:px-10 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="max-w-lg text-3xl font-semibold tracking-tight sm:text-4xl">
-              Bereit für den nächsten Schritt?
+        {/* User voice. A real user, quote approved by him; no invented testimonials (UWG). */}
+        <section aria-labelledby="stimmen" className="border-t border-line bg-surface">
+          <div className="mx-auto w-full max-w-6xl px-6 py-24 sm:px-10">
+            <h2 id="stimmen" className="text-sm font-medium text-muted">
+              Was Nutzer sagen
             </h2>
-            <a
-              href="/jobs"
-              className="inline-flex items-center rounded-xl bg-foreground px-7 py-3.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
-            >
-              Jobs durchsuchen
-            </a>
+            <figure className="mt-6 max-w-3xl">
+              <blockquote className="text-3xl leading-snug font-semibold tracking-tight text-balance [hanging-punctuation:first] sm:text-4xl">
+                <p>&bdquo;Ich schaue hier regelmäßig nach neuen Jobs, die Filter sparen mir viel Zeit.&ldquo;</p>
+              </blockquote>
+              <figcaption className="mt-6 text-sm text-muted">
+                <span className="font-medium text-foreground">Alex W.</span>, Kommunikationsdesigner
+              </figcaption>
+            </figure>
           </div>
         </section>
       </main>
