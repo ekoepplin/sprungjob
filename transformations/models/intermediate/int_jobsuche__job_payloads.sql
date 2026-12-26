@@ -1,8 +1,17 @@
+{#- #198: the source below only ever holds hashes the table does not have yet, so the MERGE never
+    matches and any target filter is safe. Without one, BigQuery bills every partition of the target
+    (all columns, ~1.8 GiB) on each build; with it, only the lookback window. Anchored on a literal
+    run date, not current_date(), so the filter is a constant BigQuery can prune on. dbt-bigquery
+    has no `append` strategy. -#}
+{%- set run_date = modules.datetime.datetime.now(modules.datetime.timezone.utc).strftime('%Y-%m-%d') %}
 {{
   config(
     materialized = 'table' if target.type == 'duckdb' else 'incremental',
     incremental_strategy = 'merge',
     unique_key = 'payload_hash',
+    incremental_predicates = [
+      'DBT_INTERNAL_DEST.first_seen_date >= ' ~ date_sub_days("'" ~ run_date ~ "'", var('lookback_days'))
+    ],
     partition_by = {'field': 'first_seen_date', 'data_type': 'date'},
     cluster_by = ['payload_hash'],
     on_schema_change = 'fail'

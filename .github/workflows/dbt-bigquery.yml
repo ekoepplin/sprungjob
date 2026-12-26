@@ -56,3 +56,9 @@ jobs:
         env:
           BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           FULL_REFRESH: ${{ inputs.full_refresh }}
+      # Scan volume per model/test (#198): step summary + warning above 8 GiB (daily quota 50 GiB).
+      - name: Bytes billed report
+        if: always()
+        run: python3 scripts/bytes_billed_report.py target/run_results.json
+        env:
+          BYTES_BILLED_WARN_GIB: "8"
