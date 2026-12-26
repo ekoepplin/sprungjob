@@ -804,7 +804,7 @@ models:
   - name: skill_labels
     description: >
       Every German label of every Skill in skill_directory (#184): preferred, alt and hidden labels
-      of ESCO, preferred and alt labels of the sj: seeds. The lookup Job and CV phrases are matched
+      of ESCO, our synonyms for ESCO skills (seed sj_esco_synonyms), preferred and alt labels of the sj: seeds. The lookup Job and CV phrases are matched
       against; one label can name several concepts.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
@@ -846,6 +846,16 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: "A label type outside preferred/alt/hidden."
+      - name: label_source
+        description: "`esco` (ESCO's own label) or `sj` (ours: sj: seeds, or sj_esco_synonyms for an ESCO skill)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [esco, sj]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label source outside esco/sj."
 
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches

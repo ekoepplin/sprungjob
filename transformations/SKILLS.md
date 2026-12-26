@@ -9,16 +9,23 @@ A **Skill** is always an id, never free text:
 - an ESCO skill URI (`http://data.europa.eu/esco/skill/…`, ESCO v1.2.x, German labels), or
 - an own `sj:` id from `seeds/skills/sj_skill_concepts.csv`, when ESCO has no concept.
 
-The LLM that reads Job texts maps phrases onto these ids. A phrase with no fitting id goes to a review list. From there it becomes a synonym (`alt_labels_de`) or a new `sj:` concept.
+The LLM that reads Job texts maps phrases onto these ids. A phrase with no fitting id goes to a review list. From there it becomes:
+
+- a synonym of an ESCO skill → `seeds/skills/sj_esco_synonyms.csv` (ESCO has the concept, not the word, e.g. Flexibilität → "sich an Veränderungen anpassen"),
+- a synonym of an `sj:` concept → its `alt_labels_de`,
+- a new `sj:` concept → `seeds/skills/sj_skill_concepts.csv` (ESCO has no general concept, e.g. technisches Verständnis).
+
+Never edit ESCO's own rows: a new ESCO version replaces them.
 
 ## What is here (v0)
 
 | File | Stage | Content |
 |---|---|---|
-| `seeds/skills/sj_skill_concepts.csv` | 1 controlled vocabulary | 30 own concepts: driving-licence classes, certificates (Modul 95, Fahrerkarte, Staplerschein, EuP, EFKffT, MVAS, LSA, Schweißerpass, TRGS 519, Führerschein D, IfSG-Belehrung, § 34a GewO Unterrichtung and Sachkunde, Rettungsschwimmabzeichen), and trade terms ESCO lacks. `broader_esco_uri` links each to the nearest ESCO skill where there is one. |
+| `seeds/skills/sj_skill_concepts.csv` | 1 controlled vocabulary | 32 own concepts: driving-licence classes, certificates (Modul 95, Fahrerkarte, Staplerschein, EuP, EFKffT, MVAS, LSA, Schweißerpass, TRGS 519, Führerschein D, IfSG-Belehrung, § 34a GewO Unterrichtung and Sachkunde, Rettungsschwimmabzeichen), trade terms ESCO lacks, and two soft skills ESCO has no general concept for (technisches Verständnis, handwerkliches Geschick). `broader_esco_uri` links each to the nearest ESCO skill where there is one. |
 | `seeds/skills/sj_skill_implications.csv` | 5 ontology rules | holding X satisfies a requirement for Y (CE ⇒ C, CE ⇒ BE, C ⇒ C1, C1 ⇒ B, BE ⇒ B, D ⇒ B, EFKffT ⇒ EuP, § 34a Sachkunde ⇒ Unterrichtung). Direct edges only. |
+| `seeds/skills/sj_esco_synonyms.csv` | 1 + 4 thesaurus | Our German synonyms for ESCO skills (Flexibilität, Kundenberatung, Qualitätsbewusstsein and variants). `skill_labels` adds them as `alt` labels of the ESCO concept (`label_source = sj`), unless ESCO has the label already. A synonym whose URI is not in the pinned version warns and is skipped. |
 | `models/marts/skill_directory.sql` | 1–3 | **The skill directory:** one row per Skill: the ESCO skills of the pinned version (`var esco_version`, latest complete run, `int_esco__pinned_run`) plus the `sj:` seeds. `skill_kind`: ESCO transversal skills → `ueberfachlich`, other ESCO skills → `fachlich`. |
-| `models/marts/skill_labels.sql` | 1 + 4 | Every German label of every Skill, one row per (concept, label): ESCO preferred/alt/hidden labels (raw table `esco_raw.labels`) and the `sj:` preferred/alt labels. The lookup Job and CV phrases are matched against. |
+| `models/marts/skill_labels.sql` | 1 + 4 | Every German label of every Skill, one row per (concept, label): ESCO preferred/alt/hidden labels (raw table `esco_raw.labels`) our synonyms for ESCO skills and the `sj:` preferred/alt labels; `label_source` = `esco` or `sj`. The lookup Job and CV phrases are matched against. |
 
 The ESCO skills themselves (v1.2.1: 13,939 skills, 768 hierarchy concepts, German labels, synonyms and hidden labels) are crawled from the ESCO REST API by `data/esco` into `gs://sprungjob-prod/esco_raw/` (contract `contracts/esco_raw.odcs.yaml`, workflow `esco`, manual per ESCO release). Re-use is free with attribution under the European Commission reuse notice (Decision 2011/833/EU): "This service uses the ESCO classification of the European Commission." dbt reads them as sources `esco_raw.*` (BigQuery external tables `sprungjob_raw.esco_*`).
 
@@ -43,3 +50,23 @@ One row per Job version × skill, in the table `job_skills`, filled offline by t
 | `extracted_at` | timestamp | |
 
 Working conditions are Job attributes, not skills. They go into Job fields, not into `job_skills`: shift work, weekend work, willingness to travel, Minijob, part time.
+
+## Where we are (2026-12-26)
+
+Measured on career-changer Jobs, LLM extraction + lexical match against ESCO + `sj:` (details and tables in #184):
+
+| Test | Mentions | Hit | Only near | No hit |
+|---|---|---|---|---|
+| S1–S10, ESCO search only | 637 | 66 % | 21 % | 12 % |
+| S1–S10, local index + `sj:` (circular: `sj:` built from these misses) | 620 | 81 % | 18 % | 1.3 % |
+| S11–S20, new Jobs, unchanged `sj:` | 864 | 73 % | 25 % | 2.7 % |
+
+After that test: 5 proofs added (D, IfSG, § 34a ×2, Rettungsschwimmer) and the five umbrella terms resolved
+(3 ESCO synonyms, 2 new `sj:` concepts), which together were about 2/3 of "only near". Not re-measured yet.
+
+Prod (BigQuery `sprungjob`): `skill_directory` ≈ 13,971 Skills, `skill_labels` ≈ 22,975 labels. ESCO v1.2.1 has no
+German hidden labels. To move to a new ESCO version: run workflow `esco` with it, then raise `esco_version` in
+`dbt_project.yml`; check the `sj_esco_synonyms` relationship warning afterwards.
+
+Next (#184, #73): the review list as a table, the web export of the directory (browser matching, #73), the
+hand-labelled benchmark of 200–500 Jobs (owner), then extraction at scale into `job_skills` (schema above).
