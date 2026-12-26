@@ -5,7 +5,7 @@
 #                  API, disarmed, or no budget notifications at all)
 #   2. events      kill switch logged ERROR or above (failed self-test, crash, kill action)
 #   3. tampering   someone other than terraform-apply changed the safety net
-#   4. bigquery    more than 10 GiB billed in one hour (daily cap: quota, 50 GiB)
+#   4. bigquery    more than 20 GiB billed in one hour (daily cap: quota, 50 GiB)
 #
 # Runbook for every alert: infra/README.md, section "Billing guard alerts".
 
@@ -164,15 +164,15 @@ import {
 }
 
 resource "google_monitoring_alert_policy" "bigquery_bytes_billed" {
-  display_name = "Billing guard: BigQuery > 10 GiB billed in 1 h"
+  display_name = "Billing guard: BigQuery > 20 GiB billed in 1 h"
   combiner     = "OR"
 
   conditions {
-    display_name = "Bytes billed per hour > 10 GiB"
+    display_name = "Bytes billed per hour > 20 GiB"
     condition_threshold {
       filter          = "metric.type=\"bigquery.googleapis.com/query/scanned_bytes_billed\" AND resource.type=\"global\""
       comparison      = "COMPARISON_GT"
-      threshold_value = 10737418240 # 10 GiB; the QueryUsagePerDay quota stops queries at 50 GiB/day
+      threshold_value = 21474836480 # 20 GiB; the nightly dbt build reads ~11 GiB (Dec 2026); QueryUsagePerDay stops queries at 50 GiB/day
       duration        = "0s"
 
       aggregations {
@@ -191,6 +191,6 @@ resource "google_monitoring_alert_policy" "bigquery_bytes_billed" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "BigQuery billed more than 10 GiB of queries within one hour (normal: well under 1 GiB/day). Find the jobs in INFORMATION_SCHEMA.JOBS. ${local.alert_runbook}"
+    content   = "BigQuery billed more than 20 GiB of queries within one hour (normal: one dbt build ~11 GiB, Dec 2026). Find the jobs in INFORMATION_SCHEMA.JOBS. ${local.alert_runbook}"
   }
 }
