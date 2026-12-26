@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
-      - run: uv run pytest -q tests/test_careers.py
+      - run: uv run pytest -q tests/test_careers.py tests/test_careers_banks.py
       - name: Lint the raw contract
         working-directory: .
         run: uvx --from "datacontract-cli[duckdb]==1.2.12" datacontract lint contracts/careers_raw.odcs.yaml

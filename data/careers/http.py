@@ -4,16 +4,25 @@ Shared by every adapter, so pacing and the block rule live in one place (same ru
 403/429 = the site does not want us; stop that source, never retry around it).
 """
 
+import http.client
 import json
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Mapping, Protocol
 
+import certifi
+
 # Names us honestly (bot convention "compatible; name/version"), no browser impersonation. No contact URL: the adidas
 # feed resets the connection for any User-Agent that contains a URL (tested 2026-12-21, curl exit 92).
 USER_AGENT = "Mozilla/5.0 (compatible; sprungjob-careers/0.1)"
+
+# certifi's bundle instead of the platform trust store: jobs.dkb.de and karriere.nordlb.de failed
+# verification against the macOS keychain store locally (2026-12-27) while certifi verifies them.
+SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
 
 
 class Http(Protocol):
@@ -90,7 +99,17 @@ class UrllibHttp:
         time.sleep(self.pause)
         self.requests += 1
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=self.timeout, context=SSL_CONTEXT) as response:
                 return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read()
         except urllib.error.HTTPError as e:
             return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, e.read() or b""
+        except (http.client.IncompleteRead, socket.timeout, urllib.error.URLError) as e:
+            # Transient network abort (ING careers dropped a listing mid-read, 2026-12-27): one retry,
+            # never around a block (403/429 above are returned, not raised).
+            time.sleep(self.pause)
+            self.requests += 1
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout, context=SSL_CONTEXT) as response:
+                    return response.status, {k.lower(): v for k, v in response.headers.items()}, response.read()
+            except urllib.error.HTTPError as e2:
+                return e2.code, {k.lower(): v for k, v in (e2.headers or {}).items()}, e2.read() or b""

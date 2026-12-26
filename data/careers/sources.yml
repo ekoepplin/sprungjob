@@ -20,3 +20,97 @@
   ats: workday
   params: {host: heidelbergmaterials.wd3.myworkdayjobs.com, tenant: heidelbergmaterials, site: Global_HM_Career_Site, country: Deutschland}
   enabled: true
+
+# --- Banken (#182/#201): verifiziert per Live-Sweep 2026-12-26/27, Belege in den Issue-Comments ---
+- id: sparkassen
+  company: Sparkassen-Finanzgruppe
+  ats: sparkasse
+  params: {}
+  enabled: true
+- id: deutsche_bank
+  company: Deutsche Bank
+  ats: beesite
+  params: {language: DE}
+  enabled: true
+- id: commerzbank
+  company: Commerzbank
+  ats: jsonld
+  params: {sitemap: "https://jobs.commerzbank.com/sitemap.xml", url_contains: "ac=jobad"}
+  enabled: true
+- id: kfw
+  company: KfW
+  ats: jsonld
+  params: {sitemap: "https://jobs.kfw.de/sitemap.xml", url_contains: "ac=jobad"}
+  enabled: true
+- id: dkb
+  company: DKB
+  ats: rss2
+  params: {url: "https://jobs.dkb.de/rss.xml"}
+  enabled: true
+- id: bayernlb
+  company: BayernLB
+  ats: rss2
+  params: {url: "https://jobs.bayernlb.de/rss.xml"}
+  enabled: true
+- id: lbbw
+  company: LBBW
+  ats: rss2
+  params: {url: "https://karriere.lbbw.de/rss.xml"}
+  enabled: true
+- id: nordlb
+  company: NordLB
+  ats: rss2
+  params: {url: "https://karriere.nordlb.de/rss.xml"}
+  enabled: true
+- id: nrw_bank
+  company: NRW.BANK
+  ats: rss2
+  params: {url: "https://karriere.nrwbank.de/rss.xml"}
+  enabled: true
+- id: vw_bank
+  company: Volkswagen Bank (VWFS)
+  ats: rss2
+  params: {url: "https://jobs.volkswagen-group.com/rss.xml", url_contains: "/VWFS/"}
+  enabled: true
+- id: n26
+  company: N26
+  ats: greenhouse
+  params: {board: n26}
+  enabled: true
+- id: trade_republic
+  company: Trade Republic
+  ats: greenhouse
+  params: {board: traderepublicbank}
+  enabled: true
+- id: helaba
+  company: Helaba
+  ats: helaba
+  params: {}
+  enabled: true
+- id: postbank
+  company: Postbank
+  ats: workday
+  params: {host: db.wd3.myworkdayjobs.com, tenant: db, site: PBWebsite}  # keine locationCountry-Facette (geprüft 2026-12-27)
+  enabled: true
+- id: openbank
+  company: Openbank (Santander Consumer Bank)
+  ats: workday
+  params: {host: santander.wd3.myworkdayjobs.com, tenant: santander, site: SantanderCareers, country: Deutschland}
+  enabled: true
+- id: ing
+  company: ING Deutschland
+  ats: jsonld
+  params:
+    listing: "https://careers.ing.com/de/jobsuche?p={page}"
+    detail_contains: "/de/stellenbeschreibung/"
+    # ohne ascf-Filter: der Filter deckelt die Ergebnisliste auf 3 Seiten (geprüft 2026-12-27)
+  enabled: true
+- id: hvb
+  company: HypoVereinsbank (UniCredit)
+  ats: jsonld
+  params:
+    listing: "https://careers.unicredit.eu/de_DE/jobsuche/SearchJobs/?jobRecordsPerPage=15&listFilterMode=1&jobOffset={page}"
+    detail_contains: "JobDetail/"
+    page_start: 0  # HVB paginiert in Offsets, nicht Seitenzahlen (geprüft 2026-12-27)
+    page_step: 15
+  enabled: true

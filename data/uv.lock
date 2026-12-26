@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'",
@@ -1864,6 +1864,7 @@ name = "sprungjob-data"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "dlt", extra = ["gs", "parquet"] },
     { name = "pyyaml" },
 ]
@@ -1876,6 +1877,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2026.11.20" },
     { name = "dlt", extras = ["gs", "parquet"], specifier = ">=1.33.0" },
     { name = "pyyaml", specifier = ">=6" },
 ]
