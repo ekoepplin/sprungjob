@@ -109,6 +109,24 @@ models:
                   description: More than 2% of Jobs have no tags at all; the tag rules broke or the jobs_current join lost rows.
                   warning_issue_url: "https://github.com/ekoepplin/sprungjob/issues/144"
 
+  - name: int_esco__pinned_run
+    description: >
+      The ESCO crawl the skill directory reads (#184): the latest complete run of var esco_version.
+      At most one row; none when that version was never loaded completely.
+    columns:
+      - name: run_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "More than one pinned run; the directory would mix two crawls and repeat every skill."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "The pinned run has no run_id; the directory joins to nothing."
+
 unit_tests:
   - name: complete_cell_fetches_tolerate_small_shifts
     description: >

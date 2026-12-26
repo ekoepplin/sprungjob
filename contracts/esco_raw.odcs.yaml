@@ -5,7 +5,7 @@ apiVersion: v3.1.0
 kind: DataContract
 id: esco_raw
 name: ESCO raw layer
-version: 0.1.0
+version: 0.2.0
 status: draft
 description:
   purpose: "The ESCO skills pillar with German labels, one append-only snapshot per crawled version: the controlled vocabulary that Job and CV skills map onto (ADR 0010)."
@@ -69,6 +69,47 @@ schema:
         logicalType: string
         physicalType: string
         description: "ESCO status, e.g. released."
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        description: "Run that crawled the row."
+        required: true
+      - name: fetched_at
+        logicalType: timestamp
+        description: "When the crawl finished (UTC)."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
+  - name: labels
+    physicalType: table
+    properties:
+      - name: version
+        logicalType: string
+        physicalType: string
+        description: "ESCO version of the crawl."
+        required: true
+      - name: uri
+        logicalType: string
+        physicalType: string
+        description: "ESCO skill URI the label belongs to."
+        required: true
+      - name: label_de
+        logicalType: string
+        physicalType: string
+        description: "One German label, trimmed; each label once per skill."
+        required: true
+      - name: label_type
+        logicalType: string
+        physicalType: string
+        description: "preferred | alt | hidden (first type wins when ESCO repeats a label)."
+        required: true
       - name: run_id
         logicalType: string
         physicalType: string

@@ -747,6 +747,106 @@ models:
                   owner: "@ekoepplin"
                   description: "Not a fill rate: a floor that can only fire if the history holds a negative rate or more rows than the stock (#124)."
 
+  - name: skill_directory
+    description: >
+      The skill directory (#184, ADR 0010): one row per Skill concept, an ESCO skill of the pinned
+      version or an own sj: concept. A Skill is always an id from here, never free text (SKILLS.md).
+    columns:
+      - name: concept_id
+        description: "ESCO skill URI or sj: id."
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A concept id appears twice; an sj: id collides with ESCO, or two ESCO runs were mixed."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A concept has no id; Job and CV skills cannot point at it."
+      - name: preferred_label_de
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A concept has no German label; the app has nothing to show."
+      - name: concept_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [esco, sj]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A source other than esco/sj; the directory's two inputs changed."
+      - name: skill_kind
+        description: "`fachlich`, `ueberfachlich` (ESCO transversal skills) or `nachweis` (licences, certificates; sj only)."
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A concept has no skill kind; #74 cannot separate hard skills, soft skills and certificates."
+          - accepted_values:
+              arguments:
+                values: [fachlich, ueberfachlich, nachweis]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A skill kind outside fachlich/ueberfachlich/nachweis."
+      - name: broader_uris_json
+        description: "Broader ESCO concepts or skills, JSON array of URIs (sj: concepts: the nearest ESCO skill, if any)."
+      - name: esco_version
+        description: "ESCO version of the row; empty for sj: concepts."
+
+  - name: skill_labels
+    description: >
+      Every German label of every Skill in skill_directory (#184): preferred, alt and hidden labels
+      of ESCO, preferred and alt labels of the sj: seeds. The lookup Job and CV phrases are matched
+      against; one label can name several concepts.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [concept_id, label_de]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A label repeats for one concept; an sj: synonym duplicates another of its labels, or the ESCO label dedup broke."
+    columns:
+      - name: concept_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label has no concept."
+          - relationships:
+              arguments:
+                to: ref('skill_directory')
+                field: concept_id
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label points at a concept that is not in skill_directory."
+      - name: label_de
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label row has no text; the matcher would match everything or nothing."
+      - name: label_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [preferred, alt, hidden]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label type outside preferred/alt/hidden."
+
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches
     description: >

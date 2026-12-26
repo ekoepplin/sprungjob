@@ -24,3 +24,8 @@ sj:stahlbau,Stahlbauarbeiten,Stahlbau|Stahlkonstruktionen montieren,fachlich,,ke
 sj:messebau,Messestände auf- und abbauen,Messebau|Ladenbau|Standbau,fachlich,,kein ESCO-Konzept
 sj:mhd-pruefen,Mindesthaltbarkeit prüfen,MHD prüfen|Mindesthaltbarkeitsdaten prüfen,fachlich,http://data.europa.eu/esco/skill/7e9daad3-8604-4839-af9b-dc6f8db3ef68,ESCO nur für Medikamente
 sj:sortimentspflege,Sortiment pflegen,Sortimentspflege|Sortiment weiterentwickeln,fachlich,,kein ESCO-Konzept
+sj:fuehrerschein-d,Führerschein Klasse D,Busführerschein|Fahrerlaubnis D|Klasse D,nachweis,,FeV §6; Lücke im Test S11–S20 (#184)
+sj:ifsg-belehrung,Belehrung nach Infektionsschutzgesetz,Gesundheitszeugnis|Rote Karte|Belehrung nach § 43 IfSG|Infektionsschutzbelehrung,nachweis,,IfSG §43; Pflicht im Lebensmittelbereich; kein ESCO-Konzept
+sj:unterrichtung-34a,Unterrichtung nach § 34a GewO,IHK-Unterrichtung|Unterrichtungsnachweis § 34a|34a-Unterrichtung,nachweis,,GewO §34a + BewachV; Pflicht im Bewachungsgewerbe; kein ESCO-Konzept
+sj:sachkunde-34a,Sachkundeprüfung nach § 34a GewO,Sachkunde 34a|34a-Sachkundeprüfung|IHK-Sachkundeprüfung Bewachung,nachweis,,GewO §34a + BewachV; kein ESCO-Konzept
+sj:rettungsschwimmer,Rettungsschwimmabzeichen,Rettungsschwimmer|Rettungsschwimmer Bronze|Rettungsschwimmer Silber|Rettungsschwimmerschein|DLRG-Rettungsschwimmabzeichen,nachweis,,DLRG/DGUV; ESCO nur "Badegäste retten"

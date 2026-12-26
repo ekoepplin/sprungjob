@@ -16,6 +16,9 @@ vars:
   # to a fixed date, because a wall-clock anchor cannot be asserted (#66).
   as_of: ""
   raw_prefix: jobsuche_raw  # folder in the raw bucket the sources read from
+  # ESCO version the skill directory is built from (#184, ADR 0010: pinned). Raise after a new
+  # `esco` workflow run for that version is complete.
+  esco_version: v1.2.1
   # Payload extraction mapping (issue #67): one line per JSON field of the BA search row.
   # json_path -> column name -> type; `models` lists the models that extract the field.
   # Types: string | date | numeric | bool | timestamp (naive local time, read as Europe/Berlin).

@@ -1,0 +1,151 @@
+version: 2
+
+# Sources = the tables the ESCO pipeline (data/esco, #184) writes to gs://sprungjob-prod/esco_raw/.
+# BigQuery: external tables in the raw dataset, prefixed esco_ because jobsuche_raw already has a
+# `runs` table there. DuckDB: views of the same names (macros/raw_views.sql).
+
+sources:
+  - name: esco_raw
+    description: >
+      Raw layer of the ESCO skills pillar, German labels (dlt, filesystem destination, parquet).
+      Append-only, one snapshot per crawled ESCO version; skills, labels and concepts are only
+      loaded for a complete crawl. Reuse under Decision 2011/833/EU, attribution in SKILLS.md.
+    database: "{{ target.project }}"
+    schema: "{{ var('raw_dataset', 'sprungjob_raw') }}"
+    loader: dlt
+    tables:
+      - name: skills
+        identifier: esco_skills
+        description: One row per ESCO skill per complete run.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/esco_raw/skills/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/esco_raw/skills"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: version
+            data_type: string
+          - name: uri
+            data_type: string
+          - name: preferred_label_de
+            data_type: string
+          - name: alt_labels_de
+            data_type: string
+          - name: hidden_labels_de
+            data_type: string
+          - name: description_de
+            data_type: string
+          - name: skill_type
+            data_type: string
+          - name: reuse_level
+            data_type: string
+          - name: broader_uris
+            data_type: string
+          - name: status
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetched_at
+            data_type: timestamp
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: labels
+        identifier: esco_labels
+        description: One row per German label (preferred, alt, hidden) of an ESCO skill per complete run.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/esco_raw/labels/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/esco_raw/labels"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: version
+            data_type: string
+          - name: uri
+            data_type: string
+          - name: label_de
+            data_type: string
+          - name: label_type
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetched_at
+            data_type: timestamp
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: concepts
+        identifier: esco_concepts
+        description: One row per skills-hierarchy concept per complete run.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/esco_raw/concepts/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/esco_raw/concepts"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: version
+            data_type: string
+          - name: uri
+            data_type: string
+          - name: preferred_label_de
+            data_type: string
+          - name: code
+            data_type: string
+          - name: broader_uris
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetched_at
+            data_type: timestamp
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: runs
+        identifier: esco_runs
+        description: One row per crawl, complete or not.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/esco_raw/runs/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/esco_raw/runs"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: run_id
+            data_type: string
+          - name: version
+            data_type: string
+          - name: started_at
+            data_type: timestamp
+          - name: finished_at
+            data_type: timestamp
+          - name: requests
+            data_type: int64
+          - name: skills
+            data_type: int64
+          - name: concepts
+            data_type: int64
+          - name: reported_total
+            data_type: int64
+          - name: status
+            data_type: string
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
