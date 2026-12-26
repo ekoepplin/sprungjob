@@ -1,0 +1,37 @@
+phrase_de,mentions,first_seen,status,concept_id,note
+Flexibilität,31,S1–S20,esco_synonym,http://data.europa.eu/esco/skill/49de9958-2aa4-4eef-a89d-fe5d5bcd28c4,"Sammelbegriff; Owner 2026-12-26 Option 3 (PR #204)"
+Kundenberatung,20,S1–S20,esco_synonym,http://data.europa.eu/esco/skill/ac6ff889-328b-46ea-a8ee-e196443b2447,"Sammelbegriff; Owner 2026-12-26 Option 3 (PR #204)"
+Qualitätsbewusstsein,5,S11–S20,esco_synonym,http://data.europa.eu/esco/skill/35ebe444-9ece-4fbc-a55d-e99ea37267ae,"Sammelbegriff; Owner 2026-12-26 Option 3 (PR #204)"
+technisches Verständnis,23,S1–S20,sj_concept,sj:technisches-verstaendnis,"Sammelbegriff, kein allgemeiner ESCO-Begriff (PR #204)"
+handwerkliches Geschick,27,S1–S20,sj_concept,sj:handwerkliches-geschick,"Sammelbegriff, kein allgemeiner ESCO-Begriff (PR #204)"
+Führerschein Klasse D,1,S11–S20,sj_concept,sj:fuehrerschein-d,Nachweis (PR #203)
+Gesundheitszeugnis,2,S11–S20,sj_alt,sj:ifsg-belehrung,"Nachweis; Alltagswort für die Belehrung nach § 43 IfSG (PR #203)"
+Unterrichtung nach § 34a GewO,1,S11–S20,sj_concept,sj:unterrichtung-34a,Nachweis (PR #203)
+Sachkundeprüfung nach § 34a GewO,1,S11–S20,sj_concept,sj:sachkunde-34a,Nachweis (PR #203)
+Rettungsschwimmer Silber,1,S11–S20,sj_alt,sj:rettungsschwimmer,Nachweis (PR #203)
+Schutzgas,1,S1–S10,offen,,
+Online-Vermarktung,1,S1–S10,offen,,
+Anhänger kuppeln,1,S1–S10,offen,,
+Glasfaser-Hausanschluss,1,S1–S10,offen,,
+HF-Messung,1,S1–S10,offen,,
+Kabel konfektionieren,1,S1–S10,offen,,
+Geschwindigkeitsmessung,1,S1–S10,offen,,
+Hilfsarbeiten,1,S1–S10,offen,,"Tätigkeitsniveau statt Skill? Dann verworfen"
+Achsvermessung,1,S11–S20,offen,,
+Assistenz bei der Substitutionsbehandlung,1,S11–S20,offen,,
+Aufmaß erstellen,1,S11–S20,offen,,
+Balkonsanierung,1,S11–S20,offen,,
+Betonsanierung,1,S11–S20,offen,,
+Ersatzfahrzeuge organisieren,1,S11–S20,offen,,
+Fahrzeugumbau,1,S11–S20,offen,,
+Helfertätigkeiten in der Produktion,1,S11–S20,offen,,"Tätigkeitsniveau statt Skill? Dann verworfen"
+Kanzleisoftware,1,S11–S20,offen,,
+Markisen montieren,1,S11–S20,offen,,
+Produkttransfer koordinieren,1,S11–S20,offen,,
+Prophylaxen durchführen,1,S11–S20,offen,,
+Rollläden montieren,1,S11–S20,offen,,
+Räuchern,1,S11–S20,offen,,
+Saunaaufgüsse,1,S11–S20,offen,,
+Sensitivitätsanalyse,1,S11–S20,offen,,
+TÜV-Vorbereitung,1,S11–S20,offen,,
+Verputzmaschine bedienen,1,S11–S20,offen,,

@@ -33,3 +33,11 @@
 {% endmacro %}
 {% macro default__pipe_split_rows(col, alias) %}unnest(split({{ col }}, '|')) as {{ alias }}{% endmacro %}
 {% macro duckdb__pipe_split_rows(col, alias) %}unnest(string_split({{ col }}, '|')) as {{ alias }}_t({{ alias }}){% endmacro %}
+
+{# `|`-joined, sorted aggregate of a string column, the inverse of pipe_split_rows; the web export of
+   the skill directory (#184) keeps label lists this way. Same syntax in both dialects; the separator
+   lives here so callers cannot drift from pipe_split_rows. #}
+{% macro pipe_agg(col) %}
+{{ return(adapter.dispatch('pipe_agg')(col)) }}
+{% endmacro %}
+{% macro default__pipe_agg(col) %}string_agg({{ col }}, '|' order by {{ col }}){% endmacro %}

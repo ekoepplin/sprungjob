@@ -814,6 +814,13 @@ models:
             meta:
               owner: "@ekoepplin"
               description: "A label repeats for one concept; an sj: synonym duplicates another of its labels, or the ESCO label dedup broke."
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "strpos(label_de, '|') = 0"
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A label contains `|`, the list separator of the seeds and of skill_web_export; the web file would split it."
     columns:
       - name: concept_id
         data_tests:
@@ -856,6 +863,48 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: "A label source outside esco/sj."
+
+  - name: skill_web_export
+    description: >
+      The skill directory as the web app reads it (#184, browser matching in #73): one row per Skill
+      with its other German labels and the Skills it implies, both `|`-joined. The daily job
+      `web-export` in jobsuche.yml writes it to gs://sprungjob-web/skills-web.json.gz.
+    columns:
+      - name: concept_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Skill appears twice in the web export."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "An exported Skill has no id."
+      - name: preferred_label_de
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "An exported Skill has no label to show."
+      - name: labels_de
+        description: "every other German label (alt, hidden, our synonyms), sorted, `|`-joined; empty when none"
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "labels_de is NULL; the export must hold a string in every cell."
+      - name: implies_concept_ids
+        description: "Skills that holding this one satisfies (sj_skill_implications, direct edges), `|`-joined; empty when none"
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "implies_concept_ids is NULL; the export must hold a string in every cell."
 
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches

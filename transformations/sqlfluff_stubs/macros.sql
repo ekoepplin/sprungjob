@@ -49,3 +49,4 @@
 {% macro array_join(arr, sep) %}array_to_string({{ arr }}, '{{ sep }}'){% endmacro %}
 {% macro tag_join(arr) %}array_to_string({{ arr }}, ','){% endmacro %}
 {% macro pipe_split_rows(col, alias) %}unnest(split({{ col }}, '|')) as {{ alias }}{% endmacro %}
+{% macro pipe_agg(col) %}string_agg({{ col }}, '|' order by {{ col }}){% endmacro %}
