@@ -1,0 +1,105 @@
+version: 2
+
+# Staging views over esco_raw (#184). Tests default to severity warn (dbt_project.yml, #65);
+# each carries config.meta: owner and what a failure means.
+
+models:
+  - name: stg_esco__skills
+    description: One row per ESCO skill per complete crawl (view on the external table).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [esco_uri, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A skill appears twice in one crawl; the crawl's dedup broke, so the directory would list it twice."
+    columns:
+      - name: esco_uri
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A skill row has no URI; it cannot become a Skill id."
+      - name: run_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A skill row has no run_id; the pinned-run filter drops it silently."
+
+  - name: stg_esco__labels
+    description: One row per German label of an ESCO skill per complete crawl.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [esco_uri, run_id, label_de]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A label repeats for one skill in one crawl; the pipeline's label dedup broke."
+    columns:
+      - name: label_de
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "An empty label reached the raw layer; the pipeline drops blanks, so its label logic changed."
+      - name: label_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [preferred, alt, hidden]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label type outside preferred/alt/hidden; the matcher would not know how to weight it."
+
+  - name: stg_esco__concepts
+    description: >
+      One row per ESCO skills-hierarchy concept per complete crawl. Not read yet; the taxonomy stage
+      (ADR 0010 stage 3) builds on it.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [esco_uri, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A hierarchy concept appears twice in one crawl; the walk's seen-set broke."
+    columns:
+      - name: esco_uri
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A hierarchy concept has no URI."
+
+  - name: stg_esco__runs
+    description: One row per ESCO crawl, complete or not.
+    columns:
+      - name: run_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "Two runs rows share a run_id; the pinned-run pick is ambiguous."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A runs row has no run_id."
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [complete, incomplete]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A run status outside complete/incomplete; the pinned-run filter would ignore it."

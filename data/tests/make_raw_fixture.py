@@ -23,6 +23,8 @@ import dlt
 from jobsuche.catalog import run_daily, run_plan
 from jobsuche.details import run_details
 from jobsuche.pipeline import LAYOUT
+from esco.pipeline import filesystem_destination as esco_destination, run_esco
+from tests.fake_esco import FakeEscoApi
 
 from .fake_api import FakeJobsucheApi, make_catalog_stock
 
@@ -132,6 +134,10 @@ def make_raw_fixture(out_dir: Path) -> Path:
             run_daily(FakeJobsucheApi(stock2), destination(out_dir, day2), pipelines_dir=pipelines, slice_=0)
         # details backfill (#141) over the day-2 stock, so the fixture carries job_details/detail_progress
         run_details(FakeJobsucheApi(stock2), destination(out_dir, day2), 3_000, pipelines_dir=pipelines)
+        # ESCO (#184): one complete run of the pinned version, one incomplete run (runs row only)
+        run_esco(FakeEscoApi("v1.2.1"), "v1.2.1", esco_destination(out_dir.as_uri()), pipelines_dir=pipelines)
+        run_esco(FakeEscoApi("v1.2.1", total=99), "v1.2.1", esco_destination(out_dir.as_uri()),
+                 pipelines_dir=pipelines)
     return out_dir / "jobsuche_raw"  # dlt adds the dataset folder
 
 

@@ -24,3 +24,12 @@
 {% endmacro %}
 {% macro default__tag_join(arr) %}array_to_string({{ arr }}, ','){% endmacro %}
 {% macro duckdb__tag_join(arr) %}array_to_string({{ arr }}, ','){% endmacro %}
+
+{# One row per `|`-separated part of a string column, in FROM after a comma: `from t, {{ pipe_split_rows('col', 'part') }}`,
+   then read `part`. The seeds keep synonym lists `|`-separated (#184). The separator lives here, not in the
+   caller (see tag_join). BigQuery: unnest(split()) as alias. DuckDB: the alias needs a column list. #}
+{% macro pipe_split_rows(col, alias) %}
+{{ return(adapter.dispatch('pipe_split_rows')(col, alias)) }}
+{% endmacro %}
+{% macro default__pipe_split_rows(col, alias) %}unnest(split({{ col }}, '|')) as {{ alias }}{% endmacro %}
+{% macro duckdb__pipe_split_rows(col, alias) %}unnest(string_split({{ col }}, '|')) as {{ alias }}_t({{ alias }}){% endmacro %}
