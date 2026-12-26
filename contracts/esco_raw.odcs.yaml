@@ -1,0 +1,183 @@
+# Data contract for the raw layer of the ESCO pipeline (data/esco, #184), ODCS v3.
+# Columns and types mirror data/esco/pipeline.py COLUMNS + dlt's columns; data/tests/test_esco.py
+# checks the loaded parquet against this file. dbt sources follow with the skill directory (#184).
+apiVersion: v3.1.0
+kind: DataContract
+id: esco_raw
+name: ESCO raw layer
+version: 0.1.0
+status: draft
+description:
+  purpose: "The ESCO skills pillar with German labels, one append-only snapshot per crawled version: the controlled vocabulary that Job and CV skills map onto (ADR 0010)."
+  usage: "Reuse under the European Commission reuse notice (Decision 2011/833/EU), attribution required. Rows of a version are only loaded when the crawl is complete."
+team:
+  name: sprungjob
+  members:
+    - username: "@ekoepplin"
+      role: owner
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: y
+    description: "Manual run per new ESCO release (workflow_dispatch)."
+schema:
+  - name: skills
+    physicalType: table
+    properties:
+      - name: version
+        logicalType: string
+        physicalType: string
+        description: "ESCO version of the crawl, e.g. v1.2.1."
+        required: true
+      - name: uri
+        logicalType: string
+        physicalType: string
+        description: "ESCO skill URI (http://data.europa.eu/esco/skill/…), the Skill id in SKILLS.md."
+        required: true
+      - name: preferred_label_de
+        logicalType: string
+        physicalType: string
+        description: "German preferred label."
+      - name: alt_labels_de
+        logicalType: string
+        physicalType: string
+        description: "German alternative labels, JSON array."
+        required: true
+      - name: hidden_labels_de
+        logicalType: string
+        physicalType: string
+        description: "German hidden labels (search-only spellings), JSON array."
+        required: true
+      - name: description_de
+        logicalType: string
+        physicalType: string
+        description: "German description."
+      - name: skill_type
+        logicalType: string
+        physicalType: string
+        description: "ESCO skill type (e.g. Fähigkeit/Kompetenz, Kenntnisse)."
+      - name: reuse_level
+        logicalType: string
+        physicalType: string
+        description: "ESCO reuse level (e.g. Querschnittsfähigkeiten und -kompetenzen)."
+      - name: broader_uris
+        logicalType: string
+        physicalType: string
+        description: "Broader hierarchy concepts and broader skills, JSON array of URIs."
+        required: true
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "ESCO status, e.g. released."
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        description: "Run that crawled the row."
+        required: true
+      - name: fetched_at
+        logicalType: timestamp
+        description: "When the crawl finished (UTC)."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
+  - name: concepts
+    physicalType: table
+    properties:
+      - name: version
+        logicalType: string
+        physicalType: string
+        description: "ESCO version of the crawl."
+        required: true
+      - name: uri
+        logicalType: string
+        physicalType: string
+        description: "URI of the skills-hierarchy concept."
+        required: true
+      - name: preferred_label_de
+        logicalType: string
+        physicalType: string
+        description: "German label."
+      - name: code
+        logicalType: string
+        physicalType: string
+        description: "Hierarchy code, e.g. S1.2 or L."
+      - name: broader_uris
+        logicalType: string
+        physicalType: string
+        description: "Broader concepts, JSON array of URIs."
+        required: true
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        description: "Run that crawled the row."
+        required: true
+      - name: fetched_at
+        logicalType: timestamp
+        description: "When the crawl finished (UTC)."
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
+  - name: runs
+    physicalType: table
+    properties:
+      - name: run_id
+        logicalType: string
+        physicalType: string
+        description: "Run id."
+        required: true
+      - name: version
+        logicalType: string
+        physicalType: string
+        description: "ESCO version crawled."
+        required: true
+      - name: started_at
+        logicalType: timestamp
+        description: "Run start (UTC)."
+      - name: finished_at
+        logicalType: timestamp
+        description: "Run end (UTC)."
+      - name: requests
+        logicalType: integer
+        physicalType: int64
+        description: "API requests made."
+      - name: skills
+        logicalType: integer
+        physicalType: int64
+        description: "Skills crawled."
+      - name: concepts
+        logicalType: integer
+        physicalType: int64
+        description: "Hierarchy concepts crawled."
+      - name: reported_total
+        logicalType: integer
+        physicalType: int64
+        description: "Skill count the API's search reports for the version."
+      - name: status
+        logicalType: string
+        physicalType: string
+        description: "complete (skills = reported_total, skills and concepts loaded) | incomplete (only this row loaded)."
+        required: true
+      - name: _dlt_load_id
+        logicalType: string
+        physicalType: string
+      - name: _dlt_id
+        logicalType: string
+        physicalType: string
+      - name: dt
+        logicalType: date
+        physicalType: date
+        description: "Partition: load date (UTC)."
