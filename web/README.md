@@ -25,6 +25,11 @@ Tag rules live in dbt (`transformations/models/intermediate/int_jobsuche__job_ta
 does the export model `job_tags_web_export`; the daily job `web-export` in `jobsuche.yml` writes it
 to GCS. The local script still holds its own SQL copy.
 
+The same job also writes the skill directory, `skill_web_export`, to
+`gs://sprungjob-web/skills-web.json.gz` (#184): one row per Skill with its German labels and implied
+Skills, for matching CV and Job phrases in the browser (#73). The app does not read it yet. Showing it
+requires the ESCO attribution: "This service uses the ESCO classification of the European Commission."
+
 ## Analytics report
 
 `scripts/analytics-report.mjs` prints a short Web Analytics report, formatted for a phone

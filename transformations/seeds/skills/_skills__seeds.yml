@@ -107,3 +107,76 @@ seeds:
                   description: "A synonym points at an ESCO skill that is not in skill_directory (dropped by a new ESCO version?); it is skipped."
       - name: source_note
         description: why the synonym exists
+  - name: sj_skill_review_list
+    description: >
+      The review list (#184, SKILLS.md "Rule"): Job or CV phrases with no fitting Skill id, and what was
+      decided for each. A phrase stays `offen` until someone decides; the decision is applied in the
+      seed named by `status` (sj_esco_synonyms, alt_labels_de or a new row of sj_skill_concepts), and
+      the test review_list_decisions_are_applied checks that the phrase then is a label of `concept_id`.
+      Filled by hand from the ESCO tests for now; the extraction at scale (#73) adds its misses here.
+    config:
+      column_types:
+        phrase_de: string
+        mentions: integer
+        first_seen: string
+        status: string
+        concept_id: string
+        note: string
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(status in ('offen', 'verworfen')) = (concept_id is null or concept_id = '')"
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "An open or rejected phrase names a Skill, or a decided one names none."
+    columns:
+      - name: phrase_de
+        description: the phrase as written in the Job or CV text
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A phrase is listed twice; count its mentions in one row."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A review row has no phrase."
+      - name: mentions
+        description: how often the phrase came up where it was found (`first_seen`)
+      - name: first_seen
+        description: where the phrase was found, e.g. the test sample `S11–S20`
+      - name: status
+        description: >
+          `offen` (undecided), `esco_synonym` (→ sj_esco_synonyms), `sj_alt` (→ alt_labels_de of an sj:
+          concept), `sj_concept` (→ new sj: concept) or `verworfen` (not a Skill, e.g. a working condition)
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A review row has no status."
+          - accepted_values:
+              arguments:
+                values: [offen, esco_synonym, sj_alt, sj_concept, verworfen]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A status outside the five review outcomes."
+      - name: concept_id
+        description: the Skill the phrase now names; empty while `offen` or when `verworfen`
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('skill_directory')
+                field: concept_id
+              config:
+                # warn: the synthetic fixture has no real ESCO URIs (same as sj_esco_synonyms.esco_uri)
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A decided phrase names a Skill that is not in skill_directory."
+      - name: note
+        description: why, or the open question
