@@ -58,3 +58,52 @@ seeds:
                 field: concept_id
       - name: rule_note
         data_tests: [not_null]
+  - name: sj_esco_synonyms
+    description: >
+      Own German synonyms for ESCO skills (#184): words Job postings use for a skill ESCO has, but
+      not under that word (Flexibilität → "sich an Veränderungen anpassen"). skill_labels adds them as
+      alt labels of the ESCO concept. Phrases from the review list go here when ESCO has the concept,
+      into sj_skill_concepts when it has none.
+    config:
+      column_types:
+        label_de: string
+        esco_uri: string
+        source_note: string
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [label_de, esco_uri]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A synonym is listed twice for the same ESCO skill."
+    columns:
+      - name: label_de
+        description: the synonym as it appears in Job texts
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A synonym row has no text."
+      - name: esco_uri
+        description: the ESCO skill the synonym names
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A synonym has no ESCO skill."
+          - relationships:
+              arguments:
+                to: ref('skill_directory')
+                field: concept_id
+              config:
+                # warn: the synthetic fixture has no real ESCO URIs; in prod a hit means the pinned ESCO
+                # version dropped the skill, and skill_labels silently skips the synonym.
+                severity: warn
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A synonym points at an ESCO skill that is not in skill_directory (dropped by a new ESCO version?); it is skipped."
+      - name: source_note
+        description: why the synonym exists
