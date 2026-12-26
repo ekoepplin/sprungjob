@@ -18,7 +18,7 @@ The LLM that reads Job texts maps phrases onto these ids. A phrase with no fitti
 | `seeds/skills/sj_skill_concepts.csv` | 1 controlled vocabulary | 25 own concepts: driving-licence classes, certificates (Modul 95, Fahrerkarte, Staplerschein, EuP, EFKffT, MVAS, LSA, Schweißerpass, TRGS 519), and trade terms ESCO lacks. `broader_esco_uri` links each to the nearest ESCO skill where there is one. |
 | `seeds/skills/sj_skill_implications.csv` | 5 ontology rules | holding X satisfies a requirement for Y (CE ⇒ C, CE ⇒ BE, C ⇒ C1, C1 ⇒ B, BE ⇒ B, EFKffT ⇒ EuP). Direct edges only. |
 
-The ESCO skills themselves (≈ 13,900 concepts, German labels and synonyms) come from the official ESCO download (classification, csv, de). Re-use is free with attribution under the European Commission reuse notice (Decision 2011/833/EU). They are not part of v0.
+The ESCO skills themselves (v1.2.1: 13,939 skills, 768 hierarchy concepts, German labels, synonyms and hidden labels) are crawled from the ESCO REST API by `data/esco` into `gs://sprungjob-prod/esco_raw/` (contract `contracts/esco_raw.odcs.yaml`, workflow `esco`, manual per ESCO release). Re-use is free with attribution under the European Commission reuse notice (Decision 2011/833/EU): "This service uses the ESCO classification of the European Commission." The dbt sources and the skill directory model come next (#184).
 
 Why these concepts: 100 random career-changer Jobs (10 samples × 10, 637 skill mentions) were matched against ESCO's search. Results: 66 % direct hit (range 57–75 % over the samples), 21 % only near, 12 % no hit. 35 of the 79 misses were driving licences and driver certificates.
 

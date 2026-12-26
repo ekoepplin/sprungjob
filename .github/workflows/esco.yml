@@ -1,0 +1,66 @@
+# ESCO skills pillar (data/esco, #184): crawl one pinned ESCO version (German labels) into
+# gs://sprungjob-prod/esco_raw/. Manual only: ESCO publishes a release about once a year, and the
+# version is pinned (ADR 0010). PRs run the tests on a fake API: no ESCO requests, no GCP.
+# A crawl whose skill count differs from the API's total loads only its runs row and turns red → Telegram.
+name: esco
+
+on:
+  pull_request:
+    paths: ["data/esco/**", "data/tests/test_esco.py", "contracts/esco_raw.odcs.yaml", ".github/workflows/esco.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "ESCO version to crawl"
+        type: string
+        default: "v1.2.1"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run pytest -q tests/test_esco.py
+
+  load:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45  # v1.2.1: ~1,050 requests, ~16 min
+    concurrency:
+      group: esco
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for WIF
+    defaults:
+      run:
+        working-directory: data
+    steps:
+      - uses: actions/checkout@v4  # before auth: the credentials file lands in the workspace
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/503049677043/locations/global/workloadIdentityPools/github-actions/providers/github-sprungjob
+          service_account: sprungjob-pipeline@dbt-bigquery-core.iam.gserviceaccount.com
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - name: esco run
+        run: uv run python -m esco --version "$VERSION" --bucket-url gs://sprungjob-prod
+        env:
+          VERSION: ${{ inputs.version }}
+
+  notify:
+    needs: [test, load]
+    if: failure() && github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/notify-telegram.yml
+    secrets: inherit
+    with:
+      text: "🔴 ${{ github.workflow }} rot: ESCO-Abzug ${{ inputs.version }} unvollständig oder abgebrochen. Lauf: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
