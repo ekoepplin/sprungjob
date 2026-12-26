@@ -61,4 +61,5 @@ jobs:
         if: always()
         run: python3 scripts/bytes_billed_report.py target/run_results.json
         env:
+          BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}  # jobs.get on the build's own jobs
           BYTES_BILLED_WARN_GIB: "8"
