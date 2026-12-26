@@ -64,7 +64,7 @@ Measured on career-changer Jobs, LLM extraction + lexical match against ESCO + `
 After that test: 5 proofs added (D, IfSG, § 34a ×2, Rettungsschwimmer) and the five umbrella terms resolved
 (3 ESCO synonyms, 2 new `sj:` concepts), which together were about 2/3 of "only near". Not re-measured yet.
 
-Prod (BigQuery `sprungjob`): `skill_directory` ≈ 13,971 Skills, `skill_labels` ≈ 22,975 labels. ESCO v1.2.1 has no
+Prod (BigQuery `sprungjob`): `skill_directory` 13,971 Skills (13,939 ESCO + 32 `sj:`), `skill_labels` 22,987 labels (22,841 from ESCO, 146 ours). ESCO v1.2.1 has no
 German hidden labels. To move to a new ESCO version: run workflow `esco` with it, then raise `esco_version` in
 `dbt_project.yml`; check the `sj_esco_synonyms` relationship warning afterwards.
 
