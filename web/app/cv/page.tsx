@@ -68,20 +68,33 @@ function CvEditor() {
 
   const html = getTemplate(templateId).render(profile);
 
+  const previewRef = useRef<HTMLDivElement>(null);
+  const previewVisible = useInView(previewRef);
+
   function downloadPdf() {
+    // The browser's print dialog suggests the document title as the PDF file name.
+    const fileTitle = `Lebenslauf ${profile.name}`.trim();
+    const pageTitle = document.title;
     const iframe = document.createElement("iframe");
     iframe.style.position = "fixed";
     iframe.style.top = "-10000px";
     iframe.srcdoc = html;
     iframe.onload = () => {
+      if (iframe.contentDocument) iframe.contentDocument.title = fileTitle;
+      document.title = fileTitle;
       iframe.contentWindow?.print();
-      setTimeout(() => document.body.removeChild(iframe), 1000);
+      setTimeout(() => {
+        document.title = pageTitle;
+        document.body.removeChild(iframe);
+      }, 1000);
     };
     document.body.appendChild(iframe);
   }
 
   return (
-    <div className="flex flex-col">
+    // overflow-x-clip: hidden InfoHint tooltips near the right edge otherwise widen the page on
+    // phones (455 px on a 390 px iPhone), which made the whole page scroll sideways.
+    <div className="flex flex-col overflow-x-clip">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8 sm:px-10">
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
@@ -94,7 +107,7 @@ function CvEditor() {
         </Link>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-32 sm:px-10 lg:pb-24">
         <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
           CV erstellen.
         </h1>
@@ -105,6 +118,11 @@ function CvEditor() {
             {jobCompany ? ` · ${jobCompany}` : ""}
           </p>
         )}
+
+        <p className="mt-6 max-w-xl text-sm text-muted">
+          Deine Angaben bleiben nur in diesem Browser-Tab und werden nicht gespeichert. Schließt du
+          den Tab, sind sie gelöscht. Lade deinen Lebenslauf vorher als PDF herunter.
+        </p>
 
         <div className="mt-12 grid grid-cols-1 gap-16 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-14">
@@ -380,7 +398,7 @@ function CvEditor() {
               >
                 <input
                   className={inputClass}
-                  placeholder="z. B. Typografie, Teamplayer, Detailauge"
+                  placeholder="z. B. Pünktlich, Hilfsbereit, Belastbar"
                   value={profile.strengths.join(", ")}
                   onChange={(e) =>
                     setProfile({
@@ -393,7 +411,11 @@ function CvEditor() {
             </Section>
           </div>
 
-          <div className="lg:sticky lg:top-10 lg:self-start">
+          <div
+            id="vorschau"
+            ref={previewRef}
+            className="w-full max-w-[400px] scroll-mt-6 lg:sticky lg:top-10 lg:self-start"
+          >
             <TemplateSlider templateId={templateId} html={html} onChange={setTemplateId} />
             <button
               onClick={downloadPdf}
@@ -401,9 +423,22 @@ function CvEditor() {
             >
               Als PDF herunterladen
             </button>
+            <p className="mt-3 text-xs text-muted">
+              Es öffnet sich das Druckfenster. Wähle dort als Ziel „Als PDF speichern“.
+            </p>
           </div>
         </div>
       </main>
+
+      {/* Mobile: the preview sits below the long form, so keep a way to it in reach. */}
+      {!previewVisible && (
+        <a
+          href="#vorschau"
+          className="fixed inset-x-4 bottom-4 z-20 flex items-center justify-center rounded-full bg-foreground px-6 py-3.5 font-mono text-xs uppercase tracking-widest text-background shadow-lg lg:hidden"
+        >
+          Vorschau &amp; PDF ↓
+        </a>
+      )}
 
       <footer className="mt-auto border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-10 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-10">
@@ -415,7 +450,36 @@ function CvEditor() {
   );
 }
 
-const SWIPE_MIN_PX = 80; // inside the half-scale preview → 40 px on screen
+const SWIPE_MIN_PX = 80; // in template pixels: 40 px on screen at the 400 px preview
+const TEMPLATE_PX = 800;
+const TEMPLATE_HEIGHT_PX = 1131; // A4 ratio
+const PREVIEW_MAX_PX = 400;
+
+/** Rendered width of an element, tracked on resize; `fallback` until the first measurement. */
+function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+/** Whether any part of the element is on screen. */
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return visible;
+}
 
 function TemplateSlider({
   templateId,
@@ -428,6 +492,11 @@ function TemplateSlider({
 }) {
   const index = CV_TEMPLATES.findIndex((t) => t.id === getTemplate(templateId).id);
   const template = CV_TEMPLATES[index];
+  // The template renders at 800 px (A4 at ~96 dpi) and is scaled to the column: at most 400 px,
+  // less on narrow phones, so the preview never overflows the viewport.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const width = useWidth(frameRef, PREVIEW_MAX_PX);
+  const scale = width / TEMPLATE_PX;
   // Which side the new template slides in from; null on first render (no animation).
   const [direction, setDirection] = useState<"next" | "prev" | null>(null);
 
@@ -476,15 +545,24 @@ function TemplateSlider({
       }}
       className="outline-none focus-visible:ring-1 focus-visible:ring-accent"
     >
-      <div className="group relative" style={{ width: 400 }}>
-        <div className="overflow-hidden border border-line" style={{ width: 400, height: 566 }}>
+      <div ref={frameRef} className="group relative w-full">
+        <div
+          className="overflow-hidden border border-line"
+          style={{ height: Math.round(TEMPLATE_HEIGHT_PX * scale) }}
+        >
           <iframe
             key={template.id}
             title={`CV Vorschau: ${template.label}`}
             srcDoc={html}
             onLoad={attachSwipe}
             className={direction ? `cv-slide-${direction}` : undefined}
-            style={{ width: 800, height: 1131, transform: "scale(0.5)", transformOrigin: "top left", border: "none" }}
+            style={{
+              width: TEMPLATE_PX,
+              height: TEMPLATE_HEIGHT_PX,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+              border: "none",
+            }}
           />
         </div>
         <button
@@ -505,7 +583,7 @@ function TemplateSlider({
         </button>
       </div>
 
-      <div className="mt-5 flex items-start justify-between gap-6" style={{ width: 400 }}>
+      <div className="mt-5 flex items-start justify-between gap-6">
         <div aria-live="polite">
           <p className="font-mono text-xs uppercase tracking-widest text-foreground">
             {template.label}
@@ -603,9 +681,9 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="font-mono text-xs uppercase tracking-widest text-muted hover:text-accent"
+      className="rounded-md border border-line px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
     >
-      Entfernen
+      × Entfernen
     </button>
   );
 }
