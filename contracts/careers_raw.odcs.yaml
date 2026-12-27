@@ -4,7 +4,8 @@
 # sets source_runs.status = schema_drift and loads nothing for that source):
 #   smartrecruiters: id, name, location.country, releasedDate, jobAd.sections
 #   rss_j2w:         referencenumber, title, country, date, url
-# The fixture server is filled when the dbt sources for careers_raw land (#159 step 4).
+# The fixture server is filled by data/tests/make_raw_fixture.py (tests/fake_careers.py, #215); the dbt sources
+# are transformations/models/staging/careers/_careers__sources.yml (check_raw_sync.py compares them).
 apiVersion: v3.1.0
 kind: DataContract
 id: careers_raw

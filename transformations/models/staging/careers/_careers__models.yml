@@ -1,0 +1,265 @@
+version: 2
+
+# Staging views over careers_raw (#215), one per ATS adapter, all with the same columns. Tests default to
+# severity warn (dbt_project.yml, #65); each carries config.meta: owner and what a failure means.
+
+models:
+  - name: stg_careers__sparkasse
+    description: One row per posting per run from the Sparkassen job board (ats = sparkasse), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A sparkasse payload has no title at the path the model reads; the site changed its schema (check stg_careers__sparkasse.sql against a raw payload)."
+
+  - name: stg_careers__beesite
+    description: One row per posting per run from the Deutsche Bank (Beesite) (ats = beesite), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A beesite payload has no title at the path the model reads; the site changed its schema (check stg_careers__beesite.sql against a raw payload)."
+
+  - name: stg_careers__jsonld
+    description: One row per posting per run from the JSON-LD detail pages (ats = jsonld), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A jsonld payload has no title at the path the model reads; the site changed its schema (check stg_careers__jsonld.sql against a raw payload)."
+
+  - name: stg_careers__rss2
+    description: One row per posting per run from the RSS 2.0 feeds (ats = rss2), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A rss2 payload has no title at the path the model reads; the site changed its schema (check stg_careers__rss2.sql against a raw payload)."
+
+  - name: stg_careers__greenhouse
+    description: One row per posting per run from the Greenhouse boards (ats = greenhouse), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A greenhouse payload has no title at the path the model reads; the site changed its schema (check stg_careers__greenhouse.sql against a raw payload)."
+
+  - name: stg_careers__helaba
+    description: One row per posting per run from the Helaba API (ats = helaba), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A helaba payload has no title at the path the model reads; the site changed its schema (check stg_careers__helaba.sql against a raw payload)."
+
+  - name: stg_careers__workday
+    description: One row per posting per run from the Workday CXS (ats = workday), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A workday payload has no title at the path the model reads; the site changed its schema (check stg_careers__workday.sql against a raw payload)."
+
+  - name: stg_careers__smartrecruiters
+    description: One row per posting per run from the SmartRecruiters (ats = smartrecruiters), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A smartrecruiters payload has no title at the path the model reads; the site changed its schema (check stg_careers__smartrecruiters.sql against a raw payload)."
+
+  - name: stg_careers__rss_j2w
+    description: One row per posting per run from the jobs2web feed (ats = rss_j2w), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A rss_j2w payload has no title at the path the model reads; the site changed its schema (check stg_careers__rss_j2w.sql against a raw payload)."
+
+  - name: stg_careers__source_runs
+    description: One row per careers source per run, with status and completeness of its snapshot.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A source has two rows for one run; the pipeline wrote its run log twice."
+    columns:
+      - name: status
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A source run has no status; int_careers__listed_postings cannot tell a good snapshot."
+          - accepted_values:
+              arguments:
+                values: [ok, blocked, schema_drift, failed]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A new source status; decide whether int_careers__listed_postings treats it as a good snapshot."

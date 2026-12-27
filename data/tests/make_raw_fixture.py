@@ -25,6 +25,8 @@ from jobsuche.details import run_details
 from jobsuche.pipeline import LAYOUT
 from esco.pipeline import filesystem_destination as esco_destination, run_esco
 from tests.fake_esco import FakeEscoApi
+from careers.pipeline import run_careers
+from tests import fake_careers
 
 from .fake_api import FakeJobsucheApi, make_catalog_stock
 
@@ -138,6 +140,12 @@ def make_raw_fixture(out_dir: Path) -> Path:
         run_esco(FakeEscoApi("v1.2.1"), "v1.2.1", esco_destination(out_dir.as_uri()), pipelines_dir=pipelines)
         run_esco(FakeEscoApi("v1.2.1", total=99), "v1.2.1", esco_destination(out_dir.as_uri()),
                  pipelines_dir=pipelines)
+        # careers (#215): every ATS adapter once, two days; day 2 drops, changes and adds postings and
+        # blocks one source (tests/fake_careers.py). Same dt= days as the Jobsuche runs.
+        for n, day in ((fake_careers.DAY1, DAY1), (fake_careers.DAY2, day2)):
+            with mock.patch("careers.pipeline.adapters", return_value=fake_careers.fetchers(n)), \
+                 mock.patch("careers.pipeline._now", return_value=noon(day)):
+                run_careers(None, fake_careers.SOURCES, destination(out_dir, day), pipelines_dir=pipelines)
     return out_dir / "jobsuche_raw"  # dlt adds the dataset folder
 
 

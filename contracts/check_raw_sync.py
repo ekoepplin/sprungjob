@@ -5,6 +5,7 @@ same parquet/JSON tables, but only jobs_current is synced automatically (check_s
 pair is maintained by hand, so this compares the two and fails when they disagree.
 
 Run from the repo root: contracts/check_raw_sync.sh   (or: python3 contracts/check_raw_sync.py)
+Without arguments it checks every pair in PAIRS (jobsuche_raw, careers_raw).
 With two arguments the paths are overridden (used by the tests to feed tampered copies):
 
     python3 contracts/check_raw_sync.py <contract.odcs.yaml> <sources.yml>
@@ -25,6 +26,12 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "contracts" / "jobsuche_raw.odcs.yaml"
 SOURCES = ROOT / "transformations" / "models" / "staging" / "jobsuche" / "_jobsuche__sources.yml"
+# Every hand-maintained raw pair checked without arguments (careers: #215).
+PAIRS = [
+    (CONTRACT, SOURCES),
+    (ROOT / "contracts" / "careers_raw.odcs.yaml",
+     ROOT / "transformations" / "models" / "staging" / "careers" / "_careers__sources.yml"),
+]
 
 # dbt table name -> contract table name.
 TABLE_ALIAS = {"dlt_loads": "_dlt_loads"}
@@ -59,8 +66,12 @@ def sources_columns(table):
 
 
 def main(argv):
-    contract_path = Path(argv[1]) if len(argv) > 1 else CONTRACT
-    sources_path = Path(argv[2]) if len(argv) > 2 else SOURCES
+    if len(argv) > 2:
+        return check(Path(argv[1]), Path(argv[2]))
+    return max(check(contract, sources) for contract, sources in PAIRS)
+
+
+def check(contract_path, sources_path):
     for path in (contract_path, sources_path):
         if not path.is_file():
             print(f"missing: {path}", file=sys.stderr)
@@ -110,13 +121,13 @@ def main(argv):
                 drift.append(f"{name}.{col_name}: logicalType {c_logical!r}, dbt data_type {dbt_type!r}")
 
     if drift:
-        print("drift: contracts/jobsuche_raw.odcs.yaml and _jobsuche__sources.yml disagree:", file=sys.stderr)
+        print(f"drift: {contract_path.name} and {sources_path.name} disagree:", file=sys.stderr)
         for line in drift:
             print(f"  {line}", file=sys.stderr)
         print("fix: change both files together; the contract owns quality rules, the dbt sources own staging.", file=sys.stderr)
         return 1
 
-    print("no drift: contracts/jobsuche_raw.odcs.yaml matches the dbt sources")
+    print(f"no drift: {contract_path.name} matches {sources_path.name}")
     return 0
 
 

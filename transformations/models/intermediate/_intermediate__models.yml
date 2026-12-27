@@ -163,6 +163,91 @@ models:
                   owner: "@ekoepplin"
                   description: "A match label is NULL; the matcher would never find it."
 
+  - name: int_careers__postings
+    description: >
+      Every careers posting ever seen (#215), one row per posting, with the fields of its latest sighting,
+      parsed once per sighting in the stg_careers__<ats> views. Incremental on BigQuery (MERGE on job_id over
+      the last careers_lookback_days partitions); whether a posting is still listed is int_careers__listed_postings.
+    columns:
+      - name: job_id
+        description: "`careers:<source_id>:<native_id>`, one key space with the BA `job_id` (ADR 0010, class Job)"
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A careers posting has two rows; the incremental MERGE or the latest-sighting pick broke."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A careers posting has no key."
+      - name: source_id
+        description: source id in data/careers/sources.yml
+      - name: source_company
+        description: company of the source entry in sources.yml
+      - name: ats
+        description: adapter type (one stg_careers__<ats> model each)
+      - name: native_id
+        description: the posting's id at the source
+      - name: title
+        description: posting title, location suffix removed where the feed appends one (rss2)
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A careers posting has no title; a staging model reads the wrong JSON path."
+      - name: employer_name
+        description: hiring organisation as the payload names it, else the source company
+      - name: city
+        description: city of the first location
+      - name: postal_code
+        description: postal code of the first location, where the source has one
+      - name: country_raw
+        description: country as the payload spells it (code or name)
+      - name: country_code
+        description: ISO 3166-1 alpha-2 where it can be told (two-letter codes, Germany by name); NULL otherwise
+      - name: posted_on
+        description: publication date as the source states it; NULL for feeds without one (rss2)
+      - name: url
+        description: link to the posting at the source
+      - name: description_text
+        description: posting text as plain text (HTML stripped); NULL where the source lists no text (beesite, helaba, HVB)
+      - name: payload_hash
+        description: hash of the latest payload; changes when the posting changes
+      - name: first_seen_at
+        description: first sighting of the posting (kept across incremental runs)
+      - name: last_seen_at
+        description: latest sighting
+      - name: last_seen_run_id
+        description: careers run of the latest sighting
+
+  - name: int_careers__listed_postings
+    description: >
+      The careers postings listed now (#215): those in the latest good (status ok) snapshot of their source,
+      as long as that snapshot is at most careers_max_snapshot_age_days older than the latest careers run.
+      country_code falls back to careers_source_defaults; is_germany = country_code 'DE'.
+    columns:
+      - name: job_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A listed posting has two rows; a source has two latest good snapshots."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A listed posting has no key."
+      - name: is_germany
+        description: the posting is in Germany (own country or the source default)
+      - name: snapshot_started_at
+        description: start of the snapshot run the posting is listed in
+      - name: snapshot_is_complete
+        description: that snapshot fetched everything the source reported (false when details closed in between or no total is reported)
+
 unit_tests:
   - name: complete_cell_fetches_tolerate_small_shifts
     description: >
@@ -234,3 +319,39 @@ unit_tests:
         - {concept_id: b, label_norm: "führerschein klasse b", word_count: 3}
         - {concept_id: stapler, label_norm: "gabelstapler führerschein", word_count: 2}
         - {concept_id: cpp, label_norm: "c++", word_count: 1}
+
+  - name: careers_listed_postings_take_the_latest_good_snapshot
+    description: >
+      A source that failed in the latest run keeps its last good snapshot while it is fresh enough; a posting
+      missing from its source's latest good snapshot is no longer listed; a stale snapshot drops out; the
+      country falls back to careers_source_defaults.
+    model: int_careers__listed_postings
+    overrides:
+      vars:
+        careers_max_snapshot_age_days: 3
+    given:
+      - input: ref('stg_careers__source_runs')
+        format: dict
+        rows:
+          - {source_id: a, run_id: r1, status: ok, is_complete: true, started_at: "2026-01-01 05:00:00"}
+          - {source_id: a, run_id: r2, status: ok, is_complete: false, started_at: "2026-01-05 05:00:00"}
+          - {source_id: b, run_id: r1, status: ok, is_complete: true, started_at: "2026-01-04 05:00:00"}
+          - {source_id: b, run_id: r2, status: blocked, is_complete: false, started_at: "2026-01-05 05:00:00"}
+          - {source_id: c, run_id: r0, status: ok, is_complete: true, started_at: "2026-01-01 05:00:00"}
+          - {source_id: c, run_id: r2, status: failed, is_complete: false, started_at: "2026-01-05 05:00:00"}
+      - input: ref('int_careers__postings')
+        format: dict
+        rows:
+          - {job_id: "careers:a:1", source_id: a, last_seen_run_id: r2, country_code: DE, title: kept}
+          - {job_id: "careers:a:2", source_id: a, last_seen_run_id: r1, country_code: DE, title: closed}
+          - {job_id: "careers:b:1", source_id: b, last_seen_run_id: r1, country_code: null, title: fallback}
+          - {job_id: "careers:c:1", source_id: c, last_seen_run_id: r0, country_code: DE, title: stale}
+      - input: ref('careers_source_defaults')
+        format: dict
+        rows:
+          - {source_id: b, default_country_code: DE, reason: test}
+    expect:
+      format: dict
+      rows:
+        - {job_id: "careers:a:1", country_code: DE, is_germany: true, snapshot_is_complete: false}
+        - {job_id: "careers:b:1", country_code: DE, is_germany: true, snapshot_is_complete: true}
