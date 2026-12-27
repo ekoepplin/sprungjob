@@ -172,7 +172,7 @@ resource "google_monitoring_alert_policy" "bigquery_bytes_billed" {
     condition_threshold {
       filter          = "metric.type=\"bigquery.googleapis.com/query/scanned_bytes_billed\" AND resource.type=\"global\""
       comparison      = "COMPARISON_GT"
-      threshold_value = 21474836480 # 20 GiB; the nightly dbt build reads ~11 GiB (Dec 2026); QueryUsagePerDay stops queries at 50 GiB/day
+      threshold_value = 21474836480 # 20 GiB; the nightly dbt build bills ~9 GiB (27.12.2026, falling with #198); QueryUsagePerDay stops queries at 50 GiB/day
       duration        = "0s"
 
       aggregations {
@@ -191,6 +191,6 @@ resource "google_monitoring_alert_policy" "bigquery_bytes_billed" {
 
   documentation {
     mime_type = "text/markdown"
-    content   = "BigQuery billed more than 20 GiB of queries within one hour (normal: one dbt build ~11 GiB, Dec 2026). Find the jobs in INFORMATION_SCHEMA.JOBS. ${local.alert_runbook}"
+    content   = "BigQuery billed more than 20 GiB of queries within one hour (normal: one dbt build ~9 GiB, Dec 2026; often several full manual builds in a row). Bytes per node: step summary \"Bytes billed\" of the dbt-bigquery runs (#198). The quota resets at 08:00 UTC. ${local.alert_runbook}"
   }
 }
