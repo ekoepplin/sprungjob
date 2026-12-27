@@ -57,7 +57,7 @@ Three layers, fastest first:
 | Kill switch silent or failing | No ok self-test for 4 h. Over budget, billing would not be unlinked | Logs of `billing-killswitch`: `problems` field, Eventarc/Pub/Sub delivery, function state. Fix via PR |
 | Kill switch error or action | ERROR: self-test failed or crash. ALERT: over budget, billing unlinked (or would be, in DRY_RUN) | Read the log entry. After a kill: find the cost (Billing → Reports), fix it, re-link billing by hand (owner) |
 | Changed outside Terraform | Someone but `terraform-apply` touched function, topic, role, or disabled an API | Revert, or adopt in `infra/` via PR |
-| BigQuery > 10 GiB billed in 1 h | Runaway queries; the quota stops them at 50 GiB/day | `INFORMATION_SCHEMA.JOBS` by `total_bytes_billed` |
+| BigQuery > 20 GiB billed in 1 h | Runaway queries or several full dbt builds in a row; the quota (`QueryUsagePerDay`) stops them at 50 GiB/day, reset 08:00 UTC | Step summary "Bytes billed" of recent `dbt-bigquery` runs (#198); `INFORMATION_SCHEMA.JOBS` by `total_bytes_billed` needs `bigquery.jobs.listAll` (owner) |
 
 3. **Daily report** (backstop, also when Monitoring or its mail channel fails): function `ACTIVE` and armed,
    last ok self-test < 6 h, no failed self-tests in 24 h, billing enabled, quota granted, spend ≥ 50 %.
