@@ -1156,6 +1156,11 @@ unit_tests:
       licence is pflicht with 2 mentions; "Führerschein" (same start) and "Klasse B" (later start) inside it do not count; the
       Staplerschein is wunsch. j1 was fetched twice with the same text: read once. j2 has no Skill label.
     model: job_skills
+    # A unit test of an incremental model reads the schema of the existing table; on BigQuery the
+    # first build (no job_skills yet) fails with DbDriverFailed. The fixture build (DuckDB, table)
+    # runs it on every PR.
+    config:
+      enabled: "{{ target.type == 'duckdb' }}"
     given:
       - input: ref('stg_jobsuche__job_details')
         format: dict
