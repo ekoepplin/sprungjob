@@ -16,6 +16,14 @@ vars:
   # to a fixed date, because a wall-clock anchor cannot be asserted (#66).
   as_of: ""
   raw_prefix: jobsuche_raw  # folder in the raw bucket the sources read from
+  # A careers source that fails (blocked, schema drift) keeps its last good snapshot listed for this many
+  # days after the latest careers run; then its postings drop out of int_careers__listed_postings (#215).
+  careers_max_snapshot_age_days: 3
+  # int_careers__postings re-reads this many days of careers_raw partitions (plus today). Every careers run
+  # is a full snapshot, so a missed day loses no posting, only first_seen_at precision. Kept small because
+  # each stg_careers__<ats> view scans the whole payload column of a partition: ~240 MiB per partition for
+  # all nine (measured on dt=2026-12-27, #215), against the 50 GiB/day quota (#198).
+  careers_lookback_days: 1
   # ESCO version the skill directory is built from (#184, ADR 0010: pinned). Raise after a new
   # `esco` workflow run for that version is complete.
   esco_version: v1.2.1

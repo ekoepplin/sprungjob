@@ -1,0 +1,114 @@
+version: 2
+
+# Sources = the tables the careers pipeline (data/careers, #159/#201) writes to gs://sprungjob-prod/careers_raw/.
+# BigQuery: external tables in the raw dataset, prefixed careers_ (jobsuche_raw already has a `runs` table
+# there). DuckDB: views of the same names (macros/raw_views.sql). Columns = contracts/careers_raw.odcs.yaml
+# (contracts/check_raw_sync.py compares the two).
+
+sources:
+  - name: careers_raw
+    description: >
+      Raw layer of the employer career sources (dlt, filesystem destination, parquet). Append-only,
+      one full snapshot per source and run; a failed source loads no postings, only its source_runs row.
+    database: "{{ target.project }}"
+    schema: "{{ var('raw_dataset', 'sprungjob_raw') }}"
+    loader: dlt
+    tables:
+      - name: postings
+        identifier: careers_postings
+        description: One row per posting per run and source (full snapshot per source, append-only). `payload` is the site's JSON as sent; normalised per ATS in stg_careers__<ats>.
+        external:
+          location: "gs://{{ var('raw_bucket') }}/careers_raw/postings/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/careers_raw/postings"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: source_id
+            data_type: string
+          - name: company
+            data_type: string
+          - name: ats
+            data_type: string
+          - name: native_id
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: fetched_at
+            data_type: timestamp
+          - name: payload
+            data_type: string
+          - name: payload_hash
+            data_type: string
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: source_runs
+        identifier: careers_source_runs
+        description: "One row per source per run: status (ok | blocked | schema_drift | failed), fetched vs reported_total, complete."
+        external:
+          location: "gs://{{ var('raw_bucket') }}/careers_raw/source_runs/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/careers_raw/source_runs"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: source_id
+            data_type: string
+          - name: run_id
+            data_type: string
+          - name: started_at
+            data_type: timestamp
+          - name: finished_at
+            data_type: timestamp
+          - name: ats
+            data_type: string
+          - name: params
+            data_type: string
+          - name: status
+            data_type: string
+          - name: fetched
+            data_type: int64
+          - name: reported_total
+            data_type: int64
+          - name: complete
+            data_type: bool
+          - name: error
+            data_type: string
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string
+
+      - name: runs
+        identifier: careers_runs
+        description: One row per careers run (all sources).
+        external:
+          location: "gs://{{ var('raw_bucket') }}/careers_raw/runs/*"
+          options:
+            format: PARQUET
+            hive_partition_uri_prefix: "gs://{{ var('raw_bucket') }}/careers_raw/runs"
+          partitions:
+            - name: dt
+              data_type: date
+        columns:
+          - name: run_id
+            data_type: string
+          - name: started_at
+            data_type: timestamp
+          - name: sources_ok
+            data_type: int64
+          - name: sources_failed
+            data_type: int64
+          - name: status
+            data_type: string
+          - name: _dlt_load_id
+            data_type: string
+          - name: _dlt_id
+            data_type: string

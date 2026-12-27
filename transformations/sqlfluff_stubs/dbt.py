@@ -29,3 +29,7 @@ def type_numeric():
 
 def type_float():
     return "float64"
+
+
+def type_string():
+    return "string"

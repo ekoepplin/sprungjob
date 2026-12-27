@@ -1,0 +1,4 @@
+source_id,default_country_code,reason
+sparkassen,DE,the sparkasse.de job board only lists jobs of German Sparkassen; the payload has no country
+helaba,DE,the Helaba career API only lists German jobs; the payload has no country
+hvb,DE,the listing URL filters on the country facet Deutschland (1286[]=1882); the JSON-LD has no jobLocation

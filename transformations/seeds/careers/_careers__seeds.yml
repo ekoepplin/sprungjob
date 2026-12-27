@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: careers_source_defaults
+    description: >
+      Per careers source (data/careers/sources.yml id): values the payloads do not carry but the source
+      guarantees (#215). int_careers__listed_postings uses default_country_code where a posting has no
+      country of its own. Add a row only with the evidence in `reason`.
+    config:
+      column_types:
+        source_id: string
+        default_country_code: string
+        reason: string
+    columns:
+      - name: source_id
+        description: the source id from data/careers/sources.yml
+        data_tests: [unique, not_null]
+      - name: default_country_code
+        description: ISO 3166-1 alpha-2 country of every posting of the source
+        data_tests: [not_null]
+      - name: reason
+        description: why the source guarantees the value (filter, board scope), with where it was checked
+        data_tests: [not_null]

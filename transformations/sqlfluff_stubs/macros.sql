@@ -65,3 +65,14 @@
 {% macro word_count(col) %}array_length(split({{ col }}, ' ')){% endmacro %}
 {% macro list_rows(exprs, item, n) %}unnest([{{ exprs | join(', ') }}]) as {{ item }} with offset as {{ n }}{% endmacro %}
 {% macro list_item(exprs, item, n) %}{{ item }}{% endmacro %}
+
+{# careers staging (#215), stand-ins for macros/careers.sql #}
+{% macro careers_envelope() %}p.source_id as job_id, p.source_id, p.company as source_company, p.ats, p.native_id, p.run_id, p.fetched_at, p.dt as fetched_date, p.payload_hash, p._dlt_load_id as load_id{% endmacro %}
+{% macro regex_group(expr, pattern) %}regexp_extract({{ expr }}, r'x')
+{%- endmacro %}
+{% macro html_to_text(expr) %}nullif(trim({{ expr }}), ''){% endmacro %}
+{% macro careers_country_code(expr) %}upper(trim({{ expr }})){% endmacro %}
+{% macro iso_date(expr) %}safe_cast(substr({{ expr }}, 1, 10) as date){% endmacro %}
+{% macro month_day_year(expr) %}safe.parse_date('%b %d, %Y', {{ expr }}){% endmacro %}
+{% macro json_texts(col, paths) %}concat(json_value({{ col }}, '$.a'), ' ', json_value({{ col }}, '$.b')){% endmacro %}
+{% macro json_first(col, paths) %}coalesce(json_value({{ col }}, '$.a'), json_value({{ col }}, '$.b')){% endmacro %}
