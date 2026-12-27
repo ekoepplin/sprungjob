@@ -234,6 +234,43 @@ def test_jsonld_listing_mode_pages_until_no_new_links_and_reads_list_jsonld():
     assert titles == ["Senior CJE", "PM Frankfurt"]  # the second detail's JobPosting is inside a list
 
 
+def _cb_page(country):
+    loc = [{"@type": "Place", "address": {"@type": "PostalAddress", "addressCountry": country}}]
+    return ('<html><script type="application/ld+json">'
+            + json.dumps({"@type": "JobPosting", "title": f"Job {country}", "jobLocation": loc}) + "</script></html>")
+
+
+class CountryPages(FakeHttp):
+    """Commerzbank-like sitemap: 1 = DE, 2 = BG, 3 = 404, 4 = DE in a single jobLocation object."""
+    SITEMAP = (b'<urlset>' + b''.join(f"<url><loc>https://cb.example/?ac=jobad&amp;id={i}</loc></url>".encode()
+                                       for i in range(1, 5)) + b'</urlset>')
+
+    def __init__(self, pages=None):
+        super().__init__()
+        self.pages = pages or {"1": _cb_page("DE"), "2": _cb_page("BG"), "3": None,
+                               "4": _cb_page("DE").replace('"jobLocation": [', '"jobLocation": ').replace("}}]", "}}")}
+
+    def get(self, url, params=None, headers=None):
+        if url == "https://cb.example/sitemap.xml":
+            return 200, {}, self.SITEMAP
+        body = self.pages.get(url.rsplit("=", 1)[1])
+        return (200, {}, body.encode()) if body else (404, {}, b"")
+
+
+def test_jsonld_country_keeps_matching_postings_and_lowers_reported_total():
+    fetched = jsonld.fetch(CountryPages(), {"sitemap": "https://cb.example/sitemap.xml", "country": "DE"})
+    assert [i for i, _ in fetched.postings] == ["1", "4"]  # 2 (BG) dropped, 3 answered 404
+    # 4 sitemap URLs minus 1 posting outside DE: the 404 still counts, so the snapshot stays incomplete
+    assert fetched.reported_total == 3
+
+
+def test_jsonld_country_without_address_country_is_schema_drift():
+    pages = {"1": _cb_page("DE"), "2": _cb_page("DE").replace('"addressCountry": "DE"', '"x": 1'),
+             "3": _cb_page("DE"), "4": _cb_page("DE")}
+    with pytest.raises(SchemaDrift):
+        jsonld.fetch(CountryPages(pages), {"sitemap": "https://cb.example/sitemap.xml", "country": "DE"})
+
+
 def test_jsonld_without_mode_is_schema_drift():
     with pytest.raises(SchemaDrift):
         jsonld.fetch(FakeHttp(), {})
