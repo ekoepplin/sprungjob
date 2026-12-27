@@ -9,8 +9,9 @@ locals {
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
-    "logging.googleapis.com",    # kill switch heartbeat metric (monitoring.tf)
-    "monitoring.googleapis.com", # billing guard alerts (monitoring.tf)
+    "logging.googleapis.com",       # kill switch heartbeat metric (monitoring.tf)
+    "monitoring.googleapis.com",    # billing guard alerts (monitoring.tf)
+    "searchconsole.googleapis.com", # read-only Search Console data for agent-reader (#191)
     "serviceusage.googleapis.com",
     "storage.googleapis.com",
     "sts.googleapis.com",
