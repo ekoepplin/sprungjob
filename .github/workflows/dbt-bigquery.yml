@@ -15,6 +15,12 @@ on:
         description: "Rebuild incremental models from all raw data (after a logic change or an outage longer than lookback_days)"
         type: boolean
         default: false
+      # Required on purpose (#198): a full build bills ~9 GiB of the 50 GiB daily quota
+      # (QueryUsagePerDay); three full manual builds on 26.12. took the day to 48 GiB.
+      select:
+        description: "dbt selector for the models you changed, e.g. 'skill_directory+'. 'all' = full build (~9 GiB of the 50 GiB/day quota)"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -52,14 +58,21 @@ jobs:
         run: |
           args=(build --target prod)
           if [ "$FULL_REFRESH" = true ]; then args+=(--full-refresh); fi
+          # Nightly (workflow_call) passes no selector: full build. Word-split on purpose:
+          # a selector may hold several space-separated parts.
+          set -f  # no globbing of the selector
+          # shellcheck disable=SC2206
+          if [ -n "$SELECT" ] && [ "$SELECT" != all ]; then args+=(--select $SELECT); fi
+          echo "dbt ${args[*]}"
           docker run --rm -v "$PWD:/work" -w /work -e BQ_ACCESS_TOKEN sprungjob-dbt dbt --profiles-dir . "${args[@]}"
         env:
           BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           FULL_REFRESH: ${{ inputs.full_refresh }}
-      # Scan volume per model/test (#198): step summary + warning above 8 GiB (daily quota 50 GiB).
+          SELECT: ${{ inputs.select }}
+      # Scan volume per model/test (#198): step summary + warning above 10 GiB (daily quota 50 GiB).
       - name: Bytes billed report
         if: always()
         run: python3 scripts/bytes_billed_report.py target/run_results.json
         env:
           BQ_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}  # jobs.get on the build's own jobs
-          BYTES_BILLED_WARN_GIB: "8"
+          BYTES_BILLED_WARN_GIB: "10"  # nightly 27.12.: 8.8 GiB (lower bound); warn on further growth
