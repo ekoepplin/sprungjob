@@ -104,8 +104,8 @@ export default async function JobsPage({
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Jobs für Quereinsteiger.
+          <h1 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">
+            Jobs für <em className="not-italic text-accent">Quereinsteiger.</em>
           </h1>
           {result && result.total > 0 && (
             <p className="text-sm tabular-nums text-muted">

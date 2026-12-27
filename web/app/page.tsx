@@ -16,10 +16,9 @@ export default function Home() {
         <section className="mx-auto w-full max-w-6xl px-6 pt-12 pb-24 sm:px-10 sm:pt-20 sm:pb-32">
           <div className="grid grid-cols-1 items-end gap-14 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
             <div>
-              <h1 className="text-[12vw] leading-[1] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
-                Jobs für
-                <br />
-                Quereinsteiger.
+              <h1 className="font-display text-[11vw] leading-[0.95] font-medium tracking-tight sm:text-6xl lg:text-7xl">
+                Jobs für{" "}
+                <em className="not-italic text-accent">Quereinsteiger.</em>
               </h1>
               <p className="mt-8 max-w-md text-lg text-muted">
                 Neue Branche, neuer Job: Stellen in ganz Deutschland
@@ -29,31 +28,14 @@ export default function Home() {
               <div className="mt-10 flex flex-wrap items-center gap-6">
                 <a
                   href="/jobs"
-                  className="inline-flex items-center rounded-xl bg-foreground px-7 py-3.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+                  className="inline-flex items-center gap-2 rounded-xl bg-foreground px-7 py-3.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
                 >
-                  Jobs ansehen
+                  Jobs ansehen <span aria-hidden="true">{"\u2192"}</span>
                 </a>
               </div>
             </div>
 
             <HeroMockup />
-          </div>
-        </section>
-
-        {/* User voice. A real user, quote approved by him; no invented testimonials (UWG). */}
-        <section aria-labelledby="stimmen" className="border-t border-line bg-surface">
-          <div className="mx-auto w-full max-w-6xl px-6 py-24 sm:px-10">
-            <h2 id="stimmen" className="text-sm font-medium text-muted">
-              Was Nutzer sagen
-            </h2>
-            <figure className="mt-6 max-w-3xl">
-              <blockquote className="text-3xl leading-snug font-semibold tracking-tight text-balance [hanging-punctuation:first] sm:text-4xl">
-                <p>&bdquo;Ich schaue hier regelmäßig nach neuen Jobs, die Filter sparen mir viel Zeit.&ldquo;</p>
-              </blockquote>
-              <figcaption className="mt-6 text-sm text-muted">
-                <span className="font-medium text-foreground">Alex W.</span>, Kommunikationsdesigner
-              </figcaption>
-            </figure>
           </div>
         </section>
       </main>
