@@ -13,6 +13,11 @@ params:
            (default 1) in steps of `page_step` (default 1), stopping when a page adds no new detail
            link or `max_pages` (default 60) is reached. HVB counts in offsets: page_start 0,
            page_step 15; ING counts in page numbers: defaults.
+  country: ISO code (optional). Keeps a posting only if one of its `jobLocation` addresses has this
+           `addressCountry`, for global boards without a country facet (Commerzbank: 268 DE of 356,
+           the rest BG/CZ/PL/LU…, measured 2026-12-27). The country is only known after the detail
+           fetch, so `reported_total` drops by the postings filtered out; a posting without any
+           `addressCountry` is `SchemaDrift` (it could not be filtered).
 """
 
 import html
@@ -49,6 +54,14 @@ def _job_postings(html: str) -> list[dict]:
     return postings
 
 
+def _countries(posting: Mapping[str, Any]) -> set[str]:
+    locations = posting.get("jobLocation")
+    locations = locations if isinstance(locations, list) else [locations]
+    return {str(loc["address"]["addressCountry"]).upper() for loc in locations
+            if isinstance(loc, Mapping) and isinstance(loc.get("address"), Mapping)
+            and loc["address"].get("addressCountry")}
+
+
 def _detail_urls(http: Http, params: Mapping[str, Any]) -> tuple[list[str], int | None]:
     """Mode 1: every sitemap <loc> (filtered), total = that count. Mode 2: listing pages paged until
     no new detail link appears. Returns (urls in order, reported_total or None)."""
@@ -82,7 +95,8 @@ def fetch(http: Http, params: Mapping[str, Any]) -> Fetched:
     if "sitemap" not in params and "listing" not in params:
         raise SchemaDrift("params need either sitemap or listing")
     urls, reported = _detail_urls(http, params)
-    postings = []
+    postings, outside = [], 0
+    country = str(params["country"]).upper() if params.get("country") else None
     for url in urls:
         status, _, raw = http.get(url)
         if status == 404:  # closed between listing and detail: not fetched, so this snapshot is incomplete
@@ -90,7 +104,14 @@ def fetch(http: Http, params: Mapping[str, Any]) -> Fetched:
         raise_for(status, url)
         page_html = raw.decode("utf-8", "replace")
         for posting in _job_postings(page_html):
+            if country:
+                countries = _countries(posting)
+                if not countries:
+                    raise SchemaDrift(f"no jobLocation addressCountry to filter on: {url}")
+                if country not in countries:
+                    outside += 1
+                    continue
             posting = dict(posting, source_url=url)
             postings.append((_native_id(url), posting))
     check_required([p for _, p in postings], REQUIRED)
-    return Fetched(postings, reported)
+    return Fetched(postings, reported - outside if reported is not None else None)

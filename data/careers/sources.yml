@@ -35,7 +35,8 @@
 - id: commerzbank
   company: Commerzbank
   ats: jsonld
-  params: {sitemap: "https://jobs.commerzbank.com/sitemap.xml", url_contains: "ac=jobad"}
+  params: {sitemap: "https://jobs.commerzbank.com/sitemap.xml", url_contains: "ac=jobad", country: DE}
+  # globale Sitemap ohne Länder-Facette: 268 DE von 356 (BG 56, CZ 19, PL 7, LU 3 …, Prod-Lauf 2026-12-27)
   enabled: true
 - id: kfw
   company: KfW
