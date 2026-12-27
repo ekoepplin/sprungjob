@@ -23,92 +23,94 @@ vars:
   # json_path -> column name -> type; `models` lists the models that extract the field.
   # Types: string | date | numeric | bool | timestamp (naive local time, read as Europe/Berlin).
   # Optional `default` wraps the expression in coalesce. Extracted by macro payload_columns().
+  # The search fields are parsed once, in int_jobsuche__job_latest_payloads (#198); jobs_current
+  # takes those columns as they are (payload_column_names()), so it never reads the JSON again.
   payload_fields:
     - json_path: "$.stellenangebotsTitel"
       column: title
       type: string
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.firma"
       column: employer_name
       type: string
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.arbeitgeberKundennummerHash"
       column: employer_hash
       type: string
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.hauptberuf"
       column: main_occupation
       type: string
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.stellenlokationen[0].adresse.region"
       column: region
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.stellenlokationen[0].adresse.plz"
       column: postal_code
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.stellenlokationen[0].adresse.ort"
       column: city
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.datumErsteVeroeffentlichung"
       column: first_published_on
       type: date
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.aenderungsdatum"
       column: changed_at
       type: timestamp
-      models: [stg_jobsuche__job_observations, jobs_current]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
     - json_path: "$.vertragsdauer"
       column: contract_type
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.verguetungsangabe"
       column: salary_unit
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.gehaltsspanneVon"
       column: salary_from
       type: numeric
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.gehaltsspanneBis"
       column: salary_to
       type: numeric
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.quereinstiegGeeignet"
       column: is_career_changer_friendly
       type: bool
       default: "false"
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.festgehalt"
       column: salary_fixed
       type: numeric
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.artDerVerguetung"
       column: salary_type
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.arbeitszeitVollzeit"
       column: is_full_time
       type: bool
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.homeofficemoeglich"
       column: is_home_office
       type: bool
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.istGeringfuegigeBeschaeftigung"
       column: is_minijob
       type: bool
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.eintrittszeitraum.von"
       column: start_date
       type: date
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     - json_path: "$.stellenangebotsart"
       column: offer_type
       type: string
-      models: [jobs_current]
+      models: [int_jobsuche__job_latest_payloads]
     # detail-only fields (#141); `description` contains PII, tagged in the contract
     - json_path: "$.stellenangebotsBeschreibung"
       column: description

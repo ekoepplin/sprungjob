@@ -21,14 +21,13 @@ latest as (
 ),
 
 payloads as (
-    select job_id, payload, is_geo_payload from {{ ref('int_jobsuche__job_latest_payloads') }}
+    select * from {{ ref('int_jobsuche__job_latest_payloads') }}
 )
 
 select
     a.job_id,
-    {{ payload_columns('p.payload', 'jobs_current') }},
-    coalesce({{ json_str("p.payload", "$.externeURL") }},
-             concat('https://www.arbeitsagentur.de/jobsuche/jobdetail/', a.job_id)) as apply_url,
+    {{ payload_column_names('int_jobsuche__job_latest_payloads', 'p.') }},
+    p.apply_url,
     a.first_seen_at,
     a.last_seen_at,
     l.valid_from                                                                  as content_since,

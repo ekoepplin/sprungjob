@@ -966,7 +966,7 @@ unit_tests:
       - input: ref('int_jobsuche__job_latest_payloads')
         format: dict
         rows:
-          - {job_id: j1, payload: '{"stellenlokationen": [{"adresse": {"ort": "Berlin"}}, {"adresse": {"ort": "Hamburg"}}]}'}
+          - {job_id: j1, locations_json: '[{"adresse": {"ort": "Berlin"}}, {"adresse": {"ort": "Hamburg"}}]'}
       - input: ref('job_presence_intervals')
         format: dict
         rows:

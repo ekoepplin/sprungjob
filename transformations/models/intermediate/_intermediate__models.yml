@@ -58,6 +58,10 @@ models:
                   owner: "@ekoepplin"
                   description: A complete fetch has no fetch_id; it cannot be matched to the cell it completed.
   - name: int_jobsuche__job_latest_payloads
+    description: >
+      The latest payload of every Job, already parsed (#198): the mapped search fields (vars.payload_fields),
+      apply_url and locations_json (the stellenlokationen array as JSON text). The full payload is not kept
+      here; join int_jobsuche__job_payloads on payload_hash for it.
     columns:
       - name: job_id
         data_tests:
