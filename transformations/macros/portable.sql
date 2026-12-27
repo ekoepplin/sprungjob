@@ -10,6 +10,14 @@
    expression (unnest elements, JSON string values), where raw col ->> would fail to bind. #}
 {% macro duckdb__json_str(col, path) %}(json_extract_string(cast({{ col }} as varchar), '{{ path }}')){% endmacro %}
 
+{# JSON sub-document as JSON text (object or array), e.g. the locations of a payload (#198).
+   BigQuery: json_query on a STRING returns STRING. DuckDB: json_extract returns JSON, cast to text. #}
+{% macro json_fragment(col, path) %}
+{{ return(adapter.dispatch('json_fragment')(col, path)) }}
+{% endmacro %}
+{% macro default__json_fragment(col, path) %}json_query({{ col }}, '{{ path }}'){% endmacro %}
+{% macro duckdb__json_fragment(col, path) %}cast(json_extract(cast({{ col }} as varchar), '{{ path }}') as varchar){% endmacro %}
+
 {# Naive local timestamp string -> instant, interpreted in tz. #}
 {% macro local_ts(expr, tz) %}
 {{ return(adapter.dispatch('local_ts')(expr, tz)) }}

@@ -23,3 +23,12 @@
 {%- endfor -%}
 {{ ns.cols | join(',\n        ') }}
 {%- endmacro %}
+{# The column names payload_columns() produces for a model, in the same order, each with a prefix:
+   jobs_current selects the columns int_jobsuche__job_latest_payloads parsed (#198). #}
+{% macro payload_column_names(model, prefix='') %}
+{%- set ns = namespace(cols=[]) -%}
+{%- for f in var('payload_fields') if model in f.models -%}
+{%- set ns.cols = ns.cols + [prefix ~ f.column] -%}
+{%- endfor -%}
+{{ ns.cols | join(',\n        ') }}
+{%- endmacro %}

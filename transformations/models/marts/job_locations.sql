@@ -1,12 +1,13 @@
--- One row per Job and location (1 to 10 per Job) for current Jobs.
+-- One row per Job and location (1 to 10 per Job) for current Jobs. Reads only the locations array
+-- int_jobsuche__job_latest_payloads cut out of the payload (#198), not the whole payload.
 
 with current_payloads as (
-    select p.job_id, p.payload
+    select p.job_id, p.locations_json
     from {{ ref('int_jobsuche__job_latest_payloads') }} p
     join {{ ref('job_presence_intervals') }} i on i.job_id = p.job_id and i.status = 'active'
 )
 
-{%- set loc = json_array_item("c.payload", "$.stellenlokationen", "loc", "loc_no") %}
+{%- set loc = json_array_item("c.locations_json", "$", "loc", "loc_no") %}
 
 select
     c.job_id,
@@ -18,4 +19,4 @@ select
     {{ dbt.safe_cast(json_str(loc, '$.breite'), api.Column.translate_type('float')) }}    as latitude,
     {{ dbt.safe_cast(json_str(loc, '$.laenge'), api.Column.translate_type('float')) }}    as longitude
 from current_payloads c,
-    {{ json_array_with_offset("c.payload", "$.stellenlokationen", "loc", "loc_no") }}
+    {{ json_array_with_offset("c.locations_json", "$", "loc", "loc_no") }}

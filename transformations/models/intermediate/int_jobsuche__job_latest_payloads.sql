@@ -10,6 +10,10 @@
 
 -- The most recent payload of every Job ever seen (one row per Job). Keeps jobs_current
 -- cheap: it reads ~1M payloads instead of the whole payload history.
+-- The payload is parsed here, once per new payload, not on every build (#198): the mapped fields
+-- (vars.payload_fields), the apply URL and the locations as a small JSON array. The full payload is
+-- not kept; it stays in int_jobsuche__job_payloads (payload_hash). jobs_current and job_locations
+-- read these narrow columns, and the MERGE no longer rewrites ~1.4 GiB of JSON.
 -- A payload from a slice/group/delta fetch always wins over a geo one: geo rows carry a
 -- radius-filtered subset of stellenlokationen. Jobs only ever reached by the geo fallback
 -- keep their geo payload (#71), flagged by is_geo_payload.
@@ -32,9 +36,12 @@ observations as (
 select
     o.job_id,
     o.payload_hash,
-    o.payload,
     o.fetched_at as payload_fetched_at,
-    f.is_geo     as is_geo_payload
+    f.is_geo     as is_geo_payload,
+    {{ payload_columns('o.payload', 'int_jobsuche__job_latest_payloads') }},
+    coalesce({{ json_str("o.payload", "$.externeURL") }},
+             concat('https://www.arbeitsagentur.de/jobsuche/jobdetail/', o.job_id)) as apply_url,
+    {{ json_fragment("o.payload", "$.stellenlokationen") }}                       as locations_json
 from observations o
 join completed_loads using (load_id)
 join fetches f using (fetch_id)

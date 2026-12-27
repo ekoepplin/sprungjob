@@ -32,6 +32,8 @@
 {% macro date_sub_days(date, days) %}date_sub(cast('{{ date }}' as date), interval {{ days | int }} day){% endmacro %}
 {% macro ts_sub_days(ts, days) %}timestamp_sub({{ ts }}, interval {{ days | int }} day){% endmacro %}
 {% macro payload_columns(payload_col, model) %}json_value({{ payload_col }}, '$.titel') as title{% endmacro %}
+{% macro payload_column_names(model, prefix='') %}{{ prefix }}title{% endmacro %}
+{% macro json_fragment(col, path) %}json_query({{ col }}, '{{ path }}'){% endmacro %}
 
 {# staging pre_hook: a no-op in the lint context (the real one is DuckDB-only SQL). #}
 {% macro gcs_pre_hook() %}{% endmacro %}
