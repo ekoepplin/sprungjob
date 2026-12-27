@@ -140,3 +140,14 @@ resource "google_service_account_iam_member" "agent_reader_owner" {
   role               = "roles/iam.serviceAccountTokenCreator"
   member             = local.owner_member
 }
+
+# agent-reader may mint tokens for itself only. gcloud ignores --scopes for impersonated
+# accounts, so its tokens carry cloud-platform but not webmasters.readonly, which the
+# Search Console API requires (#191). A self-minted token with that scope gains nothing
+# beyond what agent-reader already holds; Search Console access itself is granted in
+# Search Console (Restricted user), not in IAM.
+resource "google_service_account_iam_member" "agent_reader_self" {
+  service_account_id = google_service_account.agent_reader.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.agent_reader.email}"
+}
