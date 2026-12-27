@@ -905,6 +905,134 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: "implies_concept_ids is NULL; the export must hold a string in every cell."
+      - name: job_count
+        description: "listed Jobs asking for the Skill (skill_occurrences); 0 when none"
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "job_count is NULL; the export must hold a value in every cell."
+
+  - name: job_skills
+    description: >
+      The Skills a Job text asks for (#184, #73), one row per Job text version (payload_hash of the
+      detail) x Skill; schema in SKILLS.md "Metadata schema". Filled by the free lexical stage
+      (provenance `lexical`): labels of int_skills__match_labels found word for word in the normalised
+      description, longest match wins, `wunsch` near a wish marker. Incremental: a text version is read once.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, payload_hash, concept_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A Skill repeats for one Job text version; per_skill grouping or the incremental filter broke."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Skill row has no Job."
+      - name: payload_hash
+        description: the detail text version the Skill was read from; re-read only when it changes
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Skill row has no text version; the incremental filter would read the text again."
+      - name: concept_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Skill row has no Skill id."
+          - relationships:
+              arguments:
+                to: ref('skill_directory')
+                field: concept_id
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Job asks for a Skill that is not in skill_directory (removed by an ESCO version change?)."
+      - name: match_type
+        description: "SKOS-style: `exact` for the lexical stage"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, broader, narrower, related]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A match type outside exact/broader/narrower/related."
+      - name: requirement
+        description: "`pflicht`, or `wunsch` when every mention stands near a wish marker (var skill_wish_markers)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [pflicht, wunsch]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A requirement outside pflicht/wunsch."
+      - name: skill_kind
+        description: "from skill_directory: `fachlich`, `ueberfachlich`, `nachweis`"
+      - name: source_phrase
+        description: the matched phrase after normalize_text() (lower case, punctuation as spaces), not the raw text
+      - name: mention_count
+        description: how often the Skill is named in the text (longest matches only)
+      - name: provenance
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [facet, lexical, llm, ft-qwen3]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A provenance outside facet/lexical/llm/ft-qwen3."
+      - name: model_version
+        description: "extractor and rule version, `lexical-v1`"
+      - name: confidence
+        description: NULL for the lexical stage; set and calibrated by the LLM stage (#73)
+      - name: fetched_at
+        description: when this text version was fetched first
+      - name: fetched_date
+        description: partition; date of fetched_at
+      - name: extracted_at
+        description: build time the row was written
+
+  - name: skill_occurrences
+    description: >
+      How often each Skill is asked for in the Jobs listed today (#184): latest text version per Job of
+      jobs_current, from job_skills. Base = listed Jobs with skills read; direct mentions only. Drives the
+      ranking of the gap list (#74) and job_count in skill_web_export.
+    columns:
+      - name: concept_id
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A Skill has two occurrence rows; skill_web_export would double it."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "An occurrence row has no Skill."
+      - name: job_count
+        description: listed Jobs whose latest text names the Skill
+      - name: required_job_count
+        description: of these, Jobs where it is `pflicht`
+      - name: job_share
+        description: job_count / listed Jobs with at least one Skill read
+      - name: occurrence_rank
+        description: 1 = most asked-for Skill (ties share a rank)
+      - name: top_occupation
+        description: the BA `hauptberuf` most of these Jobs carry; the Skill's Berufsbereich for now
 
 unit_tests:
   - name: presence_handles_removal_move_resurrection_and_incomplete_fetches
@@ -1021,3 +1149,62 @@ unit_tests:
         - {run_date: "2026-01-19", is_final: true, listed_jobs_low: 4, listed_jobs_high: 5}
         # Past the cutoff (as_of - cycle - 1): too recent to call final, although j6 ends here.
         - {run_date: "2026-01-26", is_final: false, listed_jobs_low: 4, listed_jobs_high: 4}
+
+  - name: job_skills_longest_match_wish_marker_and_refetch
+    description: >
+      Lexical stage of #184. j1 names "Führerschein Klasse B" twice and a Staplerschein "von Vorteil": the
+      licence is pflicht with 2 mentions; "Führerschein" (same start) and "Klasse B" (later start) inside it do not count; the
+      Staplerschein is wunsch. j1 was fetched twice with the same text: read once. j2 has no Skill label.
+    model: job_skills
+    given:
+      - input: ref('stg_jobsuche__job_details')
+        format: dict
+        rows:
+          - {job_id: j1, payload_hash: h1, status: ok, fetched_at: "2026-12-20 05:00:00", fetched_date: "2026-12-20", description: "Du hast den Führerschein Klasse B. Ein Staplerschein ist **von Vorteil**.\n\n- Führerschein-Klasse B (Pflicht)"}
+          - {job_id: j1, payload_hash: h1, status: ok, fetched_at: "2026-12-21 05:00:00", fetched_date: "2026-12-21", description: "Du hast den Führerschein Klasse B. Ein Staplerschein ist **von Vorteil**.\n\n- Führerschein-Klasse B (Pflicht)"}
+          - {job_id: j2, payload_hash: h2, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", description: "Wir suchen Verstärkung."}
+          - {job_id: j3, payload_hash: h3, status: http_404, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", description: "Staplerschein"}
+      - input: ref('int_skills__match_labels')
+        format: dict
+        rows:
+          - {concept_id: "sj:fuehrerschein-b", label_norm: "führerschein klasse b", word_count: 3}
+          - {concept_id: "esco:licence", label_norm: "führerschein", word_count: 1}
+          - {concept_id: "sj:klasse-b", label_norm: "klasse b", word_count: 2}
+          - {concept_id: "sj:staplerschein", label_norm: "staplerschein", word_count: 1}
+      - input: ref('skill_directory')
+        format: dict
+        rows:
+          - {concept_id: "sj:fuehrerschein-b", skill_kind: nachweis}
+          - {concept_id: "esco:licence", skill_kind: fachlich}
+          - {concept_id: "sj:klasse-b", skill_kind: nachweis}
+          - {concept_id: "sj:staplerschein", skill_kind: nachweis}
+    expect:
+      format: dict
+      rows:
+        - {job_id: j1, payload_hash: h1, concept_id: "sj:fuehrerschein-b", requirement: pflicht, mention_count: 2, source_phrase: "führerschein klasse b", skill_kind: nachweis}
+        - {job_id: j1, payload_hash: h1, concept_id: "sj:staplerschein", requirement: wunsch, mention_count: 1, source_phrase: "staplerschein", skill_kind: nachweis}
+
+  - name: skill_occurrences_count_latest_version_of_listed_jobs
+    description: >
+      j1's latest text asks for B (pflicht) and Stapler (wunsch); its older text asked for C, which no longer
+      counts. j2 asks for B; j_gone is not listed any more. B: 2 Jobs, both pflicht, rank 1.
+    model: skill_occurrences
+    given:
+      - input: ref('job_skills')
+        format: dict
+        rows:
+          - {job_id: j1, payload_hash: old, concept_id: c, requirement: pflicht, fetched_at: "2026-12-01 05:00:00"}
+          - {job_id: j1, payload_hash: new, concept_id: b, requirement: pflicht, fetched_at: "2026-12-20 05:00:00"}
+          - {job_id: j1, payload_hash: new, concept_id: stapler, requirement: wunsch, fetched_at: "2026-12-20 05:00:00"}
+          - {job_id: j2, payload_hash: h2, concept_id: b, requirement: pflicht, fetched_at: "2026-12-20 05:00:00"}
+          - {job_id: j_gone, payload_hash: hg, concept_id: c, requirement: pflicht, fetched_at: "2026-12-20 05:00:00"}
+      - input: ref('jobs_current')
+        format: dict
+        rows:
+          - {job_id: j1, main_occupation: Lagerist}
+          - {job_id: j2, main_occupation: Berufskraftfahrer}
+    expect:
+      format: dict
+      rows:
+        - {concept_id: b, job_count: 2, required_job_count: 2, job_share: 1.0, occurrence_rank: 1, top_occupation: Berufskraftfahrer}
+        - {concept_id: stapler, job_count: 1, required_job_count: 0, job_share: 0.5, occurrence_rank: 2, top_occupation: Lagerist}

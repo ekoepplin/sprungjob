@@ -11,7 +11,12 @@
 {#- A list default is looped over by models that generate columns from it (fill_rate_columns,
     #124): an int there renders no columns and leaves the SQL unparsable, so hand back the list
     -- with one plausible entry per position. -#}
-{%- if default is sequence and default is not string -%}
+{#- job_skills (#184) generates its phrase columns from these: a 0 would render none. -#}
+{%- if name == 'skill_match_max_words' -%}
+{{ return(5) }}
+{%- elif name == 'skill_wish_markers' -%}
+{{ return(['vorteil']) }}
+{%- elif default is sequence and default is not string -%}
 {{ return(['fill_rate_column']) }}
 {%- else -%}
 {{ return(default if default else 0) }}
@@ -52,3 +57,11 @@
 {% macro tag_join(arr) %}array_to_string({{ arr }}, ','){% endmacro %}
 {% macro pipe_split_rows(col, alias) %}unnest(split({{ col }}, '|')) as {{ alias }}{% endmacro %}
 {% macro pipe_agg(col) %}string_agg({{ col }}, '|' order by {{ col }}){% endmacro %}
+
+{# text.sql (#184) #}
+{% macro normalize_text(expr) %}trim(regexp_replace(lower({{ expr }}), r'[^\p{L}\p{N}+#]+', ' ')){% endmacro %}
+{% macro word_rows(col, item, n) %}unnest(split({{ col }}, ' ')) as {{ item }} with offset as {{ n }}{% endmacro %}
+{% macro word_item(col, item, n) %}{{ item }}{% endmacro %}
+{% macro word_count(col) %}array_length(split({{ col }}, ' ')){% endmacro %}
+{% macro list_rows(exprs, item, n) %}unnest([{{ exprs | join(', ') }}]) as {{ item }} with offset as {{ n }}{% endmacro %}
+{% macro list_item(exprs, item, n) %}{{ item }}{% endmacro %}

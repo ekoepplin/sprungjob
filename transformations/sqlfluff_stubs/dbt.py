@@ -26,3 +26,6 @@ def date_trunc(datepart, timestamp):
 
 def type_numeric():
     return "numeric"
+
+def type_float():
+    return "float64"

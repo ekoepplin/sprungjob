@@ -131,6 +131,35 @@ models:
                   owner: "@ekoepplin"
                   description: "The pinned run has no run_id; the directory joins to nothing."
 
+  - name: int_skills__match_labels
+    description: >
+      The labels the lexical matcher looks for in Job texts (#184): skill_labels after normalize_text(),
+      one row per (Skill, normalised label); labels longer than var skill_match_max_words, single words
+      under three characters and sj_lexical_stoplist dropped.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [concept_id, label_norm]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A normalised label repeats for one Skill; job_skills would count its mentions twice."
+    columns:
+      - name: concept_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A match label has no Skill."
+      - name: label_norm
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A match label is NULL; the matcher would never find it."
+
 unit_tests:
   - name: complete_cell_fetches_tolerate_small_shifts
     description: >
@@ -171,3 +200,34 @@ unit_tests:
         exact
         minus2
         plus1
+
+  - name: match_labels_normalise_and_drop_noise
+    description: >
+      Labels are normalised (lower case, hyphen and punctuation as one space); a stoplist label, a single word
+      under three characters and a label longer than skill_match_max_words are dropped; two labels of one
+      Skill that normalise alike become one row.
+    model: int_skills__match_labels
+    overrides:
+      vars:
+        skill_match_max_words: 5
+    given:
+      - input: ref('skill_labels')
+        format: dict
+        rows:
+          - {concept_id: b, label_de: "Führerschein Klasse B"}
+          - {concept_id: b, label_de: "Führerschein-Klasse B"}
+          - {concept_id: stapler, label_de: "Gabelstapler-Führerschein"}
+          - {concept_id: brands, label_de: "Marken"}
+          - {concept_id: r, label_de: "R"}
+          - {concept_id: cpp, label_de: "C++"}
+          - {concept_id: long, label_de: "eins zwei drei vier fünf sechs"}
+      - input: ref('sj_lexical_stoplist')
+        format: dict
+        rows:
+          - {label_norm: marken}
+    expect:
+      format: dict
+      rows:
+        - {concept_id: b, label_norm: "führerschein klasse b", word_count: 3}
+        - {concept_id: stapler, label_norm: "gabelstapler führerschein", word_count: 2}
+        - {concept_id: cpp, label_norm: "c++", word_count: 1}

@@ -180,3 +180,29 @@ seeds:
                   description: "A decided phrase names a Skill that is not in skill_directory."
       - name: note
         description: why, or the open question
+  - name: sj_lexical_stoplist
+    description: >
+      Normalised labels the lexical matcher (job_skills, provenance `lexical`, #184) must not match:
+      ESCO labels that are ordinary words in Job texts (brands, the interview, benefits). The label stays
+      in skill_labels for CV and LLM matching; only the word-for-word match in Job texts skips it. Add a
+      row when skill_occurrences shows a Skill whose top phrases are not the Skill.
+    config:
+      column_types:
+        label_norm: string
+        reason: string
+    columns:
+      - name: label_norm
+        description: "the label after normalize_text(): lower case, non-letters as single spaces"
+        data_tests:
+          - unique:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A stoplist label is listed twice."
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A stoplist row has no label."
+      - name: reason
+        description: why the word-for-word match is noise
