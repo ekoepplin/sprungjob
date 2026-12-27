@@ -30,7 +30,7 @@
 - id: deutsche_bank
   company: Deutsche Bank
   ats: beesite
-  params: {language: DE}
+  params: {language: DE, country: Deutschland}  # ohne Länderfilter die ganze Welt (1781 vs 1090 DE)
   enabled: true
 - id: commerzbank
   company: Commerzbank
@@ -101,16 +101,20 @@
   company: ING Deutschland
   ats: jsonld
   params:
-    listing: "https://careers.ing.com/de/jobsuche?p={page}"
+    listing: "https://careers.ing.com/de/jobsuche?alrpm=2921044&p={page}"
     detail_contains: "/de/stellenbeschreibung/"
-    # ohne ascf-Filter: der Filter deckelt die Ergebnisliste auf 3 Seiten (geprüft 2026-12-27)
+    # alrpm=2921044 ist die Facetten-ID „Deutschland“ (data-count=42, geprüft 2026-12-27); ohne sie
+    # listet /de/ das ganze globale Radancy-Board (558 Stellen, davon nur 42 DE)
   enabled: true
 - id: hvb
   company: HypoVereinsbank (UniCredit)
   ats: jsonld
   params:
-    listing: "https://careers.unicredit.eu/de_DE/jobsuche/SearchJobs/?jobRecordsPerPage=15&listFilterMode=1&jobOffset={page}"
+    listing: "https://careers.unicredit.eu/de_DE/jobsuche/SearchJobs/?jobRecordsPerPage=15&listFilterMode=1&jobOffset={page}&1286%5B%5D=1882"
     detail_contains: "JobDetail/"
     page_start: 0  # HVB paginiert in Offsets, nicht Seitenzahlen (geprüft 2026-12-27)
     page_step: 15
+    # 1286[]=1882 ist die Land-Facette „Deutschland“ (GET taugt, geprüft 2026-12-27); ohne sie listet
+    # das de_DE-Portal das ganze UniCredit-Europa-Board (~495, davon serbische/kroatische) — und das
+    # JSON-LD hat kein jobLocation, das Filtern wäre sonst nicht nachholbar
   enabled: true

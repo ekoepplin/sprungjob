@@ -89,9 +89,19 @@ class FakeHttp:
         if url == "https://www.sparkasse.de/api/job-market/jobs/search":
             offset, limit = int((params or {}).get("offset", 0)), int((params or {}).get("limit", 100))
             return 200, {}, json.dumps({"jobs": {"count": 3, "items": SPK_ITEMS[offset:offset + limit]}}).encode()
+        if url.startswith("https://api-deutschebank.beesite.de/lookup/country/"):
+            return 200, {}, json.dumps({"lookup": {"tablename": "country",
+                                                   "items": [{"id": 46, "label": "Deutschland"},
+                                                             {"id": 5, "label": "Indien"}]}}).encode()
         if url.startswith("https://api-deutschebank.beesite.de/search/"):
-            return 200, {}, json.dumps({"SearchResult": {"SearchResultCountAll": 2,
-                                                         "SearchResultItems": BEESITE_ITEMS}}).encode()
+            import urllib.parse as _p
+            criteria = json.loads(_p.unquote(url.split("?data=")[1])).get("SearchCriteria")
+            if criteria and criteria[0]["CriterionValue"] == "46":  # Deutschland-Filter wirkt
+                items, count = BEESITE_ITEMS[:1], 1
+            else:
+                items, count = BEESITE_ITEMS, 2
+            return 200, {}, json.dumps({"SearchResult": {"SearchResultCountAll": count,
+                                                         "SearchResultItems": items}}).encode()
         if url == "https://www.helaba.com/de/karriere/jobs/api/results":
             page = HELABA_PAGES.get(int((params or {}).get("page", -1)))
             return (200, {}, json.dumps(page).encode()) if page else (404, {}, b"")
@@ -181,6 +191,21 @@ def test_beesite_sends_no_search_criteria_and_pages():
     data = [urllib.parse.unquote(u.split("?data=")[1]) for u, _ in http.calls if "beesite" in u]
     assert data and all("SearchCriteria" not in d for d in data)
     assert all('"FirstItem": 1' in d for d in data)
+
+
+def test_beesite_country_filters_via_lookup_id():
+    http = FakeHttp()
+    fetched = beesite.fetch(http, {"country": "Deutschland"})
+    assert [i for i, _ in fetched.postings] == ["61958"] and fetched.reported_total == 1
+    import urllib.parse
+    data = [json.loads(urllib.parse.unquote(u.split("?data=")[1])) for u, _ in http.calls if "beesite" in u and "search" in u]
+    assert data[0]["SearchCriteria"] == [{"CriterionName": "PositionLocation.Country",
+                                          "CriterionValue": "46"}]
+
+
+def test_beesite_unknown_country_is_schema_drift():
+    with pytest.raises(SchemaDrift):
+        beesite.fetch(FakeHttp(), {"country": "Atlantis"})
 
 
 # --- helaba -----------------------------------------------------------------------------------------------------------
