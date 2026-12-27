@@ -11,6 +11,9 @@ models:
           arguments:
             column_name: "job_id || '|' || fetch_id"
           config:
+            # insert_overwrite rewrites only the lookback partitions; older ones were tested when
+            # written. Full history billed 0.21 GiB per build (#198).
+            where: "{{ recent_window('observed_date', var('lookback_days')) }}"
             meta:
               owner: "@ekoepplin"
               description: The same Job was observed twice within one fetch; paging dedup broke and Sightings are double-counted.

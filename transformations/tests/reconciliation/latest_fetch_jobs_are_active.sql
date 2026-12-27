@@ -5,6 +5,8 @@
 -- Only the Job's home cell (the catalog cell it was last seen in) counts: a Job that moved to
 -- another cell after an edit stays in the old cell's latest fetch until that cell is fetched again,
 -- while the new home cell may already show it gone.
+-- Only sightings of the last cycle_days + lookback_days (#198): every cell has a complete fetch within a
+-- cycle, so the latest fetch of a cell lies in that window; full history billed 0.36 GiB per build.
 {{ config(meta={
     'owner': '@ekoepplin',
     'description': 'A Job seen in the latest complete fetch of its cell is not active; job_presence_intervals reports listed Jobs as missing or removed.',
@@ -20,6 +22,7 @@ home_sighting as (
     select job_id, fetch_id
     from {{ ref('int_jobsuche__job_sightings') }}
     where kind in ('slice', 'group')
+      and {{ recent_window('observed_date', var('cycle_days') + var('lookback_days')) }}
     qualify row_number() over (partition by job_id order by fetched_at desc, cell_id desc) = 1
 ),
 

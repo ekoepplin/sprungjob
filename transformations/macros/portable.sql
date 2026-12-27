@@ -116,3 +116,12 @@
 {% macro bool_or(cond) %}{{ return(adapter.dispatch('bool_or')(cond)) }}{% endmacro %}
 {% macro default__bool_or(cond) %}logical_or({{ cond }}){% endmacro %}
 {% macro duckdb__bool_or(cond) %}bool_or({{ cond }}){% endmacro %}
+
+{# Window for tests over append-only history (#198 Phase 3): on BigQuery only rows on or after `days`
+   days back, a constant BigQuery prunes partitions on; older partitions were tested when they were
+   written. On DuckDB (fixture, fixed past dates) everything, so the fixture still exercises the test. #}
+{% macro recent_window(col, days) %}
+{{ return(adapter.dispatch('recent_window')(col, days)) }}
+{% endmacro %}
+{% macro default__recent_window(col, days) %}{{ col }} >= {{ date_sub_days(today(), days) }}{% endmacro %}
+{% macro duckdb__recent_window(col, days) %}true{% endmacro %}
