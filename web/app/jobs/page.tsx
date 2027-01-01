@@ -178,76 +178,90 @@ export default async function JobsPage({
             <p className="text-muted">Keine Treffer. Andere Filter probieren.</p>
           )}
 
+          {jobs.length > 0 && (
+            <p className="mb-4 rounded-2xl bg-accent-soft px-5 py-3 text-sm text-accent-strong">
+              <strong className="font-semibold">Bald auf Sprungjob:</strong> Sieh pro Job, wie gut er zu
+              dir passt und welche Skills dir noch fehlen.
+            </p>
+          )}
+
           {/* Side-by-side card grid: 2 columns from sm, 1 on phones. */}
           {jobs.length > 0 && (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {jobs.map((job) => (
                 <li
                   key={job.refnr}
-                  className="relative flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 transition-shadow hover:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.12)]"
+                  className="relative flex flex-col rounded-2xl border border-line bg-card transition-shadow hover:shadow-[0_4px_24px_-8px_rgb(0_0_0/0.12)]"
                 >
-                  <div className="flex items-start gap-3">
-                    <Monogram name={job.company} />
-                    <div className="min-w-0">
-                      <h2
-                        className="line-clamp-2 text-base font-semibold leading-snug"
-                        title={job.title}
-                      >
-                        {/* Stretched link: its ::after covers the whole card, so a tap anywhere opens
-                            the listing. The buttons below sit above it (relative z-10). */}
-                        <a
-                          href={job.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  <div className="flex flex-1 flex-col gap-4 p-5">
+                    <div className="flex items-start gap-3">
+                      <Monogram name={job.company} />
+                      <div className="min-w-0 flex-1">
+                        <h2
+                          className="line-clamp-2 text-base font-semibold leading-snug"
+                          title={job.title}
                         >
-                          {job.title}
-                          <span className="sr-only"> (öffnet in neuem Tab)</span>
-                        </a>
-                      </h2>
-                      <p className="mt-0.5 truncate text-sm text-muted">
-                        {[job.company, job.location].filter(Boolean).join(" · ")}
-                      </p>
+                          {/* Stretched link: its ::after covers the whole card, so a tap anywhere opens
+                              the listing. The buttons below sit above it (relative z-10). */}
+                          <a
+                            href={job.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                          >
+                            {job.title}
+                            <span className="sr-only"> (öffnet in neuem Tab)</span>
+                          </a>
+                        </h2>
+                        <p className="mt-0.5 truncate text-sm text-muted">
+                          {[job.company, job.location].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      {/* Below lg only the arrow shows, so the title keeps its width. */}
+                      <a
+                        href={job.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative z-10 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-field px-3 text-sm font-medium transition-colors hover:border-foreground"
+                      >
+                        <span className="sr-only lg:not-sr-only">Zur Anzeige</span>
+                        <span aria-hidden="true">{"\u2197\uFE0E"}</span>
+                        <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
+                      </a>
+                    </div>
+
+                    <div className="mt-auto flex items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isNew(job.publishedAt) && (
+                          <span className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE.new}`}>
+                            Neu
+                          </span>
+                        )}
+                        {job.tags.map((t) => (
+                          <span
+                            key={t}
+                            className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE[TAG_GROUP[t]]}`}
+                          >
+                            {t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="shrink-0 text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {isNew(job.publishedAt) && (
-                      <span className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE.new}`}>
-                        Neu
-                      </span>
-                    )}
-                    {job.tags.map((t) => (
-                      <span
-                        key={t}
-                        className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE[TAG_GROUP[t]]}`}
-                      >
-                        {t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-auto flex items-center gap-4 pt-1">
-                    <span className="text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
+                  {/* What Sprungjob offers for this Job. Only live features: matching (#73) and
+                      missing skills (#74) join this row once they ship. */}
+                  <div className="flex items-center gap-3 border-t border-line px-5 py-3">
                     {/* A plain <a>, not <Link>: /cv needs a full page load to get its own CSP
                         (inline styles for the CV preview iframe). A client-side navigation keeps
                         this page's stricter CSP and the preview renders unstyled. */}
                     <a
                       href={`/cv?${new URLSearchParams({ title: job.title, company: job.company ?? "" })}`}
-                      className="relative z-10 ml-auto inline-flex items-center rounded-xl border border-transparent bg-accent-soft px-4 py-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent hover:text-accent-ink"
+                      className="relative z-10 inline-flex items-center rounded-xl border border-transparent bg-accent-soft px-4 py-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent hover:text-accent-ink"
                     >
                       CV erstellen
                       <span className="sr-only"> für {job.title}</span>
-                    </a>
-                    <a
-                      href={job.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="relative z-10 inline-flex items-center gap-1 rounded-xl bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
-                    >
-                      Zur Anzeige
-                      <span aria-hidden="true">{"\u2197\uFE0E"}</span>
-                      <span className="sr-only">: {job.title} (öffnet in neuem Tab)</span>
                     </a>
                   </div>
                 </li>
