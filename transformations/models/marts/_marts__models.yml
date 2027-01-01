@@ -1274,7 +1274,8 @@ unit_tests:
       j1: the title counts; the company text ("Logistik", "Verkauf"), the benefits ("Staplerschein") and the
       contact line ("telefonisch") do not. "Zuverlässigkeit" has no rule. The Staplerschein is a plus. CE
       hides C and B. j2: no headings, so the whole text counts; a C licence that is only a plus does not hide
-      the required B. j3: bullets without line breaks; "was wir bieten" ends the profile.
+      the required B. j3: bullets without line breaks; "was wir bieten" ends the profile. j5: the occupation in
+      the title counts, its brackets do not; the background ("Erfahrung im Verkauf") is no task; only English is a plus.
     model: job_card_skills
     config:
       enabled: "{{ target.type == 'duckdb' }}"
@@ -1286,6 +1287,7 @@ unit_tests:
           - {job_id: j1, payload_hash: h1, status: ok, fetched_at: "2026-12-21 05:00:00", fetched_date: "2026-12-21", title: "Fahrer (m/w/d) Auslieferung", description: "same hash, read once"}
           - {job_id: j2, payload_hash: h2, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Helfer", description: "Du hast einen Führerschein Klasse B. Führerschein Klasse C ist wünschenswert."}
           - {job_id: j3, payload_hash: h3, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Aushilfe", description: "Starte bei uns. Was du bei uns bewegst: ✓ Du kassierst ✓ Du räumst Regale auf Was wir bieten: ✓ Kurse in Englisch"}
+          - {job_id: j5, payload_hash: h5, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Friseur (Baustellenhelfer) gesucht", description: "Dein Profil:\n- Ausbildung in der Logistik oder Erfahrung im Verkauf\n- Sehr gute Deutschkenntnisse, gute Englischkenntnisse von Vorteil"}
           - {job_id: j4, payload_hash: h4, status: http_404, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Koch", description: "kochen"}
     expect:
       format: dict
@@ -1298,6 +1300,9 @@ unit_tests:
         - {job_id: j2, label: Führerschein B, drawer: voraussetzung, is_plus: false}
         - {job_id: j2, label: Führerschein C, drawer: voraussetzung, is_plus: true}
         - {job_id: j3, label: Kassieren, drawer: koennen, is_plus: false}
+        - {job_id: j5, label: Haare schneiden, drawer: koennen, is_plus: false}
+        - {job_id: j5, label: Deutsch, drawer: voraussetzung, is_plus: false}
+        - {job_id: j5, label: Englisch, drawer: voraussetzung, is_plus: true}
 
   - name: skill_occurrences_count_latest_version_of_listed_jobs
     description: >
