@@ -46,6 +46,12 @@ const DOT = {
   new: "bg-foreground",
 } as const;
 
+const FILTER_GROUPS: { label: string; tones: (typeof TAGS)[number]["group"][]; className: string }[] = [
+  { label: "Arbeitszeit", tones: ["time"], className: "grid-cols-3 lg:col-span-3" },
+  { label: "Vertrag", tones: ["contract"], className: "grid-cols-2 lg:col-span-2" },
+  { label: "Außerdem", tones: ["pay", "remote", "new"], className: "grid-cols-3 lg:col-span-3" },
+];
+
 export default async function JobsPage({
   searchParams,
 }: {
@@ -143,31 +149,42 @@ export default async function JobsPage({
         </form>
 
         {tagCounts && (
-          <nav aria-label="Filter" className="mt-5 flex flex-wrap gap-2">
-            {TAGS.map((t) => {
-              const active = selectedTags.includes(t.id);
-              const next = active
-                ? selectedTags.filter((s) => s !== t.id)
-                : [...selectedTags, t.id];
-              return (
-                <Link
-                  key={t.id}
-                  href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
-                  aria-current={active ? "true" : undefined}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${active ? "border-foreground bg-foreground text-background" : "border-field bg-card text-foreground hover:border-foreground"}`}
-                >
-                  {active ? (
-                    <span aria-hidden="true">✓</span>
-                  ) : (
-                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[t.group]}`} />
-                  )}
-                  {t.label}
-                  <span className={active ? "opacity-70" : "text-muted"}>
-                    {tagCounts[t.id].toLocaleString("de-DE")}
-                  </span>
-                </Link>
-              );
-            })}
+          // Equal tiles in fixed groups: one row of 3 + 2 + 3 on desktop, one row per group below lg.
+          <nav aria-label="Filter" className="mt-6 grid gap-2 lg:grid-cols-8 lg:gap-y-0">
+            {FILTER_GROUPS.map((g) => (
+              <div key={g.label} role="group" aria-label={g.label} className={`grid gap-2 ${g.className}`}>
+                <p aria-hidden="true" className="col-span-full hidden text-xs text-muted lg:block">
+                  {g.label}
+                </p>
+                {TAGS.filter((t) => g.tones.includes(t.group)).map((t) => {
+                  const active = selectedTags.includes(t.id);
+                  const next = active
+                    ? selectedTags.filter((s) => s !== t.id)
+                    : [...selectedTags, t.id];
+                  return (
+                    <Link
+                      key={t.id}
+                      href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
+                      aria-current={active ? "true" : undefined}
+                      className={`flex min-w-0 flex-col items-center rounded-xl border px-1 py-2 text-[0.8125rem] leading-tight transition-colors sm:text-sm sm:leading-tight ${active ? "border-foreground bg-foreground text-background" : "border-field bg-card text-foreground hover:border-foreground"}`}
+                    >
+                      {/* The card tag says "Gehalt angegeben"; the tile needs the short form. */}
+                      <span className="font-medium">{t.id === "gehalt" ? "Mit Gehalt" : t.label}</span>
+                      <span className="mt-1 inline-flex items-center gap-1.5 text-xs tabular-nums">
+                        {active ? (
+                          <span aria-hidden="true">✓</span>
+                        ) : (
+                          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[t.group]}`} />
+                        )}
+                        <span className={active ? "opacity-70" : "text-muted"}>
+                          {tagCounts[t.id].toLocaleString("de-DE")}
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         )}
 
