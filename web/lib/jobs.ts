@@ -8,7 +8,7 @@ import { gunzipSync } from "node:zlib";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { ExternalAccountClient } from "google-auth-library";
 
-// group picks the colour tone: one tone per kind of information, not per tag.
+// group: the kind of information; /jobs groups its filters by it.
 export const TAGS = [
   { id: "vollzeit", label: "Vollzeit", group: "time" },
   { id: "teilzeit", label: "Teilzeit", group: "time" },

@@ -17,15 +17,6 @@
   --surface: light-dark(#f4f4f5, #1f1f23);
   --card: light-dark(#ffffff, #131316);
   --field: light-dark(#85858e, #6b6b74); /* input and chip borders, >= 3:1 non-text contrast */
-  /* Tag tones: one soft tint per tag group, text >= 4.5:1 on its tint. */
-  --tag-time-bg: light-dark(#e0ecff, #172554);
-  --tag-time-fg: light-dark(#1d4ed8, #bfdbfe);
-  --tag-contract-bg: light-dark(#dcfce7, #052e16);
-  --tag-contract-fg: light-dark(#166534, #bbf7d0);
-  --tag-pay-bg: light-dark(#fef3c7, #3b2405);
-  --tag-pay-fg: light-dark(#92400e, #fde68a);
-  --tag-remote-bg: light-dark(#fce7f3, #4a0d2b);
-  --tag-remote-fg: light-dark(#9d174d, #fbcfe8);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -51,14 +42,6 @@
   --color-surface: var(--surface);
   --color-card: var(--card);
   --color-field: var(--field);
-  --color-tag-time-bg: var(--tag-time-bg);
-  --color-tag-time-fg: var(--tag-time-fg);
-  --color-tag-contract-bg: var(--tag-contract-bg);
-  --color-tag-contract-fg: var(--tag-contract-fg);
-  --color-tag-pay-bg: var(--tag-pay-bg);
-  --color-tag-pay-fg: var(--tag-pay-fg);
-  --color-tag-remote-bg: var(--tag-remote-bg);
-  --color-tag-remote-fg: var(--tag-remote-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);

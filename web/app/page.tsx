@@ -89,9 +89,9 @@ function HeroMockup({ className = "" }: { className?: string }) {
         <p className="text-sm font-semibold">Kundenservice-Berater (m/w/d)</p>
         <p className="mt-0.5 text-xs text-muted">Service GmbH · Hamburg</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="rounded-md bg-tag-time-bg px-2 py-0.5 text-xs font-medium text-tag-time-fg">Vollzeit</span>
-          <span className="rounded-md bg-tag-contract-bg px-2 py-0.5 text-xs font-medium text-tag-contract-fg">Unbefristet</span>
-          <span className="rounded-md bg-tag-pay-bg px-2 py-0.5 text-xs font-medium text-tag-pay-fg">2.800 €/Monat</span>
+          <span className="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-foreground">2.800 €/Monat</span>
+          <span className="rounded-md bg-surface px-2 py-0.5 text-xs text-muted">Vollzeit</span>
+          <span className="rounded-md bg-surface px-2 py-0.5 text-xs text-muted">Unbefristet</span>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <span className="rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent-strong">CV erstellen</span>

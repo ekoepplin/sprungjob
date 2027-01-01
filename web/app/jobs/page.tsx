@@ -27,20 +27,11 @@ function Monogram({ name }: { name: string | null }) {
 }
 
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label])) as Record<TagId, string>;
-const TAG_GROUP = Object.fromEntries(TAGS.map((t) => [t.id, t.group])) as Record<
-  TagId,
-  (typeof TAGS)[number]["group"]
->;
+// Job facts are neutral on purpose: violet marks the CV and nothing else on a card. The salary
+// stands out by weight, not by colour. border-transparent keeps a visible outline in Forced
+// Colors Mode, where backgrounds are dropped.
+const FACT = "rounded-md border border-transparent px-2 py-0.5 text-xs";
 
-// Full class strings (not built from parts) so Tailwind finds them. border-transparent keeps
-// a visible outline in Forced Colors Mode, where backgrounds are dropped.
-const TONE = {
-  time: "bg-tag-time-bg text-tag-time-fg",
-  contract: "bg-tag-contract-bg text-tag-contract-fg",
-  pay: "bg-tag-pay-bg text-tag-pay-fg",
-  remote: "bg-tag-remote-bg text-tag-remote-fg",
-  new: "bg-foreground text-background",
-} as const;
 const FILTER_GROUPS: { label: string; tones: (typeof TAGS)[number]["group"][] }[] = [
   { label: "Arbeitszeit", tones: ["time"] },
   { label: "Vertrag", tones: ["contract"] },
@@ -269,18 +260,20 @@ export default async function JobsPage({
                     <div className="mt-auto flex items-end justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isNew(job.publishedAt) && (
-                          <span className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE.new}`}>
-                            Neu
+                          <span className={`${FACT} bg-foreground font-medium text-background`}>Neu</span>
+                        )}
+                        {job.salary && (
+                          <span className={`${FACT} bg-surface font-semibold text-foreground`}>
+                            {job.salary}
                           </span>
                         )}
-                        {job.tags.map((t) => (
-                          <span
-                            key={t}
-                            className={`rounded-md border border-transparent px-2 py-0.5 text-xs font-medium ${TONE[TAG_GROUP[t]]}`}
-                          >
-                            {t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
-                          </span>
-                        ))}
+                        {job.tags
+                          .filter((t) => !(t === "gehalt" && job.salary))
+                          .map((t) => (
+                            <span key={t} className={`${FACT} bg-surface text-muted`}>
+                              {TAG_LABEL[t]}
+                            </span>
+                          ))}
                       </div>
                       <span className="shrink-0 text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
                     </div>
