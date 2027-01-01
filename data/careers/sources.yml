@@ -107,6 +107,11 @@
     # alrpm=2921044 ist die Facetten-ID „Deutschland“ (data-count=42, geprüft 2026-12-27); ohne sie
     # listet /de/ das ganze globale Radancy-Board (558 Stellen, davon nur 42 DE)
   enabled: true
+- id: dzbank
+  company: DZ BANK
+  ats: dzbank
+  params: {}
+  enabled: true  # api-portal.dzbank.de/jobsearch/jobs: alle 65 Stellen in einem Call, DE-only, volle Beschreibung (geprüft 2027-01-01)
 - id: hvb
   company: HypoVereinsbank (UniCredit)
   ats: jsonld

@@ -160,6 +160,32 @@ models:
                   owner: "@ekoepplin"
                   description: "A helaba payload has no title at the path the model reads; the site changed its schema (check stg_careers__helaba.sql against a raw payload)."
 
+  - name: stg_careers__dzbank
+    description: One row per posting per run from the DZ Bank job-search API (ats = dzbank), payload parsed into the common careers columns.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, run_id]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A posting appears twice in one run of its source; the adapter yields duplicates and int_careers__postings keeps one at random."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A posting has no source_id or native_id; it cannot be keyed."
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A dzbank payload has no title at the path the model reads; the site changed its schema (check stg_careers__dzbank.sql against a raw payload)."
+
   - name: stg_careers__workday
     description: One row per posting per run from the Workday CXS (ats = workday), payload parsed into the common careers columns.
     data_tests:

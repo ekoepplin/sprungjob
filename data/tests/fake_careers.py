@@ -29,6 +29,7 @@ SOURCES = [
     Source("vw_bank", "Beispiel Autobank", "rss2", {"url": "https://auto.example/rss.xml"}),
     Source("n26", "Beispiel Neobank", "greenhouse", {"board": "beispiel"}),
     Source("helaba", "Beispiel Landesbank", "helaba"),
+    Source("dzbank", "Beispiel Verbundbank", "dzbank"),
     Source("airbus", "Beispiel Flugzeugbau", "workday", {"host": "x.wd3.example", "tenant": "x", "site": "X"}),
     Source("sap", "Beispiel Software", "smartrecruiters", {"company_id": "Beispiel"}),
     Source("adidas", "Beispiel Sport", "rss_j2w", {"url": "https://sport.example/feed.xml"}),
@@ -138,6 +139,20 @@ def _helaba(day):
     return Fetched(rows, len(rows))
 
 
+def _dzbank(day):
+    def posting(rid, title, city, level, published):
+        return str(rid), {"jobReqId": str(rid), "funktionsgebiet": "Zentralbereich", "standort": f"{city}, DE",
+                          "stellenbezeichnung": title,
+                          "beschreibung": "<p>Beispielhafte <b>Stellenbeschreibung</b> mit Kundenberatung &amp; Excel.</p>",
+                          "karrierelevel": level, "publiziert": published,
+                          "joblink": f"https://career5.successfactors.eu/career?career_job_req_id={rid}"}
+    rows = [posting(8101, "Berater Vermögensberatung (m/w/d)", "Musterstadt", "Berufserfahren", "02.01.2026"),
+            posting(8102, "Werkstudent Data Engineering (m/w/d)", "Beispielheim", "Studentische Tätigkeit", "03.01.2026")]
+    if day == DAY2:
+        rows = rows[:1]  # 8102 is gone on day 2: presence logic sees a closed posting
+    return Fetched(rows, len(rows))
+
+
 def _workday(day):
     if day == DAY2:
         raise Blocked("HTTP 429 for https://x.wd3.example/wday/cxs/x/X/jobs")
@@ -177,7 +192,7 @@ def _rss_j2w(day):
 
 _BY_ATS: dict[str, Callable[[int], Fetched]] = {
     "sparkasse": _sparkasse, "beesite": _beesite, "rss2": _rss2, "greenhouse": _greenhouse, "helaba": _helaba,
-    "workday": _workday, "smartrecruiters": _smartrecruiters, "rss_j2w": _rss_j2w,
+    "dzbank": _dzbank, "workday": _workday, "smartrecruiters": _smartrecruiters, "rss_j2w": _rss_j2w,
 }
 _BY_SOURCE = {"commerzbank": _jsonld, "hvb": _jsonld_noloc, "vw_bank": _rss2_global}
 

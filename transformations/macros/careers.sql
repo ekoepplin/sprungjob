@@ -71,6 +71,13 @@ end
 {% macro default__month_day_year(expr) %}safe.parse_date('%b %d, %Y', {{ expr }}){% endmacro %}
 {% macro duckdb__month_day_year(expr) %}cast(try_strptime({{ expr }}, '%b %d, %Y') as date){% endmacro %}
 
+{# "19.10.2026" (German day.month.year, e.g. the DZ Bank `publiziert`) -> date, NULL when it does not parse. #}
+{% macro day_month_year(expr) %}
+{{ return(adapter.dispatch('day_month_year')(expr)) }}
+{% endmacro %}
+{% macro default__day_month_year(expr) %}safe.parse_date('%d.%m.%Y', {{ expr }}){% endmacro %}
+{% macro duckdb__day_month_year(expr) %}cast(try_strptime({{ expr }}, '%d.%m.%Y') as date){% endmacro %}
+
 {# A one-character string literal holding an apostrophe: BigQuery escapes with a backslash ('' would start a
    triple-quoted string), DuckDB doubles it. #}
 {% macro apostrophe() %}{{ return(adapter.dispatch('apostrophe')()) }}{% endmacro %}
