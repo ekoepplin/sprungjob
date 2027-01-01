@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { FilterRow } from "@/components/filter-row";
+import { TagIcon } from "@/components/tag-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
@@ -27,10 +28,39 @@ function Monogram({ name }: { name: string | null }) {
 }
 
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label])) as Record<TagId, string>;
-// Job facts are neutral on purpose: violet marks the CV and nothing else on a card. The salary
-// stands out by weight, not by colour. border-transparent keeps a visible outline in Forced
-// Colors Mode, where backgrounds are dropped.
-const FACT = "rounded-md border border-transparent px-2 py-0.5 text-xs";
+const TAG_GROUP = Object.fromEntries(TAGS.map((t) => [t.id, t.group])) as Record<
+  TagId,
+  (typeof TAGS)[number]["group"]
+>;
+
+// Full class strings (not built from parts) so Tailwind finds them.
+const ICON_TONE = {
+  time: "text-fact-time",
+  contract: "text-fact-contract",
+  pay: "text-fact-pay",
+  remote: "text-fact-remote",
+  new: "text-foreground",
+} as const;
+const SOFT_TONE = {
+  time: "bg-fact-time-soft",
+  contract: "bg-fact-contract-soft",
+  pay: "bg-fact-pay-soft",
+  remote: "bg-fact-remote-soft",
+  new: "bg-surface",
+} as const;
+
+// border-transparent keeps a visible outline in Forced Colors Mode, where backgrounds are dropped.
+function Fact({ id, label, soft }: { id: TagId; label: string; soft: boolean }) {
+  const group = TAG_GROUP[id];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md border border-transparent py-0.5 pr-2 pl-1.5 text-xs text-foreground ${id === "gehalt" ? "font-semibold" : ""} ${soft ? SOFT_TONE[group] : "bg-surface"}`}
+    >
+      <TagIcon id={id} className={ICON_TONE[group]} />
+      {label}
+    </span>
+  );
+}
 
 const FILTER_GROUPS: { label: string; tones: (typeof TAGS)[number]["group"][] }[] = [
   { label: "Arbeitszeit", tones: ["time"] },
@@ -48,6 +78,9 @@ export default async function JobsPage({
   const spezialisierung =
     typeof params.spezialisierung === "string" ? params.spezialisierung : "";
   const page = Number(params.page ?? "1") || 1;
+  // PROTOTYPE, remove before the PR: ?ton=b shows the softly tinted facts.
+  const isDev = process.env.NODE_ENV !== "production";
+  const soft = isDev && params.ton === "b";
   const tagIds = new Set<string>(TAGS.map((t) => t.id));
   const selectedTags = [params.tag ?? []]
     .flat()
@@ -154,6 +187,7 @@ export default async function JobsPage({
                     if (!active && tagCounts[t.id] === 0)
                       return (
                         <span key={t.id} className={`${chip} border-transparent text-muted opacity-60`}>
+                          <TagIcon id={t.id} />
                           {label}
                           <span className="sr-only"> (keine Treffer)</span>
                         </span>
@@ -169,6 +203,7 @@ export default async function JobsPage({
                         aria-current={active ? "true" : undefined}
                         className={`${chip} transition-colors focus-visible:outline-2 focus-visible:outline-foreground ${active ? "border-foreground bg-foreground text-background" : "border-line bg-card text-foreground hover:border-field"}`}
                       >
+                        <TagIcon id={t.id} className={active ? "" : ICON_TONE[t.group]} />
                         {label}
                         {active && (
                           <svg
@@ -260,19 +295,20 @@ export default async function JobsPage({
                     <div className="mt-auto flex items-end justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isNew(job.publishedAt) && (
-                          <span className={`${FACT} bg-foreground font-medium text-background`}>Neu</span>
-                        )}
-                        {job.salary && (
-                          <span className={`${FACT} bg-surface font-semibold text-foreground`}>
-                            {job.salary}
+                          <span className="rounded-md border border-transparent bg-foreground px-2 py-0.5 text-xs font-medium text-background">
+                            Neu
                           </span>
                         )}
-                        {job.tags
-                          .filter((t) => !(t === "gehalt" && job.salary))
+                        {/* Salary first: it is what people compare. */}
+                        {[...job.tags]
+                          .sort((a, b) => Number(b === "gehalt") - Number(a === "gehalt"))
                           .map((t) => (
-                            <span key={t} className={`${FACT} bg-surface text-muted`}>
-                              {TAG_LABEL[t]}
-                            </span>
+                            <Fact
+                              key={t}
+                              id={t}
+                              label={t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
+                              soft={soft}
+                            />
                           ))}
                       </div>
                       <span className="shrink-0 text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
@@ -313,6 +349,21 @@ export default async function JobsPage({
           )}
         </div>
       </main>
+
+      {isDev && (
+        <nav className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-2xl bg-foreground p-1.5 text-sm whitespace-nowrap text-background shadow-xl">
+          {(["a", "b"] as const).map((v) => (
+            <Link
+              key={v}
+              scroll={false}
+              href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: selectedTags, ton: v } }}
+              className={`rounded-xl px-3 py-1.5 ${soft === (v === "b") ? "bg-background text-foreground" : ""}`}
+            >
+              {v === "a" ? "A: Symbol farbig" : "B: Feld getönt"}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <footer className="mt-auto border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-10 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-10">
