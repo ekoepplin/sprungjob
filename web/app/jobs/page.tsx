@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 import { searchDesignJobs } from "@/lib/jobsuche";
-import { hasTaggedSource, searchTaggedJobs, isNew, TAGS, type TagId, type TaggedJob } from "@/lib/jobs";
+import { hasTaggedSource, searchTaggedJobs, isNew, TAGS, type JobSkill, type TagId, type TaggedJob } from "@/lib/jobs";
 import { relativeGerman } from "@/lib/format";
 
 export const metadata = {
@@ -36,6 +36,35 @@ function Fact({ id, label }: { id: TagId; label: string }) {
       <TagIcon id={id} className={ICON_TONE[TAG_GROUP[id]]} />
       {label}
     </span>
+  );
+}
+
+const MAX_SKILLS = 4;
+
+// Plain text, not chips: the facts above are chips already, and the CV button below is the only
+// coloured element of the card.
+function SkillLine({ term, items }: { term: string; items: JobSkill[] }) {
+  if (items.length === 0) return null;
+  const rest = items.slice(MAX_SKILLS);
+  return (
+    <div className="flex flex-col sm:flex-row sm:gap-3">
+      <dt className="shrink-0 text-muted sm:w-28">{term}</dt>
+      <dd className="min-w-0">
+        {items.slice(0, MAX_SKILLS).map((s, i) => (
+          <Fragment key={s.label}>
+            {i > 0 && <span className="text-muted"> · </span>}
+            {s.label}
+            {s.plus && <span className="text-muted"> (von Vorteil)</span>}
+          </Fragment>
+        ))}
+        {rest.length > 0 && (
+          <span className="text-muted">
+            <span aria-hidden="true"> +{rest.length}</span>
+            <span className="sr-only">, {rest.map((s) => s.label).join(", ")}</span>
+          </span>
+        )}
+      </dd>
+    </div>
   );
 }
 
@@ -78,7 +107,7 @@ export default async function JobsPage({
       const r = await searchDesignJobs({ ort, spezialisierung, page });
       result = {
         ...r,
-        jobs: r.jobs.map((j) => ({ ...j, salary: null, tags: [], url: j.externalUrl })),
+        jobs: r.jobs.map((j) => ({ ...j, salary: null, tags: [], requires: [], skills: [], url: j.externalUrl })),
       };
     }
   } catch {
@@ -286,6 +315,13 @@ export default async function JobsPage({
                       <span className="shrink-0 text-xs text-muted">{relativeGerman(job.publishedAt)}</span>
                     </div>
                   </div>
+
+                  {job.requires.length + job.skills.length > 0 && (
+                    <dl className="space-y-1.5 px-5 pb-5 text-[0.8125rem] leading-snug">
+                      <SkillLine term="Voraussetzung" items={job.requires} />
+                      <SkillLine term="Gefragt" items={job.skills} />
+                    </dl>
+                  )}
 
                   {/* What Sprungjob offers for this Job. Only live features: matching (#73) and
                       missing skills (#74) join this row once they ship. */}

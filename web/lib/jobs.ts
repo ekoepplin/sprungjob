@@ -37,7 +37,13 @@ type ExportRow = {
   salary_fixed: string | null;
   // dbt export: comma-separated string; the local script: an array.
   tags: string | string[];
+  // Skills read from the description (#73). Missing until the export delivers them.
+  requires?: JobSkill[];
+  skills?: JobSkill[];
 };
+
+// plus: nice to have ("von Vorteil"), not required.
+export type JobSkill = { label: string; plus: boolean };
 
 export type TaggedJob = {
   refnr: string;
@@ -47,6 +53,10 @@ export type TaggedJob = {
   publishedAt: string | null;
   salary: string | null;
   tags: TagId[];
+  // requires: one has it or not (licence, language, certificate). skills: what the work asks for.
+  // Things every job expects (reliable, flexible) are left out on purpose (#73).
+  requires: JobSkill[];
+  skills: JobSkill[];
   url: string;
 };
 
@@ -186,6 +196,8 @@ async function refresh(): Promise<Loaded> {
       publishedAt: r.first_published_on,
       salary: salaryLabel(r),
       tags: (Array.isArray(r.tags) ? r.tags : r.tags.split(",").filter(Boolean)) as TagId[],
+      requires: r.requires ?? [],
+      skills: r.skills ?? [],
       // Iteration 1 always links to the BA job page, never to a partner site.
       url: `https://www.arbeitsagentur.de/jobsuche/jobdetail/${encodeURIComponent(r.job_id)}`,
     };
