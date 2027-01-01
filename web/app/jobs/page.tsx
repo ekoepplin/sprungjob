@@ -13,20 +13,6 @@ export const metadata = {
   alternates: pageAlternates("/jobs"),
 };
 
-// One initial: avoids "GmbH"-style second letters and empty circles for names
-// starting with digits or punctuation.
-function Monogram({ name }: { name: string | null }) {
-  const initial = name?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "·";
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-sm font-medium text-muted"
-    >
-      {initial}
-    </span>
-  );
-}
-
 const TAG_LABEL = Object.fromEntries(TAGS.map((t) => [t.id, t.label])) as Record<TagId, string>;
 const TAG_GROUP = Object.fromEntries(TAGS.map((t) => [t.id, t.group])) as Record<
   TagId,
@@ -243,7 +229,6 @@ export default async function JobsPage({
                 >
                   <div className="flex flex-1 flex-col gap-4 p-5">
                     <div className="flex items-start gap-3">
-                      <Monogram name={job.company} />
                       <div className="min-w-0 flex-1">
                         <h2
                           className="line-clamp-2 text-base font-semibold leading-snug"
