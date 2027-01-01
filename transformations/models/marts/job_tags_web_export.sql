@@ -19,6 +19,39 @@ with current_jobs as (
 
 tags as (
     select job_id, tags from {{ ref('int_jobsuche__job_tags') }}
+),
+
+-- Latest text version per Job that has card skills.
+card_skills as (
+    select
+        job_id,
+        label,
+        drawer,
+        is_plus,
+        mention_count,
+        display_order,
+        dense_rank() over (partition by job_id order by fetched_at desc, payload_hash) as version_no
+    from {{ ref('job_card_skills') }}
+),
+
+-- Pipe-joined labels, a trailing * marks "nice to have" (#73). Required ones first; what the work asks
+-- for by number of mentions, with the two general aptitudes last (they say least about the Job).
+card as (
+    select
+        job_id,
+        string_agg(
+            case when drawer = 'voraussetzung' then label || case when is_plus then '*' else '' end end, '|'
+            order by is_plus, display_order
+        )                                       as requires,
+        string_agg(
+            case when drawer = 'koennen' then label || case when is_plus then '*' else '' end end, '|'
+            order by
+                label in ('Handwerkliches Geschick', 'Technisches Verständnis'),
+                is_plus, mention_count desc, display_order
+        )                                       as skills
+    from card_skills
+    where version_no = 1
+    group by job_id
 )
 
 select
@@ -36,9 +69,12 @@ select
     cast(c.salary_to as string)           as salary_to,
     cast(c.salary_fixed as string)        as salary_fixed,
     -- Empty means "no tag matched", never NULL; the export must hold a string in every cell.
-    coalesce(t.tags, '')                  as tags
+    coalesce(t.tags, '')                  as tags,
+    coalesce(k.requires, '')              as requires,
+    coalesce(k.skills, '')                as skills
 from current_jobs c
 left join tags t using (job_id)
+left join card k using (job_id)
 -- The anchor is a date literal in both cases: DuckDB cannot cast CURRENT_TIMESTAMP to DATE
 -- (static analysis rejects it), BigQuery can, and the fixture must not depend on the wall clock.
 where cast(c.last_seen_at as date) >= {{ date_sub_days("'" ~ anchor ~ "'", export_days) }}

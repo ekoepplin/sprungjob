@@ -38,8 +38,9 @@ type ExportRow = {
   // dbt export: comma-separated string; the local script: an array.
   tags: string | string[];
   // Skills read from the description (#73). Missing until the export delivers them.
-  requires?: JobSkill[];
-  skills?: JobSkill[];
+  // Pipe-joined labels, `*` after a label marks a plus: "Führerschein B*|Deutsch".
+  requires?: string | null;
+  skills?: string | null;
 };
 
 // plus: nice to have ("von Vorteil"), not required.
@@ -80,6 +81,13 @@ let inFlight: Promise<Loaded> | null = null;
 // The export changes once a day. Checking its version at most every 10 minutes keeps GCS calls
 // (and egress, which counts against the 10 EUR budget) per instance negligible.
 const RECHECK_MS = 10 * 60_000;
+
+function parseSkills(joined: string | null | undefined): JobSkill[] {
+  return (joined ?? "")
+    .split("|")
+    .filter(Boolean)
+    .map((s) => (s.endsWith("*") ? { label: s.slice(0, -1), plus: true } : { label: s, plus: false }));
+}
 
 export function isNew(publishedAt: string | null): boolean {
   if (!publishedAt) return false;
@@ -196,8 +204,8 @@ async function refresh(): Promise<Loaded> {
       publishedAt: r.first_published_on,
       salary: salaryLabel(r),
       tags: (Array.isArray(r.tags) ? r.tags : r.tags.split(",").filter(Boolean)) as TagId[],
-      requires: r.requires ?? [],
-      skills: r.skills ?? [],
+      requires: parseSkills(r.requires),
+      skills: parseSkills(r.skills),
       // Iteration 1 always links to the BA job page, never to a partner site.
       url: `https://www.arbeitsagentur.de/jobsuche/jobdetail/${encodeURIComponent(r.job_id)}`,
     };
