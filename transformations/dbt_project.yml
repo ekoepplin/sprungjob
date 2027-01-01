@@ -43,7 +43,7 @@ vars:
     - json_path: "$.stellenangebotsTitel"
       column: title
       type: string
-      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads]
+      models: [stg_jobsuche__job_observations, int_jobsuche__job_latest_payloads, stg_jobsuche__job_details]
     - json_path: "$.firma"
       column: employer_name
       type: string

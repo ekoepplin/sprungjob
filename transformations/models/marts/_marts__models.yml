@@ -499,6 +499,22 @@ models:
                 meta:
                   owner: "@ekoepplin"
                   description: An exported Job has no title; the card would be empty.
+      - name: requires
+        description: labels of drawer `voraussetzung`, pipe-joined, `*` after a label = nice to have; empty string when none (#73)
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "NULL instead of an empty string; the web app cannot split it."
+      - name: skills
+        description: labels of drawer `koennen`, same format
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "NULL instead of an empty string; the web app cannot split it."
 
   - name: fct_daily_job_stock
     columns:
@@ -914,6 +930,70 @@ models:
                   owner: "@ekoepplin"
                   description: "job_count is NULL; the export must hold a value in every cell."
 
+  - name: job_card_skills
+    description: >
+      What a Job card shows from the Job text (#73), one row per Job text version x label: the rules of
+      macros/job_card_skills.sql, read from the title and the task and profile sections only. Words every
+      Job uses (reliable, flexible) have no rule on purpose. Incremental: a text version is read once, so a
+      rule change needs a full refresh.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [job_id, payload_hash, label]
+          config:
+            meta:
+              owner: "@ekoepplin"
+              description: "A label repeats for one Job text version; the card would show it twice."
+    columns:
+      - name: job_id
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A card label has no Job."
+      - name: payload_hash
+        description: the detail text version the label was read from
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A card label has no text version; the incremental filter would read the text again."
+      - name: label
+        description: everyday German, shown as it is
+        data_tests:
+          - not_null:
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A card label is missing."
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "!= ''"
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A rule number has no label; the list and the CASE in macros/job_card_skills.sql are out of step."
+      - name: drawer
+        description: "`voraussetzung` (one has it or not) or `koennen` (what the work asks for)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [voraussetzung, koennen]
+              config:
+                meta:
+                  owner: "@ekoepplin"
+                  description: "A label outside the two drawers; the card has no line for it."
+      - name: is_plus
+        description: every mention is marked as nice to have ("von Vorteil", "kein Muss")
+      - name: mention_count
+        description: clauses of the text that name it
+      - name: display_order
+        description: position in the rule list
+      - name: rules_version
+        description: version of the rules that read this text
+
   - name: job_skills
     description: >
       The Skills a Job text asks for (#184, #73), one row per Job text version (payload_hash of the
@@ -1188,6 +1268,36 @@ unit_tests:
       rows:
         - {job_id: j1, payload_hash: h1, concept_id: "sj:fuehrerschein-b", requirement: pflicht, mention_count: 2, source_phrase: "führerschein klasse b", skill_kind: nachweis}
         - {job_id: j1, payload_hash: h1, concept_id: "sj:staplerschein", requirement: wunsch, mention_count: 1, source_phrase: "staplerschein", skill_kind: nachweis}
+
+  - name: job_card_skills_sections_plus_and_licence_rank
+    description: >
+      j1: the title counts; the company text ("Logistik", "Verkauf"), the benefits ("Staplerschein") and the
+      contact line ("telefonisch") do not. "Zuverlässigkeit" has no rule. The Staplerschein is a plus. CE
+      hides C and B. j2: no headings, so the whole text counts; a C licence that is only a plus does not hide
+      the required B. j3: bullets without line breaks; "was wir bieten" ends the profile.
+    model: job_card_skills
+    config:
+      enabled: "{{ target.type == 'duckdb' }}"
+    given:
+      - input: ref('stg_jobsuche__job_details')
+        format: dict
+        rows:
+          - {job_id: j1, payload_hash: h1, status: ok, fetched_at: "2026-12-20 05:00:00", fetched_date: "2026-12-20", title: "Fahrer (m/w/d) Auslieferung", description: "Wir sind stark in Logistik und Verkauf.\n\n**Ihre Aufgaben**\n- Be- und Entladen\n- Kommissionieren von Waren\n\n**Ihr Profil**\n- Führerschein Klasse B, C und CE\n- Staplerschein von Vorteil\n- Zuverlässigkeit\n\n**Wir bieten**\n- Erwerb von Englischkenntnissen\n\nKontakt\nRufen Sie uns an, telefonisch erreichbar"}
+          - {job_id: j1, payload_hash: h1, status: ok, fetched_at: "2026-12-21 05:00:00", fetched_date: "2026-12-21", title: "Fahrer (m/w/d) Auslieferung", description: "same hash, read once"}
+          - {job_id: j2, payload_hash: h2, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Helfer", description: "Du hast einen Führerschein Klasse B. Führerschein Klasse C ist wünschenswert."}
+          - {job_id: j3, payload_hash: h3, status: ok, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Aushilfe", description: "Starte bei uns. Was du bei uns bewegst: ✓ Du kassierst ✓ Du räumst Regale auf Was wir bieten: ✓ Kurse in Englisch"}
+          - {job_id: j4, payload_hash: h4, status: http_404, fetched_at: "2026-12-20 06:00:00", fetched_date: "2026-12-20", title: "Koch", description: "kochen"}
+    expect:
+      format: dict
+      rows:
+        - {job_id: j1, label: Führerschein CE, drawer: voraussetzung, is_plus: false}
+        - {job_id: j1, label: Staplerschein, drawer: voraussetzung, is_plus: true}
+        - {job_id: j1, label: Be- und entladen, drawer: koennen, is_plus: false}
+        - {job_id: j1, label: Kommissionieren, drawer: koennen, is_plus: false}
+        - {job_id: j1, label: Ausliefern, drawer: koennen, is_plus: false}
+        - {job_id: j2, label: Führerschein B, drawer: voraussetzung, is_plus: false}
+        - {job_id: j2, label: Führerschein C, drawer: voraussetzung, is_plus: true}
+        - {job_id: j3, label: Kassieren, drawer: koennen, is_plus: false}
 
   - name: skill_occurrences_count_latest_version_of_listed_jobs
     description: >

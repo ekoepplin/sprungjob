@@ -76,3 +76,17 @@
 {% macro month_day_year(expr) %}safe.parse_date('%b %d, %Y', {{ expr }}){% endmacro %}
 {% macro json_texts(col, paths) %}concat(json_value({{ col }}, '$.a'), ' ', json_value({{ col }}, '$.b')){% endmacro %}
 {% macro json_first(col, paths) %}coalesce(json_value({{ col }}, '$.a'), json_value({{ col }}, '$.b')){% endmacro %}
+
+{# Job card skills (#73), stand-ins for macros/job_card_skills.sql #}
+{% macro job_card_skill_rules() %}{{ return([{'label': 'Deutsch', 'pattern': 'deutsch'}]) }}{% endmacro %}
+{% macro job_card_rule_attr(n, attr, default) %}case {{ n }} when 0 then 'x' else {{ default }} end{% endmacro %}
+{% macro job_text_section(line) %}case when {{ line }} = 'x' then 'task' end{% endmacro %}
+{% macro job_text_ignored_line(line) %}({{ line }} = 'x'){% endmacro %}
+{% macro job_text_is_plus(clause) %}({{ clause }} = 'x'){% endmacro %}
+{% macro job_text_clause_breaks(line) %}{{ line }}{% endmacro %}
+{% macro fold_text(expr) %}lower({{ expr }}){% endmacro %}
+{% macro re_match(expr, p) %}regexp_contains({{ expr }}, r'x'){% endmacro %}
+{% macro re_replace(expr, p, to) %}regexp_replace({{ expr }}, r'x', r'y'){% endmacro %}
+{% macro line_rows(col, item, n) %}unnest(split({{ col }}, chr(10))) as {{ item }} with offset as {{ n }}{% endmacro %}
+{% macro line_item(col, item, n) %}{{ item }}{% endmacro %}
+{% macro newline() %}chr(10){% endmacro %}
