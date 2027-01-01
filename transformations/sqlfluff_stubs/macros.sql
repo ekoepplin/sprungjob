@@ -74,6 +74,7 @@
 {% macro careers_country_code(expr) %}upper(trim({{ expr }})){% endmacro %}
 {% macro iso_date(expr) %}safe_cast(substr({{ expr }}, 1, 10) as date){% endmacro %}
 {% macro month_day_year(expr) %}safe.parse_date('%b %d, %Y', {{ expr }}){% endmacro %}
+{% macro day_month_year(expr) %}safe.parse_date('%d.%m.%Y', {{ expr }}){% endmacro %}
 {% macro json_texts(col, paths) %}concat(json_value({{ col }}, '$.a'), ' ', json_value({{ col }}, '$.b')){% endmacro %}
 {% macro json_first(col, paths) %}coalesce(json_value({{ col }}, '$.a'), json_value({{ col }}, '$.b')){% endmacro %}
 
