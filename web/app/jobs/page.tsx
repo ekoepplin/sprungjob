@@ -1,3 +1,6 @@
+import { Fragment } from "react";
+import { FilterRow } from "@/components/filter-row";
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 import { searchDesignJobs } from "@/lib/jobsuche";
@@ -38,18 +41,10 @@ const TONE = {
   remote: "bg-tag-remote-bg text-tag-remote-fg",
   new: "bg-foreground text-background",
 } as const;
-const DOT = {
-  time: "bg-tag-time-fg",
-  contract: "bg-tag-contract-fg",
-  pay: "bg-tag-pay-fg",
-  remote: "bg-tag-remote-fg",
-  new: "bg-foreground",
-} as const;
-
-const FILTER_GROUPS: { label: string; tones: (typeof TAGS)[number]["group"][]; className: string }[] = [
-  { label: "Arbeitszeit", tones: ["time"], className: "grid-cols-3 lg:col-span-3" },
-  { label: "Vertrag", tones: ["contract"], className: "grid-cols-2 lg:col-span-2" },
-  { label: "Außerdem", tones: ["pay", "remote", "new"], className: "grid-cols-3 lg:col-span-3" },
+const FILTER_GROUPS: { label: string; tones: (typeof TAGS)[number]["group"][] }[] = [
+  { label: "Arbeitszeit", tones: ["time"] },
+  { label: "Vertrag", tones: ["contract"] },
+  { label: "Weitere", tones: ["pay", "remote", "new"] },
 ];
 
 export default async function JobsPage({
@@ -105,7 +100,10 @@ export default async function JobsPage({
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
         </Link>
-        <span className="text-sm text-muted">Jobbörse für Quereinsteiger</span>
+        <div className="flex items-center gap-4">
+          <span className="hidden text-sm text-muted sm:inline">Jobbörse für Quereinsteiger</span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
@@ -120,26 +118,28 @@ export default async function JobsPage({
           )}
         </div>
 
-        <form className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        {/* One search bar: the fields share a border and are split by a hairline. */}
+        <form className="mt-8 flex flex-col rounded-2xl border border-field bg-card p-1.5 transition-colors focus-within:border-foreground sm:flex-row sm:items-center">
+          <input
+            type="text"
+            name="spezialisierung"
+            aria-label="Stichwort"
+            defaultValue={spezialisierung}
+            placeholder="Beruf oder Stichwort"
+            className="h-11 min-w-0 rounded-xl bg-transparent px-4 text-base outline-none placeholder:text-muted focus-visible:bg-surface sm:flex-[3] sm:text-sm"
+          />
+          <span aria-hidden="true" className="mx-4 h-px bg-line sm:mx-1.5 sm:h-6 sm:w-px" />
           <input
             type="text"
             name="ort"
             aria-label="Ort"
             defaultValue={ort}
             placeholder="Ort"
-            className="w-full rounded-xl border border-field bg-card px-4 py-2.5 text-sm outline-none placeholder:text-muted focus:border-foreground sm:w-48"
-          />
-          <input
-            type="text"
-            name="spezialisierung"
-            aria-label="Stichwort"
-            defaultValue={spezialisierung}
-            placeholder="Stichwort"
-            className="w-full rounded-xl border border-field bg-card px-4 py-2.5 text-sm outline-none placeholder:text-muted focus:border-foreground sm:flex-1"
+            className="h-11 min-w-0 rounded-xl bg-transparent px-4 text-base outline-none placeholder:text-muted focus-visible:bg-surface sm:flex-[2] sm:text-sm"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center rounded-xl bg-foreground px-6 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+            className="mt-1.5 inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:mt-0 sm:ml-1.5"
           >
             Suchen
           </button>
@@ -149,43 +149,60 @@ export default async function JobsPage({
         </form>
 
         {tagCounts && (
-          // Equal tiles in fixed groups: one row of 3 + 2 + 3 on desktop, one row per group below lg.
-          <nav aria-label="Filter" className="mt-6 grid gap-2 lg:grid-cols-8 lg:gap-y-0">
-            {FILTER_GROUPS.map((g) => (
-              <div key={g.label} role="group" aria-label={g.label} className={`grid gap-2 ${g.className}`}>
-                <p aria-hidden="true" className="col-span-full hidden text-xs text-muted lg:block">
-                  {g.label}
-                </p>
-                {TAGS.filter((t) => g.tones.includes(t.group)).map((t) => {
-                  const active = selectedTags.includes(t.id);
-                  const next = active
-                    ? selectedTags.filter((s) => s !== t.id)
-                    : [...selectedTags, t.id];
-                  return (
-                    <Link
-                      key={t.id}
-                      href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
-                      aria-current={active ? "true" : undefined}
-                      className={`flex min-w-0 flex-col items-center rounded-xl border px-1 py-2 text-[0.8125rem] leading-tight transition-colors sm:text-sm sm:leading-tight ${active ? "border-foreground bg-foreground text-background" : "border-field bg-card text-foreground hover:border-foreground"}`}
-                    >
-                      {/* The card tag says "Gehalt angegeben"; the tile needs the short form. */}
-                      <span className="font-medium">{t.id === "gehalt" ? "Mit Gehalt" : t.label}</span>
-                      <span className="mt-1 inline-flex items-center gap-1.5 text-xs tabular-nums">
-                        {active ? (
-                          <span aria-hidden="true">✓</span>
-                        ) : (
-                          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[t.group]}`} />
-                        )}
-                        <span className={active ? "opacity-70" : "text-muted"}>
-                          {tagCounts[t.id].toLocaleString("de-DE")}
+          <FilterRow>
+            {FILTER_GROUPS.map((g, i) => (
+              <Fragment key={g.label}>
+                {i > 0 && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />}
+                <div role="group" aria-label={g.label} className="flex shrink-0 gap-1.5">
+                  {TAGS.filter((t) => g.tones.includes(t.group)).map((t) => {
+                    const active = selectedTags.includes(t.id);
+                    const label = t.id === "gehalt" ? "Mit Gehalt" : t.label;
+                    const chip =
+                      "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[0.8125rem] lg:h-8 lg:px-3";
+                    // Filters add up (AND): a chip without hits would lead to an empty list.
+                    if (!active && tagCounts[t.id] === 0)
+                      return (
+                        <span key={t.id} className={`${chip} border-transparent text-muted opacity-60`}>
+                          {label}
+                          <span className="sr-only"> (keine Treffer)</span>
                         </span>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+                      );
+                    const next = active
+                      ? selectedTags.filter((s) => s !== t.id)
+                      : [...selectedTags, t.id];
+                    return (
+                      <Link
+                        key={t.id}
+                        scroll={false}
+                        href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: next } }}
+                        aria-current={active ? "true" : undefined}
+                        className={`${chip} transition-colors focus-visible:outline-2 focus-visible:outline-foreground ${active ? "border-foreground bg-foreground text-background" : "border-line bg-card text-foreground hover:border-field"}`}
+                      >
+                        {label}
+                        {active && (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 10 10"
+                            className="h-2 w-2 opacity-70"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          >
+                            <path d="M1 1l8 8M9 1L1 9" />
+                          </svg>
+                        )}
+                        <span className="sr-only">
+                          {active
+                            ? " (aktiv, entfernen)"
+                            : ` (${tagCounts[t.id].toLocaleString("de-DE")} Treffer)`}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </Fragment>
             ))}
-          </nav>
+          </FilterRow>
         )}
 
         <div className="mt-8">
@@ -196,9 +213,9 @@ export default async function JobsPage({
           )}
 
           {jobs.length > 0 && (
-            <p className="mb-4 rounded-2xl bg-accent-soft px-5 py-3 text-sm text-accent-strong">
-              <strong className="font-semibold">Bald auf Sprungjob:</strong> Sieh pro Job, wie gut er zu
-              dir passt und welche Skills dir noch fehlen.
+            <p className="mb-5 text-sm text-pretty text-muted">
+              <strong className="font-medium text-foreground">Bald auf Sprungjob:</strong> Sieh pro Job,
+              wie gut er zu dir passt und welche Skills dir noch fehlen.
             </p>
           )}
 
@@ -241,7 +258,7 @@ export default async function JobsPage({
                         href={job.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="relative z-10 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-field px-3 text-sm font-medium transition-colors hover:border-foreground"
+                        className="relative z-10 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-xl border border-line px-3 text-sm font-medium transition-colors hover:border-foreground"
                       >
                         <span className="sr-only lg:not-sr-only">Zur Anzeige</span>
                         <span aria-hidden="true">{"\u2197\uFE0E"}</span>

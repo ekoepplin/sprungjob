@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -99,12 +100,15 @@ function CvEditor() {
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
         </Link>
-        <Link
-          href="/jobs"
-          className="font-mono text-xs uppercase tracking-widest text-muted hover:text-foreground"
-        >
-          Zurück zu Jobs
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/jobs"
+            className="font-mono text-xs uppercase tracking-widest text-muted hover:text-foreground"
+          >
+            Zurück zu Jobs
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-32 sm:px-10 lg:pb-24">

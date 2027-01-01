@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 
@@ -13,6 +14,7 @@ export default function ImpressumPage() {
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
         </Link>
+        <ThemeToggle />
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">

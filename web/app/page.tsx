@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import { pageAlternates } from "@/lib/seo";
 
 export const metadata = {
@@ -9,6 +10,7 @@ export default function Home() {
     <div className="flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8 sm:px-10">
         <span className="font-display text-xl tracking-tight">Sprungjob</span>
+        <ThemeToggle />
       </header>
 
       <main className="flex flex-col">
