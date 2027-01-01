@@ -20,13 +20,9 @@
   /* Job facts: one hue per kind. Same lightness and chroma for all, so none is louder than
      another; violet stays with the CV. */
   --fact-time: light-dark(oklch(0.5 0.1 235), oklch(0.8 0.09 235));
-  --fact-time-soft: light-dark(oklch(0.96 0.02 235), oklch(0.27 0.03 235));
   --fact-contract: light-dark(oklch(0.5 0.1 165), oklch(0.8 0.09 165));
-  --fact-contract-soft: light-dark(oklch(0.96 0.02 165), oklch(0.27 0.03 165));
   --fact-pay: light-dark(oklch(0.5 0.1 70), oklch(0.8 0.09 70));
-  --fact-pay-soft: light-dark(oklch(0.96 0.02 70), oklch(0.27 0.03 70));
   --fact-remote: light-dark(oklch(0.5 0.1 15), oklch(0.8 0.09 15));
-  --fact-remote-soft: light-dark(oklch(0.96 0.02 15), oklch(0.27 0.03 15));
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -53,13 +49,9 @@
   --color-card: var(--card);
   --color-field: var(--field);
   --color-fact-time: var(--fact-time);
-  --color-fact-time-soft: var(--fact-time-soft);
   --color-fact-contract: var(--fact-contract);
-  --color-fact-contract-soft: var(--fact-contract-soft);
   --color-fact-pay: var(--fact-pay);
-  --color-fact-pay-soft: var(--fact-pay-soft);
   --color-fact-remote: var(--fact-remote);
-  --color-fact-remote-soft: var(--fact-remote-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);

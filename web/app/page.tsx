@@ -1,3 +1,4 @@
+import { TagIcon } from "@/components/tag-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { pageAlternates } from "@/lib/seo";
 
@@ -60,8 +61,8 @@ export default function Home() {
   );
 }
 
-// Product preview: a job card with tags, and the CV it leads to. Same tag tones and
-// accent-as-CV rule as /jobs (#144). Decorative only.
+// Product preview: a job card and the CV it leads to. Same layout, icons and
+// accent-as-CV rule as the card on /jobs (#144). Decorative only.
 function HeroMockup({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`relative mx-auto w-full max-w-sm ${className}`}>
@@ -86,16 +87,21 @@ function HeroMockup({ className = "" }: { className?: string }) {
       </div>
 
       <div className="absolute -left-2 bottom-10 w-[85%] max-w-72 rounded-2xl sm:-left-6 sm:w-72 border border-line bg-card p-4 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]">
-        <p className="text-sm font-semibold">Kundenservice-Berater (m/w/d)</p>
-        <p className="mt-0.5 text-xs text-muted">Service GmbH · Hamburg</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-foreground">2.800 €/Monat</span>
-          <span className="rounded-md bg-surface px-2 py-0.5 text-xs text-muted">Vollzeit</span>
-          <span className="rounded-md bg-surface px-2 py-0.5 text-xs text-muted">Unbefristet</span>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Kundenservice-Berater (m/w/d)</p>
+            <p className="mt-0.5 text-xs text-muted">Service GmbH</p>
+            <p className="text-xs">Hamburg</p>
+          </div>
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-xs">{"\u2197\uFE0E"}</span>
         </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <span className="rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent-strong">CV erstellen</span>
-          <span className="rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">Zur Anzeige {"\u2197\uFE0E"}</span>
+        <div className="mt-3 flex flex-wrap gap-1 text-[0.6875rem]">
+          <span className="inline-flex items-center gap-1 rounded-md bg-surface py-0.5 pr-1.5 pl-1 font-semibold"><TagIcon id="gehalt" className="text-fact-pay" />18 €/Std.</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-surface py-0.5 pr-1.5 pl-1"><TagIcon id="vollzeit" className="text-fact-time" />Vollzeit</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-surface py-0.5 pr-1.5 pl-1"><TagIcon id="unbefristet" className="text-fact-contract" />Unbefristet</span>
+        </div>
+        <div className="-mx-4 mt-3 border-t border-line px-4 pt-3">
+          <span className="inline-flex rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent-strong">CV erstellen</span>
         </div>
       </div>
     </div>

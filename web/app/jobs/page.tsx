@@ -41,22 +41,13 @@ const ICON_TONE = {
   remote: "text-fact-remote",
   new: "text-foreground",
 } as const;
-const SOFT_TONE = {
-  time: "bg-fact-time-soft",
-  contract: "bg-fact-contract-soft",
-  pay: "bg-fact-pay-soft",
-  remote: "bg-fact-remote-soft",
-  new: "bg-surface",
-} as const;
-
 // border-transparent keeps a visible outline in Forced Colors Mode, where backgrounds are dropped.
-function Fact({ id, label, soft }: { id: TagId; label: string; soft: boolean }) {
-  const group = TAG_GROUP[id];
+function Fact({ id, label }: { id: TagId; label: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border border-transparent py-0.5 pr-2 pl-1.5 text-xs text-foreground ${id === "gehalt" ? "font-semibold" : ""} ${soft ? SOFT_TONE[group] : "bg-surface"}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border border-transparent bg-surface py-0.5 pr-2 pl-1.5 text-xs text-foreground ${id === "gehalt" ? "font-semibold" : ""}`}
     >
-      <TagIcon id={id} className={ICON_TONE[group]} />
+      <TagIcon id={id} className={ICON_TONE[TAG_GROUP[id]]} />
       {label}
     </span>
   );
@@ -78,9 +69,6 @@ export default async function JobsPage({
   const spezialisierung =
     typeof params.spezialisierung === "string" ? params.spezialisierung : "";
   const page = Number(params.page ?? "1") || 1;
-  // PROTOTYPE, remove before the PR: ?ton=b shows the softly tinted facts.
-  const isDev = process.env.NODE_ENV !== "production";
-  const soft = isDev && params.ton === "b";
   const tagIds = new Set<string>(TAGS.map((t) => t.id));
   const selectedTags = [params.tag ?? []]
     .flat()
@@ -307,7 +295,6 @@ export default async function JobsPage({
                               key={t}
                               id={t}
                               label={t === "gehalt" && job.salary ? job.salary : TAG_LABEL[t]}
-                              soft={soft}
                             />
                           ))}
                       </div>
@@ -349,21 +336,6 @@ export default async function JobsPage({
           )}
         </div>
       </main>
-
-      {isDev && (
-        <nav className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-2xl bg-foreground p-1.5 text-sm whitespace-nowrap text-background shadow-xl">
-          {(["a", "b"] as const).map((v) => (
-            <Link
-              key={v}
-              scroll={false}
-              href={{ pathname: "/jobs", query: { ort, spezialisierung, tag: selectedTags, ton: v } }}
-              className={`rounded-xl px-3 py-1.5 ${soft === (v === "b") ? "bg-background text-foreground" : ""}`}
-            >
-              {v === "a" ? "A: Symbol farbig" : "B: Feld getönt"}
-            </Link>
-          ))}
-        </nav>
-      )}
 
       <footer className="mt-auto border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-10 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-10">
