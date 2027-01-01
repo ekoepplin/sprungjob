@@ -16,7 +16,7 @@
 -- Whether a posting is still listed depends on its source's latest good snapshot, which changes without a
 -- new row here: that is int_careers__listed_postings.
 
-{%- set ats_models = ['sparkasse', 'beesite', 'jsonld', 'rss2', 'greenhouse', 'helaba', 'workday',
+{%- set ats_models = ['sparkasse', 'beesite', 'jsonld', 'rss2', 'greenhouse', 'helaba', 'dzbank', 'workday',
                       'smartrecruiters', 'rss_j2w'] %}
 
 with sightings as (

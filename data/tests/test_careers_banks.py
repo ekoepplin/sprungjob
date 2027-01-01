@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from careers.adapters import SchemaDrift, beesite, greenhouse, helaba, jsonld, rss2, sparkasse
+from careers.adapters import SchemaDrift, beesite, dzbank, greenhouse, helaba, jsonld, rss2, sparkasse
 from careers.http import Blocked
 from careers.registry import Source, load_sources
 
@@ -47,6 +47,18 @@ HELABA_PAGES = {0: {"total": 3, "page": 0, "per_page": 2,
                                 {"nid": 4632, "title": "Cash Management", "url": "/de/karriere/jobs/b"}]},
                 1: {"total": 3, "page": 1, "per_page": 2,
                     "results": [{"nid": 4633, "title": "IT Security", "url": "/de/karriere/jobs/c"}]}}
+
+DZ_JOBS = [{"jobReqId": "8199", "funktionsgebiet": "Recht, Compliance und Revision",
+            "standort": "Düsseldorf, DE",
+            "stellenbezeichnung": "Rechtsreferendariat (m/w/d)",
+            "beschreibung": "<p>Volle Stellenbeschreibung</p>",
+            "karrierelevel": "Praktikum", "publiziert": "19.10.2026",
+            "joblink": "https://career5.successfactors.eu/career?career_job_req_id=8199"},
+           {"jobReqId": "8200", "funktionsgebiet": "Zentralbereich",
+            "standort": "Frankfurt am Main, DE", "stellenbezeichnung": "Risk Analyst",
+            "beschreibung": "<p>Text 2</p>", "karrierelevel": "Berufserfahren",
+            "publiziert": "02.12.2026",
+            "joblink": "https://career5.successfactors.eu/career?career_job_req_id=8200"}]
 
 CB_SITEMAP = b"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="https://www.sitemaps.org/schemas/schemas/0.9">
@@ -105,6 +117,8 @@ class FakeHttp:
         if url == "https://www.helaba.com/de/karriere/jobs/api/results":
             page = HELABA_PAGES.get(int((params or {}).get("page", -1)))
             return (200, {}, json.dumps(page).encode()) if page else (404, {}, b"")
+        if url == "https://api-portal.dzbank.de/jobsearch/jobs":
+            return 200, {}, json.dumps(DZ_JOBS).encode()
         if url == "https://jobs.commerzbank.com/sitemap.xml":
             return 200, {}, CB_SITEMAP
         if url in CB_DETAILS:
@@ -215,6 +229,37 @@ def test_helaba_pages_until_total():
     assert fetched.reported_total == 3 and [i for i, _ in fetched.postings] == ["4631", "4632", "4633"]
 
 
+# --- dzbank -----------------------------------------------------------------------------------------------------------
+
+def test_dzbank_single_call_with_full_payload():
+    http = FakeHttp()
+    fetched = dzbank.fetch(http, {})
+    assert fetched.reported_total == 2 and [i for i, _ in fetched.postings] == ["8199", "8200"]
+    assert fetched.postings[0][1]["beschreibung"].startswith("<p>")  # description ships with the list
+    assert len(http.calls) == 1  # one request per run, no paging
+    assert set(dzbank.REQUIRED) <= set(fetched.postings[0][1])
+
+
+def test_dzbank_object_payload_is_schema_drift():
+    class ObjectBody(FakeHttp):
+        def get(self, url, params=None, headers=None):
+            if url == dzbank.BASE:
+                return 200, {}, json.dumps({"jobs": DZ_JOBS}).encode()
+            return super().get(url, params, headers)
+    with pytest.raises(SchemaDrift):
+        dzbank.fetch(ObjectBody(), {})
+
+
+def test_dzbank_missing_required_field_is_schema_drift():
+    class NoTitle(FakeHttp):
+        def get(self, url, params=None, headers=None):
+            if url == dzbank.BASE:
+                return 200, {}, json.dumps([dict(DZ_JOBS[0], stellenbezeichnung="")]).encode()
+            return super().get(url, params, headers)
+    with pytest.raises(SchemaDrift):
+        dzbank.fetch(NoTitle(), {})
+
+
 # --- jsonld -----------------------------------------------------------------------------------------------------------
 
 def test_jsonld_sitemap_mode_filters_and_skips_404():
@@ -297,7 +342,7 @@ def test_bank_sources_are_registered():
     ids = {s.id: s for s in load_sources()}
     assert {"sparkassen", "deutsche_bank", "commerzbank", "kfw", "dkb", "bayernlb", "lbbw", "nordlb",
             "nrw_bank", "vw_bank", "n26", "trade_republic", "helaba", "postbank", "openbank", "ing",
-            "hvb"} <= set(ids)
+            "hvb", "dzbank"} <= set(ids)
     assert ids["trade_republic"].params["board"] == "traderepublicbank"
     assert ids["vw_bank"].params["url_contains"] == "/VWFS/"
     assert all(s.enabled for name, s in ids.items() if name in

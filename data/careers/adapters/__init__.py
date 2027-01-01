@@ -40,8 +40,9 @@ def check_required(payloads: Iterable[Mapping[str, Any]], required: Iterable[str
 
 
 def adapters() -> dict[str, Callable[[Http, Mapping[str, Any]], Fetched]]:
-    from . import (beesite, greenhouse, helaba, jsonld, rss2, rss_j2w, smartrecruiters, sparkasse,
-                   workday)
+    from . import (beesite, dzbank, greenhouse, helaba, jsonld, rss2, rss_j2w, smartrecruiters,
+                   sparkasse, workday)
     return {"smartrecruiters": smartrecruiters.fetch, "rss_j2w": rss_j2w.fetch, "workday": workday.fetch,
             "rss2": rss2.fetch, "greenhouse": greenhouse.fetch, "sparkasse": sparkasse.fetch,
-            "beesite": beesite.fetch, "helaba": helaba.fetch, "jsonld": jsonld.fetch}
+            "beesite": beesite.fetch, "helaba": helaba.fetch, "jsonld": jsonld.fetch,
+            "dzbank": dzbank.fetch}
