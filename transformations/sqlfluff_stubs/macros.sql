@@ -83,6 +83,7 @@
 {% macro job_text_section(line) %}case when {{ line }} = 'x' then 'task' end{% endmacro %}
 {% macro job_text_ignored_line(line) %}({{ line }} = 'x'){% endmacro %}
 {% macro job_text_is_plus(clause) %}({{ clause }} = 'x'){% endmacro %}
+{% macro job_text_is_background(clause) %}({{ clause }} = 'x'){% endmacro %}
 {% macro job_text_clause_breaks(line) %}{{ line }}{% endmacro %}
 {% macro fold_text(expr) %}lower({{ expr }}){% endmacro %}
 {% macro re_match(expr, p) %}regexp_contains({{ expr }}, r'x'){% endmacro %}

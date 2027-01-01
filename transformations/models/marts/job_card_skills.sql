@@ -28,11 +28,11 @@
 {%- set rules = job_card_skill_rules() %}
 {%- set hits = [] %}
 {%- for r in rules %}
-  {%- if r.get('exclude') %}
-    {%- do hits.append(re_match(re_replace('clause', r['exclude'], ' '), r['pattern']) | trim) %}
-  {%- else %}
-    {%- do hits.append(re_match('clause', r['pattern']) | trim) %}
-  {%- endif %}
+  {%- set text = re_replace('clause', r['exclude'], ' ') if r.get('exclude') else 'clause' %}
+  {%- set hit = re_match(text, r['pattern']) | trim %}
+  {%- if r['drawer'] == 'koennen' %}{% set hit = '(' ~ hit ~ ' and not is_background)' %}{% endif %}
+  {%- if r.get('title') %}{% set hit = '(' ~ hit ~ ' or (is_title and ' ~ (re_match('clause', r['title']) | trim) ~ '))' %}{% endif %}
+  {%- do hits.append(hit) %}
 {%- endfor %}
 
 with details as (
@@ -55,7 +55,7 @@ with details as (
     {% endif %}
 ),
 
--- Line 0 is the title. Some employers send bullets without line breaks: break before each bullet and
+-- Line 0 is the title without its brackets ("(m/w/d)", "(Friseurbedarf)"). Some employers send bullets without line breaks: break before each bullet and
 -- around a heading that stands directly in front of one.
 texts as (
     select
@@ -63,7 +63,7 @@ texts as (
         payload_hash,
         fetched_at,
         fetched_date,
-        {{ re_replace('title', '\\s+', ' ') }} || {{ newline() }}
+        {{ re_replace('title', '\\([^)]*\\)|\\s+', ' ') }} || {{ newline() }}
         || {{ re_replace(
                 re_replace(
                     re_replace('description', '&(nbsp|#160|amp);', ' '),
@@ -137,6 +137,7 @@ clauses_raw as (
         payload_hash,
         fetched_at,
         fetched_date,
+        line_no = 0                                 as is_title,
         {{ job_text_clause_breaks('line') }}        as txt
     from sectioned
     where (
@@ -145,17 +146,25 @@ clauses_raw as (
         or (section is null and has_job_sections = 0)
       )
       and not (starts_section is not null and not {{ re_match('bare', '(\\S+\\s+){6}\\S') }})
-      and not {{ job_text_ignored_line('line') }}
+      and (line_no = 0 or not {{ job_text_ignored_line('line') }})
 ),
 
-clauses as (
+split_clauses as (
     select
         c.job_id,
         c.payload_hash,
         c.fetched_at,
         c.fetched_date,
+        c.is_title,
         {{ line_item('c.txt', 'part', 'part_no') }} as clause
     from clauses_raw as c, {{ line_rows('c.txt', 'part', 'part_no') }}
+),
+
+clauses as (
+    select
+        *,
+        not is_title and {{ job_text_is_background('clause') }} as is_background
+    from split_clauses
 ),
 
 hits as (
@@ -213,7 +222,7 @@ select
     is_plus = 1                                     as is_plus,
     mention_count,
     rule_no                                         as display_order,
-    'card-v1'                                       as rules_version,
+    'card-v2'                                       as rules_version,
     fetched_at,
     fetched_date,
     {{ dbt.current_timestamp() }}                   as extracted_at
