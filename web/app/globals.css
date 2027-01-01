@@ -1,29 +1,39 @@
 @import "tailwindcss";
 
 :root {
+  /* Each colour is light-dark(light, dark) and follows color-scheme: the system by default,
+     data-theme when the visitor used the toggle. */
   /* Cool neutral base (zinc) + one vivid accent, used sparingly (#144). */
   color-scheme: light dark;
-  --background: #fafafa;
-  --foreground: #18181b;
-  --muted: #63636b;
-  --accent: #5b3df5;
-  --accent-ink: #ffffff;
+  --background: light-dark(#fafafa, #0b0b0e);
+  --foreground: light-dark(#18181b, #f4f4f5);
+  --muted: light-dark(#63636b, #a1a1aa);
+  --accent: light-dark(#5b3df5, #8b7bff);
+  --accent-ink: light-dark(#ffffff, #0b0b0e);
   /* Accent = the CV: everything that leads to a CV uses it (#144). */
-  --accent-soft: #eeeaff;
-  --accent-strong: #4527d6;
-  --line: #e4e4e7;
-  --surface: #f4f4f5;
-  --card: #ffffff;
-  --field: #85858e; /* input and chip borders, >= 3:1 non-text contrast */
-  /* Tag tones: one soft tint per tag group, text >= 4.5:1 on its tint. */
-  --tag-time-bg: #e0ecff;
-  --tag-time-fg: #1d4ed8;
-  --tag-contract-bg: #dcfce7;
-  --tag-contract-fg: #166534;
-  --tag-pay-bg: #fef3c7;
-  --tag-pay-fg: #92400e;
-  --tag-remote-bg: #fce7f3;
-  --tag-remote-fg: #9d174d;
+  --accent-soft: light-dark(#eeeaff, #221a4d);
+  --accent-strong: light-dark(#4527d6, #c4bbff);
+  --line: light-dark(#e4e4e7, #27272a);
+  --surface: light-dark(#f4f4f5, #1f1f23);
+  --card: light-dark(#ffffff, #131316);
+  --field: light-dark(#85858e, #6b6b74); /* input and chip borders, >= 3:1 non-text contrast */
+  /* Job facts: one hue per kind. Same lightness and chroma for all, so none is louder than
+     another; violet stays with the CV. */
+  --fact-time: light-dark(oklch(0.5 0.1 235), oklch(0.8 0.09 235));
+  --fact-contract: light-dark(oklch(0.5 0.1 165), oklch(0.8 0.09 165));
+  --fact-pay: light-dark(oklch(0.5 0.1 70), oklch(0.8 0.09 70));
+  --fact-remote: light-dark(oklch(0.5 0.1 15), oklch(0.8 0.09 15));
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* dark: follows the same rule, for things that are not colours (the toggle's icon). */
+@custom-variant dark {
+  &:where([data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]) *) { @slot; }
+  }
 }
 
 @theme inline {
@@ -38,42 +48,15 @@
   --color-surface: var(--surface);
   --color-card: var(--card);
   --color-field: var(--field);
-  --color-tag-time-bg: var(--tag-time-bg);
-  --color-tag-time-fg: var(--tag-time-fg);
-  --color-tag-contract-bg: var(--tag-contract-bg);
-  --color-tag-contract-fg: var(--tag-contract-fg);
-  --color-tag-pay-bg: var(--tag-pay-bg);
-  --color-tag-pay-fg: var(--tag-pay-fg);
-  --color-tag-remote-bg: var(--tag-remote-bg);
-  --color-tag-remote-fg: var(--tag-remote-fg);
+  --color-fact-time: var(--fact-time);
+  --color-fact-contract: var(--fact-contract);
+  --color-fact-pay: var(--fact-pay);
+  --color-fact-remote: var(--fact-remote);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-fraunces);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b0b0e;
-    --foreground: #f4f4f5;
-    --muted: #a1a1aa;
-    --accent: #8b7bff;
-    --accent-ink: #0b0b0e;
-    --accent-soft: #221a4d;
-    --accent-strong: #c4bbff;
-    --line: #27272a;
-    --surface: #1f1f23;
-    --card: #131316;
-    --field: #6b6b74;
-    --tag-time-bg: #172554;
-    --tag-time-fg: #bfdbfe;
-    --tag-contract-bg: #052e16;
-    --tag-contract-fg: #bbf7d0;
-    --tag-pay-bg: #3b2405;
-    --tag-pay-fg: #fde68a;
-    --tag-remote-bg: #4a0d2b;
-    --tag-remote-fg: #fbcfe8;
-  }
-}
 
 body {
   background: var(--background);
@@ -92,4 +75,21 @@ body {
 .cv-slide-prev { animation: cv-slide-from-left 250ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .cv-slide-next, .cv-slide-prev { animation: none; }
+}
+
+/* Filter chips on /jobs: no scrollbar, and an edge fades only while there is more to scroll to. */
+.filter-row { scrollbar-width: none; }
+@property --fade-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes filter-fade {
+  0% { --fade-left: 0px; --fade-right: 48px; }
+  15%, 85% { --fade-left: 48px; --fade-right: 48px; }
+  100% { --fade-left: 48px; --fade-right: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .filter-row {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent);
+    animation: filter-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
 }

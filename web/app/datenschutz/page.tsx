@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 import { pageAlternates } from "@/lib/seo";
 
@@ -13,10 +14,11 @@ export default function DatenschutzPage() {
         <Link href="/" className="font-display text-xl tracking-tight">
           Sprungjob
         </Link>
+        <ThemeToggle />
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 sm:px-10">
-        <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
+        <h1 className="font-display hyphens-auto text-4xl tracking-tight sm:text-5xl">
           Datenschutzerklärung
         </h1>
 
@@ -77,6 +79,14 @@ export default function DatenschutzPage() {
               erzeugt. Die Angaben werden automatisch gelöscht, sobald Sie den
               Browser-Tab schließen. Nur die gewählte Vorlage wird dauerhaft
               gespeichert (localStorage).
+            </p>
+          </Block>
+
+          <Block title="Helles und dunkles Design">
+            <p>
+              Wenn Sie das Design über den Schalter oben rechts ändern, wird
+              Ihre Auswahl nur in Ihrem Browser gespeichert (localStorage) und
+              nicht an uns übertragen.
             </p>
           </Block>
 
