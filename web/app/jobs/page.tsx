@@ -213,9 +213,11 @@ export default async function JobsPage({
                             <span className="sr-only"> (öffnet in neuem Tab)</span>
                           </a>
                         </h2>
-                        <p className="mt-0.5 truncate text-sm text-muted">
-                          {[job.company, job.location].filter(Boolean).join(" · ")}
-                        </p>
+                        {job.company && (
+                          <p className="mt-0.5 truncate text-sm text-muted">{job.company}</p>
+                        )}
+                        {/* Own line: a long company name must not cut off the location. */}
+                        {job.location && <p className="truncate text-sm">{job.location}</p>}
                       </div>
                       {/* Below lg only the arrow shows, so the title keeps its width. */}
                       <a
